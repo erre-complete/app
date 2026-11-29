@@ -1099,7 +1099,7 @@ function hrNote(hr,z){const zz=zoneOfHr(hr);if(!zz)return '';
   return `<div class="note"><i class="zd" style="background:${ZC[zz]}"></i><b>Zona ${zz}</b> · ${msg}</div>`;}
 function extrasHTML(){
   const a=S.cardioX[S.sel]||[];
-  return `${a.map((x,i)=>{const z=x.hr?zoneOfHr(x.hr):(x.z||null);return `<div class="xrow2"><div><b>${x.name}</b><small>${x.min} min${x.hr?` · ${x.hr} lpm`:''}${z?` · <i class="zd" style="background:${ZC[z]}"></i>Zona ${z}${!x.hr&&x.z?' · por sensación':''}`:''}</small>${x.note?`<small>${x.note}</small>`:''}</div><button class="x" data-act="cxdel" data-v="${i}" aria-label="Quitar">×</button></div>`;}).join('')}<button class="btn" data-act="cxopen" style="width:100%;margin-top:8px">+ Añadir otro cardio</button>`;
+  return `${a.map((x,i)=>{const z=x.hr?zoneOfHr(x.hr):(x.z||null);return `<div class="xrow2"><div><b>${x.name}</b><small>${x.min} min${x.dist?` · ${x.dist} km`:''}${x.kcal?` · ${x.kcal} kcal`:''}${x.hr?` · ${x.hr} lpm`:''}${z?` · <i class="zd" style="background:${ZC[z]}"></i>Zona ${z}${!x.hr&&x.z?' · por sensación':''}`:''}</small>${x.note?`<small>${x.note}</small>`:''}</div><button class="x" data-act="cxdel" data-v="${i}" aria-label="Quitar">×</button></div>`;}).join('')}<button class="btn" data-act="cxopen" style="width:100%;margin-top:8px">+ Añadir otro cardio</button>`;
 }
 function openZones(){
   const m=fcMax(), a=ageOf(), u=S.user||{};
@@ -1122,7 +1122,8 @@ function openCardioX(){
   sheet(`<h3>Añadir otro cardio</h3><div class="sub">Algo extra que hiciste: bailar, un deporte, una caminata larga…</div>
    <div class="chips">${['Bailar','Deporte','Caminata','Bicicleta','Natación','Otro'].map(n=>`<button class="chip" data-act="cxq" data-v="${n}">${n}</button>`).join('')}</div>
    <input id="cxn" class="search" placeholder="¿Qué hiciste? Ej. Salí a bailar" style="margin-bottom:8px">
-   <input id="cxm" class="search" inputmode="numeric" placeholder="Minutos" style="margin-bottom:12px">
+   <input id="cxm" class="search" inputmode="numeric" placeholder="Minutos" style="margin-bottom:8px">
+   <div style="display:flex;gap:8px;margin-bottom:12px"><input id="cxd" class="search" inputmode="decimal" placeholder="Distancia km (opcional)" style="flex:1"><input id="cxk" class="search" inputmode="numeric" placeholder="Calorías (opcional)" style="flex:1"></div>
    <div class="fbq" style="margin-top:4px">¿Cómo mides la intensidad?</div>
    <div class="chips"><button class="chip on" data-act="cxmode" data-v="hr">Tengo pulso (reloj)</button><button class="chip" data-act="cxmode" data-v="feel">Por sensación</button></div>
    <div id="cxhr"><input id="cxh" class="search" inputmode="numeric" placeholder="FC promedio (lpm)"></div>
@@ -1163,7 +1164,7 @@ function cardioBlock(b,d){
     <div class="chips">${chips}</div>
     <div class="note"><b>${m.n}:</b> ${t==='Base'?m.b:m.m}</div>
     ${m.warn?`<div class="note" style="background:var(--red-tint);color:var(--red-strong)">${m.warn}</div>`:''}
-    <div class="setwrap${c.done?' done':''}" style="margin-top:10px"><div class="set" style="grid-template-columns:1fr 1fr 40px"><input type="number" inputmode="numeric" placeholder="Minutos" value="${c.min??''}" data-cmin="1"><input type="number" inputmode="numeric" placeholder="FC promedio" value="${c.hr??''}" data-chr="1"><button data-act="cdone" aria-label="Cardio hecho">✓</button></div></div>
+    <div class="setwrap${c.done?' done':''}" style="margin-top:10px"><div class="set cdat" style="grid-template-columns:1fr 1fr;margin-top:8px"><input type="number" step="any" inputmode="decimal" placeholder="Distancia (km)" value="${c.dist??''}" data-cdist="1"><input type="number" inputmode="numeric" placeholder="Calorías (kcal)" value="${c.kcal??''}" data-ckcal="1"></div><div class="set" style="grid-template-columns:1fr 1fr 40px"><input type="number" inputmode="numeric" placeholder="Minutos" value="${c.min??''}" data-cmin="1"><input type="number" inputmode="numeric" placeholder="FC promedio" value="${c.hr??''}" data-chr="1"><button data-act="cdone" aria-label="Cardio hecho">✓</button></div></div>
     ${c.hr?hrNote(c.hr,z):''}
     <div class="grp" style="margin-top:14px">Otro cardio</div>${extrasHTML()}
   </div></div></section>`;
@@ -1322,7 +1323,7 @@ document.addEventListener('click',e=>{
   else if(a==='cxmode'){const f=t.dataset.v==='feel';document.getElementById('cxhr').style.display=f?'none':'';document.getElementById('cxfeel').style.display=f?'':'none';t.parentNode.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c===t));if(f)document.getElementById('cxh').value='';else cxz=null;}
   else if(a==='cxz'){cxz=cxz===+t.dataset.v?null:+t.dataset.v;t.parentNode.querySelectorAll('button').forEach(c=>{const on=+c.dataset.v===cxz,col=ZC[+c.dataset.v];c.classList.toggle('on',on);c.style.background=on?col:col+'26';});}
   else if(a==='cxsave'){const n=(document.getElementById('cxn').value||'').trim(),m=parseInt(document.getElementById('cxm').value),h=parseInt(document.getElementById('cxh').value);
-    if(!n||!(m>0))return; const nt=(document.getElementById('cxnote').value||'').trim();(S.cardioX[S.sel]=S.cardioX[S.sel]||[]).push({name:n,min:m,hr:h>0?h:undefined,z:h>0?undefined:(cxz||undefined),note:nt||undefined});cxz=null;save();closeSheet();render();}
+    if(!n||!(m>0))return; const nt=(document.getElementById('cxnote').value||'').trim();(S.cardioX[S.sel]=S.cardioX[S.sel]||[]).push({name:n,min:m,dist:(parseFloat(String(document.getElementById('cxd').value).replace(',','.'))||undefined),kcal:(parseInt(document.getElementById('cxk').value)||undefined),hr:h>0?h:undefined,z:h>0?undefined:(cxz||undefined),note:nt||undefined});cxz=null;save();closeSheet();render();}
   else if(a==='cxdel'){S.cardioX[S.sel].splice(+t.dataset.v,1);save();render();}
   else if(a==='newuser'){S.user=null;S.ob=null;save();render();}
   else if(a==='obplan'){S.ob={step:'type',plan:t.dataset.v,form:{goals:['complete'],main:'complete',days:4,level:'Principiante',pain:'No',wd:[0,1,3,4],session:'60'}};save();render();}
@@ -1359,6 +1360,8 @@ document.addEventListener('input',e=>{
   if(i.id==='addq'){addQ=i.value;$('#addl').innerHTML=addList();return;}
   if(i.id==='swq'){swapQ=i.value;$('#swl').innerHTML=swapListHTML();return;}
   if(i.dataset.chr){return;}
+  if(i.dataset.cdist!==undefined){const k=cKey(DAYS[S.day]);S.cardio[k]=S.cardio[k]||{};const v=parseFloat(String(i.value).replace(',','.'));S.cardio[k].dist=v>0?v:undefined;save();return;}
+  if(i.dataset.ckcal!==undefined){const k=cKey(DAYS[S.day]);S.cardio[k]=S.cardio[k]||{};const v=parseInt(i.value);S.cardio[k].kcal=v>0?v:undefined;save();return;}
   if(i.dataset.cmin){const k=cKey(DAYS[S.day]);S.cardio[k]=S.cardio[k]||{};S.cardio[k].min=i.value===''?undefined:+i.value;save();return;}
   if(!i.dataset.k||!i.dataset.f) return;
   const L=S.logs[i.dataset.k]=S.logs[i.dataset.k]||[]; const s=+i.dataset.s; L[s]=L[s]||{}; L[s][i.dataset.f]=i.value===''?undefined:+i.value; save();

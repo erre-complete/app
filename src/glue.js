@@ -778,7 +778,7 @@ function cpDefs(dt,lab){
 function cpCardioInfo(d,dt){
   const ov=cxCard(),tier=((ov||{}).tier)||(d&&d.cardioTier)||(CARDIO[S.goal]&&CARDIO[S.goal][Math.min(S.week,PERIOD[S.program].weeks)-1]);if(!tier)return null;
   const c=S.cardio[cKey(d)]||{},mod=c.mod||(ov&&ov.mod)||d.cardioDefault,m=(typeof CMODS!=='undefined'&&CMODS[mod])||null;
-  return {tier,done:!!c.done,mod:m?m.n:'',txt:CARDIO_TXT[tier]||'',dur:(d&&d.cardioMin?d.cardioMin+' min':(typeof DUR!=='undefined'&&DUR[tier]))||'',ex:(S.cardioX[dt]||[]),ov:ov,dmod:(ov&&ov.mod)||d.cardioDefault};
+  return {tier,c,done:!!c.done,mod:m?m.n:'',txt:CARDIO_TXT[tier]||'',dur:(d&&d.cardioMin?d.cardioMin+' min':(typeof DUR!=='undefined'&&DUR[tier]))||'',ex:(S.cardioX[dt]||[]),ov:ov,dmod:(ov&&ov.mod)||d.cardioDefault};
 }
 function cpCardioChip(dt,lab,tdy){
   return withDate(dt,()=>{const c=ctxFor(dt);if(!c.d)return '';const ci=cpCardioInfo(c.d,dt);if(!ci)return '';
@@ -820,7 +820,7 @@ function cpDayHTML(date){
     const fbs=['g_fuerza','g_cardio','g_calm'].map(g=>({g,f:S.fb[cKey(dy)+'|'+g]})).filter(x=>x.f);
     const GN={warm:'Calentamiento',fu:'Rutina de fuerza',cardio:'Cardio',calm:'Vuelta a la calma'},GI={warm:'🔥',fu:'🏋',cardio:'🏃',calm:'🧘'},GK={warm:'warm',main:'fu',acc:'fu',cardio:'cardio',calm:'calm'};
     const blocksA=dy.blocks.map(b=>{
-      if(b.cardio){const ci=cpCardioInfo(dy,date);if(!ci)return null;return {k:'cardio',g:'cardio',d:ci.done?1:0,t:1,h:`<div class="cpdb">Cardio</div><div class="cpde"><div class="cpdn"><span><b>Cardio ${ci.tier}${ci.mod?' · '+esc(ci.mod):''}</b><small>${esc(ci.dur)}${ci.dur?' · ':''}${esc(ci.txt)}</small></span><span class="cpdt ${ci.done?'ok':'pe'}">${ci.done?'Completado':'Pendiente'}</span></div>${ci.ex.map(x=>`<div class="cpcm" style="background:var(--card,#fff);border-color:var(--line)"><b style="color:inherit">Otro cardio</b>${esc(x.name)} · ${x.min} min${x.hr?' · '+x.hr+' lpm':''}${x.note?'<br>“'+esc(x.note)+'”':''}</div>`).join('')}</div>`};}
+      if(b.cardio){const ci=cpCardioInfo(dy,date);if(!ci)return null;return {k:'cardio',g:'cardio',d:ci.done?1:0,t:1,h:`<div class="cpdb">Cardio</div><div class="cpde"><div class="cpdn"><span><b>Cardio ${ci.tier}${ci.mod?' · '+esc(ci.mod):''}</b><small>${esc(ci.dur)}${ci.dur?' · ':''}${esc(ci.txt)}</small></span><span class="cpdt ${ci.done?'ok':'pe'}">${ci.done?'Completado':'Pendiente'}</span></div>${(()=>{const q=ci.c||{},t=[q.min?q.min+' min':'',q.dist?q.dist+' km':'',q.kcal?q.kcal+' kcal':'',q.hr?q.hr+' lpm':''].filter(Boolean);return t.length?`<div class="cpcm" style="background:var(--card,#fff);border-color:var(--line)"><b style="color:inherit">Lo que registró</b>${t.join(' · ')}</div>`:'';})()}${ci.ex.map(x=>`<div class="cpcm" style="background:var(--card,#fff);border-color:var(--line)"><b style="color:inherit">Otro cardio</b>${esc(x.name)} · ${x.min} min${x.dist?' · '+x.dist+' km':''}${x.kcal?' · '+x.kcal+' kcal':''}${x.hr?' · '+x.hr+' lpm':''}${x.note?'<br>“'+esc(x.note)+'”':''}</div>`).join('')}</div>`};}
       let bdn=0,btt=0;
       const items=itemsOf(dy,b).map((it,i)=>{
         if(b.k==='warm'&&typeof warmVid==='function'&&!warmVid(dy,b,i,it))return '';
@@ -1417,7 +1417,7 @@ document.addEventListener('click',async e=>{
 const GBX={get g_fuerza(){return GB.g_fuerza;},g_cardio:['cardio'],g_calm:['calm']};
 function gRstHas(g){const d=DAYS[S.day];if(!d)return false;const fk=fbKey(g);if(S.fb&&S.fb[fk])return true;
   const bl=GBX[g]||[];if(Object.keys(S.logs||{}).some(k=>bl.some(b=>k.indexOf(S.sel+'|'+d.id+'|'+b+'|')===0)))return true;
-  if(g==='g_cardio'){const c=(S.cardio||{})[cKey(d)];if(c&&(c.done||c.min||c.hr))return true;}
+  if(g==='g_cardio'){const c=(S.cardio||{})[cKey(d)];if(c&&(c.done||c.min||c.hr||c.dist||c.kcal))return true;}
   if(g==='g_fuerza'&&S.warmFA&&S.warmFA[cKey(d)])return true;return false;}
 function gRstN(g){const d=DAYS[S.day];if(!d)return 0;let n=0;(GBX[g]||[]).forEach(b=>{const pre=S.sel+'|'+d.id+'|'+b+'|';Object.keys(S.logs||{}).forEach(k=>{if(k.indexOf(pre)===0)(Array.isArray(S.logs[k])?S.logs[k]:[]).forEach(l=>{if(l&&(l.done||l.kg>0||l.reps>0||l.rpe))n++;});});});return n;}
 function gRstBtn(g){if(!gRstHas(g))return '';const fin=!!(S.fb&&S.fb[fbKey(g)]);
@@ -1429,7 +1429,7 @@ document.addEventListener('click',e=>{
   if(!confirm(fin0?'¿Rehacer este entrenamiento? Se borra lo que registraste hoy en él (series, cardio y feedback) y queda como nuevo.':(nn?'Llevas '+nn+(nn===1?' serie registrada':' series registradas')+'. Si cancelas el entrenamiento las pierdes. Si solo quieres seguir después, usa "Volver" y tu progreso queda guardado.\n\n¿Cancelar y borrar este entrenamiento?':'¿Cancelar este entrenamiento?')))return;
   const fk=fbKey(g);
   S._logsDel=true;(GBX[g]||[]).forEach(b=>{const pre=S.sel+'|'+d.id+'|'+b+'|';Object.keys(S.logs||{}).forEach(k=>{if(k.indexOf(pre)===0)delete S.logs[k];});});
-  if(g==='g_cardio'&&S.cardio&&S.cardio[cKey(d)]){const c=S.cardio[cKey(d)];delete c.done;delete c.min;delete c.hr;}
+  if(g==='g_cardio'&&S.cardio&&S.cardio[cKey(d)]){const c=S.cardio[cKey(d)];delete c.done;delete c.min;delete c.hr;delete c.dist;delete c.kcal;}
   if(g==='g_fuerza'&&S.warmFA)delete S.warmFA[cKey(d)];
   if(S.fb)delete S.fb[fk];
   if(S.chat)S.chat=S.chat.filter(m=>m.key!==fk);
