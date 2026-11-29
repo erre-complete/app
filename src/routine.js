@@ -195,7 +195,7 @@ function pkOpen(mode,di,bk,ii){
   const t=bk==='warm'?'Calentamiento':bk==='calm'?'Calma':'Fuerza';
   RT.pk={mode,di,bk,ii,g:'Todos',t,st:'Todos',pat:'',q:'',fav:false,tag:''};pkRender();
 }
-document.addEventListener('input',e=>{if(e.target.id==='exY'){const m=(e.target.value||'').match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([A-Za-z0-9_-]{11})/),pv=document.getElementById('exPv');if(pv&&m)pv.innerHTML=exPreview(m[1]);return;}if(e.target.id==='lbQ'){RT.lib.q=e.target.value;document.getElementById('lbList').innerHTML=pkList(RT.lib,'rtlibadd');return;}if(e.target.id==='pkQ'&&RT.pk){RT.pk.q=e.target.value;document.getElementById('pkList').innerHTML=pkList();}},true);
+document.addEventListener('input',e=>{if(e.target.id==='exY'){const m=(e.target.value||'').match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([A-Za-z0-9_-]{11})/),pv=document.getElementById('exPv');if(pv&&m)pv.innerHTML=exPreview(m[1]);return;}if(e.target.id==='bibQ'){(RT.bib||(RT.bib={q:'',eq:'Todos',g:'Todos',vid:'todos'})).q=e.target.value;const l=document.getElementById('bibL');if(l)l.innerHTML=bibList();return;}if(e.target.id==='lbQ'){RT.lib.q=e.target.value;document.getElementById('lbList').innerHTML=pkList(RT.lib,'rtlibadd');return;}if(e.target.id==='pkQ'&&RT.pk){RT.pk.q=e.target.value;document.getElementById('pkList').innerHTML=pkList();}},true);
 function blkCreator(){return `<section class="sec rtsec rtnew"><div class="sec-h"><b>Crear bloque</b></div><div class="note">Atajos o con tu propio nombre. El bloque aparece en la fuerza del cliente después de los accesorios.</div>
    <div class="chips" style="margin:8px 0">${['Core','Otros','Brazos','Pliométricos'].map(n=>`<button class="chip" data-act="rtaddblk" data-n="${n}">+ ${n}</button>`).join('')}</div>
    <div style="display:flex;gap:8px"><input class="fld" id="rtbn" placeholder="Nombre del bloque" maxlength="40" style="flex:1"><button class="btn solid" data-act="rtaddblk">Crear</button></div></section>`;}
@@ -295,12 +295,30 @@ function rtClientTab(){
 const fpath=id=>{const o=[];let f=RT.fo.find(x=>x.id===id);while(f){o.unshift(f.name);f=RT.fo.find(x=>x.id===f.parent_id);}return o.join(' › ');};
 const fOpts=(kind,sel)=>`<option value="">(Sin carpeta)</option>`+RT.fo.filter(f=>f.kind===kind).map(f=>({id:f.id,p:fpath(f.id)})).sort((a,b)=>a.p.localeCompare(b.p)).map(f=>`<option value="${f.id}"${f.id===sel?' selected':''}>${esc(f.p)}</option>`).join('');
 const tkLbl=k=>k==='workout'?'Workouts':'Programas';
+const BIBNO=new Set(['Cardio','Calentamiento','Calentamiento guiado','Estiramiento','Rutina completa']);
+function bibList(){
+  const B=RT.bib||(RT.bib={q:'',eq:'Todos',g:'Todos',vid:'todos'}),q=nrm(B.q||'');
+  let ids=Object.keys(E).filter(k=>{const e=E[k];if(!e||!e.n||/\(ANTIGUO\)/i.test(e.n)||BIBNO.has(e.pat))return false;
+    if(B.eq!=='Todos'&&e.eq!==B.eq)return false;if(B.g!=='Todos'&&e.g!==B.g)return false;if(B.vid==='sin'&&e.yt)return false;
+    return !q||nrm([e.n,e.eq,e.g,e.mus,e.m1,(e.m2||[]).join(' '),e.famL,(e.tags||[]).join(' ')].join(' ')).includes(q);});
+  ids.sort((a,b)=>E[a].n.localeCompare(E[b].n));
+  return `<div class="pkcount">${ids.length} ejercicio${ids.length===1?'':'s'}${ids.length>40?' · mostrando 40, afina la búsqueda':''}</div>`+ids.slice(0,40).map(k=>`<div class="pkrow2"><button class="pkrow" data-act="rtexedit" data-id="${k}">${thumb(k)}<span class="pkt"><b>${esc(E[k].n)}${E[k].yt?' <em class="pkyt">▶</em>':''}</b><small>${esc([E[k].eq,E[k].m1||E[k].mus,E[k].famL].filter(Boolean).join(' · '))}</small></span></button></div>`).join('')||'<div class="note">No encontré nada. Prueba con el músculo, el equipo o parte del nombre.</div>';
+}
+function bibSection(){
+  const B=RT.bib||(RT.bib={q:'',eq:'Todos',g:'Todos',vid:'todos'}),all=Object.values(E).filter(e=>e&&e.n&&!BIBNO.has(e.pat)),eqs=['Todos',...new Set(all.map(e=>e.eq).filter(Boolean))],gs=['Todos',...new Set(all.map(e=>e.g).filter(Boolean))];
+  return `<section class="sec"><div class="sec-h"><b>Biblioteca de ejercicios</b><em>${all.length}</em></div>
+   <div class="note" style="margin-bottom:8px">Busca cualquier ejercicio por nombre, músculo o equipo. Tócalo para ver el video, cambiar etiquetas, familia y músculos.</div>
+   <input class="fld" id="bibQ" placeholder="Buscar: granjero, isquios, polea…" value="${esc(B.q)}" autocomplete="off">
+   <div class="pkchips" style="margin-top:8px">${eqs.map(x=>`<button class="chip sm${B.eq===x?' on':''}" data-act="bibeq" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div>
+   <div class="pkchips">${gs.map(x=>`<button class="chip sm${B.g===x?' on':''}" data-act="bibg" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div>
+   <div id="bibL">${bibList()}</div></section>`;
+}
 function rtTplList(){
   const L=RT.lb,k=L.kind,cur=L.folder,crumbs=[];let f=RT.fo.find(x=>x.id===cur);while(f){crumbs.unshift(f);f=RT.fo.find(x=>x.id===f.parent_id);}
   const subs=RT.fo.filter(x=>x.kind===k&&(x.parent_id||null)===(cur||null)).sort((a,b)=>a.name.localeCompare(b.name));
   const items=RT.tpls.filter(x=>(x.tkind||'program')===k&&(x.folder_id||null)===(cur||null));
   const cnt=id=>{const ids=new Set([id]);let ch=true;while(ch){ch=false;RT.fo.forEach(x=>{if(ids.has(x.parent_id)&&!ids.has(x.id)){ids.add(x.id);ch=true;}});}return RT.tpls.filter(t=>ids.has(t.folder_id)).length;};
-  return `<section class="sec"><div class="sec-h"><b>Programas y workouts</b><em>${RT.tpls.length}</em></div>
+  return bibSection()+`<section class="sec"><div class="sec-h"><b>Programas y workouts</b><em>${RT.tpls.length}</em></div>
    <div class="chips">${['workout','program'].map(x=>`<button class="chip${k===x?' on':''}" data-act="rtlbkind" data-v="${x}">${tkLbl(x)}</button>`).join('')}</div>
    <div class="note" style="margin:8px 0">${k==='workout'?'Un workout es una sola sesión de un día (ej. Tren superior). Puedes sumarlo al programa de cualquier cliente.':'Un programa es el plan completo de varios días: cada día es un workout (ej. N1 · 4 días · Mujer).'}</div>
    <div class="crumbs"><button class="lblbtn" data-drop="" data-act="rtlbopen" data-id="">${tkLbl(k)}</button>${crumbs.map(c=>` › <button class="lblbtn" data-drop="${c.id}" data-act="rtlbopen" data-id="${c.id}">${esc(c.name)}</button>`).join('')}</div><div class="note" style="margin:0 0 8px;font-size:12px">Arrastra un elemento sobre una carpeta (o sobre la ruta de arriba) para moverlo.</div>
@@ -310,7 +328,7 @@ function rtTplList(){
    <div style="display:flex;gap:8px;margin-top:10px"><button class="btn" data-act="rtlbnewf" style="flex:1">+ Carpeta</button><button class="btn solid" data-act="rtlbnew" style="flex:1">+ ${k==='workout'?'Workout':'Programa'}</button></div>
    ${(!RT.tpls.length)?'<button class="btn" data-act="rtseed" style="width:100%;margin-top:8px">Cargar los 6 programas N1 de ERRE</button>':''}</section>
    <section class="sec"><div class="sec-h"><b>Ejercicios propios</b></div><div class="note">¿Falta un ejercicio en la biblioteca? Agrégalo y queda disponible para todos los programas.</div>
-   <input class="fld" id="cxN" placeholder="Nombre del ejercicio"><input class="fld" id="cxP" placeholder="Patrón (ej. Sentadilla)" style="margin-top:6px"><input class="fld" id="cxM" placeholder="Músculo" style="margin-top:6px">
+   <input class="fld" id="cxN" placeholder="Nombre del ejercicio"><select class="fld" id="cxP" style="margin-top:6px"><option value="">Familia de cambio (¿con cuáles se puede sustituir?)</option>${Object.keys(typeof LIBFAM!=='undefined'?LIBFAM:{}).map(f=>`<option value="${f}">${esc(LIBFAM[f])}</option>`).join('')}</select><input class="fld" id="cxM" placeholder="Músculo principal (ej. isquios)" style="margin-top:6px">
    <select class="fld" id="cxE" style="margin-top:6px">${['Máquina','Mancuerna','Barra','Polea','Banda','Peso corporal'].map(x=>`<option>${x}</option>`).join('')}</select>
    <button class="btn solid" data-act="cxadd" style="width:100%;margin-top:8px">Agregar ejercicio</button></section>`;
 }
@@ -388,6 +406,7 @@ document.addEventListener('click',async e=>{
   else if(a==='rtlibg'){pendSave(RT.pend);RT.lib.g=t.dataset.v;RT.lib.pat='';rtShow();}
   else if(a==='rtlibp'){pendSave(RT.pend);RT.lib.pat=RT.lib.pat===t.dataset.v?'':t.dataset.v;rtShow();}
   else if(a==='rtlibadd'){RT.pend={id:t.dataset.id};rtShow();const q=document.getElementById('pdS');if(q)q.focus();}
+  else if(a==='bibeq'||a==='bibg'){const B=RT.bib||(RT.bib={q:'',eq:'Todos',g:'Todos',vid:'todos'});if(a==='bibeq')B.eq=t.dataset.v;else B.g=t.dataset.v;coachRender();}
   else if(a==='rtexedit'){const id=t.dataset.id,e=E[id];if(!e)return;RT.ex=id;
     RT.exSt={tipos:exTipos(id).slice(),tags:(e.tags||[]).slice()};
     const pats=[...new Set(Object.values(E).map(x=>x.pat).filter(Boolean))].sort(),alts=Object.entries(E).filter(([k,x])=>k!==id&&x.pat===e.pat),isF=RT.favs&&RT.favs.has(id);
@@ -403,7 +422,10 @@ document.addEventListener('click',async e=>{
      <details style="margin-top:12px"><summary class="pfl" style="cursor:pointer">Más datos del ejercicio</summary>
       <label class="pfl" style="margin-top:8px">Grupo</label><select class="fld" id="exG">${R_GRPX.map(x=>`<option${x===e.g?' selected':''}>${x}</option>`).join('')}</select>
       <label class="pfl" style="margin-top:8px">Patrón de movimiento (define las alternativas)</label><input class="fld" id="exP" list="exPl" value="${esc(e.pat||'')}"><datalist id="exPl">${pats.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
-      <label class="pfl" style="margin-top:8px">Músculo</label><input class="fld" id="exM" value="${esc(e.mus||'')}">
+      <label class="pfl" style="margin-top:8px">Familia de cambio (agrupa los ejercicios que se pueden sustituir entre sí)</label><select class="fld" id="exF"><option value="">(Sin familia)</option>${Object.keys(typeof LIBFAM!=='undefined'?LIBFAM:{}).map(f=>`<option value="${f}"${f===e.fam?' selected':''}>${esc(LIBFAM[f])}</option>`).join('')}</select>
+      <label class="pfl" style="margin-top:8px">Músculo principal</label><input class="fld" id="exM1" value="${esc(e.m1||'')}" placeholder="ej. isquios, cuadriceps, core">
+      <label class="pfl" style="margin-top:8px">Músculos secundarios (separados por coma)</label><input class="fld" id="exM2" value="${esc((e.m2||[]).join(', '))}">
+      <label class="pfl" style="margin-top:8px">Músculo (texto libre)</label><input class="fld" id="exM" value="${esc(e.mus||'')}">
       <label class="pfl" style="margin-top:8px">Equipo</label><select class="fld" id="exE">${['Máquina','Mancuerna','Barra','Polea','Banda','Peso corporal','Smith','Kettlebell'].map(x=>`<option${x===e.eq?' selected':''}>${x}</option>`).join('')}</select>
       <label class="pfl" style="margin-top:8px">Nivel</label><select class="fld" id="exL">${[1,2,3].map(n=>`<option value="${n}"${(e.lvl||1)===n?' selected':''}>${LVN[n]}</option>`).join('')}</select>
       <label class="pfl" style="margin-top:8px">Consejo del coach (opcional)</label><input class="fld" id="exT" value="${esc(e.tip||'')}">
@@ -412,8 +434,9 @@ document.addEventListener('click',async e=>{
   else if(a==='rtexcancel'){closeSheet();}
   else if(a==='rtexsave'){const id=RT.ex,e=E[id],v=i=>(document.getElementById(i).value||'').trim();if(!v('exN')){toast('Escribe el nombre');return;}
     let yt=v('exY');const m=yt.match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([A-Za-z0-9_-]{11})/);yt=m?m[1]:(/^[A-Za-z0-9_-]{11}$/.test(yt)?yt:'');
-    const data=Object.assign({},e,{n:v('exN'),g:v('exG'),pat:v('exP')||e.pat,mus:v('exM')||e.mus,eq:v('exE'),lvl:+v('exL')||1});if(RT.exSt){if(RT.exSt.tipos.length)data.tipos=RT.exSt.tipos.slice();else delete data.tipos;if(RT.exSt.tags.length)data.tags=RT.exSt.tags.slice();else delete data.tags;}if(yt)data.yt=yt;else delete data.yt; if(v('exI'))data.inst=v('exI');else delete data.inst;if(v('exT'))data.tip=v('exT');else delete data.tip;
-    try{await DB.saveCustomEx(id,data,ME.id);E[id]=data;closeSheet();toast('Ejercicio actualizado ✓');rtShow&&RT.open?rtShow():coachRender();}catch(x){toast('No se pudo guardar');}}
+    const data=Object.assign({},e,{n:v('exN'),g:v('exG'),pat:v('exP')||e.pat,mus:v('exM')||e.mus,eq:v('exE'),lvl:+v('exL')||1});if(RT.exSt){if(RT.exSt.tipos.length)data.tipos=RT.exSt.tipos.slice();else delete data.tipos;if(RT.exSt.tags.length)data.tags=RT.exSt.tags.slice();else delete data.tags;}if(yt)data.yt=yt;else delete data.yt;
+    {const f=v('exF');if(f){data.fam=f;data.famL=(typeof LIBFAM!=='undefined'&&LIBFAM[f])||f;}else{delete data.fam;delete data.famL;}const m1=v('exM1');if(m1)data.m1=m1.toLowerCase();else delete data.m1;data.m2=v('exM2').split(',').map(x=>x.trim().toLowerCase()).filter(Boolean);} if(v('exI'))data.inst=v('exI');else delete data.inst;if(v('exT'))data.tip=v('exT');else delete data.tip;
+    try{await DB.saveCustomEx(id,data,ME.id);E[id]=data;try{await DB.upsert('exercise_library',[{id,name:data.n,equipment:data.eq||null,level:data.lvl||null,grp:data.g||null,pattern_legacy:data.pat||null,family:data.fam||null,family_label:data.famL||null,muscle_primary:data.m1||null,muscles_secondary:data.m2||[],tags:(data.tags||[]),youtube_id:data.yt||null}],'id');}catch(x){console.warn('biblioteca',x);}closeSheet();toast('Ejercicio actualizado ✓');rtShow&&RT.open?rtShow():coachRender();}catch(x){toast('No se pudo guardar');}}
   else if(a==='rtpendno'){if(RT.pk&&RT.pk.pend){RT.pk.pend=null;pkRender();}else{RT.pend=null;rtShow();}}
   else if(a==='rtpendok'){if(RT.pk&&RT.pk.pend){const P=RT.pk;rtPendAdd(P.di,P.bk,P.pend);P.pend=null;RT.dirty=true;closeSheet();rtShow();toast('Ejercicio añadido ✓');}
     else if(RT.pend){rtPendAdd(RT.sel,RT.lib.bk,RT.pend);RT.pend=null;RT.dirty=true;rtShow();toast('Ejercicio añadido ✓');}}
@@ -456,10 +479,10 @@ document.addEventListener('click',async e=>{
   else if(a==='rtdeltpl'){if(!confirm('¿Eliminar esta plantilla?'))return;try{await DB.delTemplate(RT.id);await rtLoadTpls();RT.dirty=false;rtClose();coachHome();toast('Plantilla eliminada');}catch(x){RT.err='No se pudo eliminar.';rtShow();}}
   else if(a==='rttpl'){const tp=RT.tpls.find(x=>x.id===t.dataset.id);if(tp)rtOpen('template',{id:tp.id,name:tp.name,days:tp.days,tkind:tp.tkind||'program',folder:tp.folder_id});}
   else if(a==='rtseed'){try{let f=null;try{f=await DB.addFolder('program',null,'Nivel 1',ME.id);}catch(e){}for(const s of RT_SEED)await DB.saveTemplate(null,s.name,s.days,ME.id,'program',f?f.id:null);await rtLoadTpls();coachHome();toast('Plantillas cargadas ✓');}catch(x){toast('No se pudieron cargar');}}
-  else if(a==='cxadd'){const n=(document.getElementById('cxN').value||'').trim(),p=(document.getElementById('cxP').value||'').trim()||'Otros',m=(document.getElementById('cxM').value||'').trim(),q=document.getElementById('cxE').value;
+  else if(a==='cxadd'){const n=(document.getElementById('cxN').value||'').trim(),fm=(document.getElementById('cxP').value||'').trim(),p=(fm&&typeof LIBFAM!=='undefined'&&LIBFAM[fm])||'Otros',m=(document.getElementById('cxM').value||'').trim(),q=document.getElementById('cxE').value;
     if(!n){toast('Escribe el nombre');return;}
     const id='x_'+n.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'').slice(0,40)+'_'+Date.now().toString(36).slice(-3);
-    const data={n,pat:p,mus:m||p,eq:q,lvl:1};
+    const data={n,pat:p,mus:m||p,eq:q,lvl:1};if(fm){data.fam=fm;data.famL=p;}if(m)data.m1=m.toLowerCase();
     try{await DB.saveCustomEx(id,data,ME.id);E[id]=data;['cxN','cxP','cxM'].forEach(i=>document.getElementById(i).value='');toast('Ejercicio agregado ✓');}catch(x){toast('No se pudo agregar');}}
 },true);
 
