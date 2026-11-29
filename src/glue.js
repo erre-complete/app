@@ -390,7 +390,7 @@ function consentView(){
 const CP={view:'list',sec:'inicio',home:null,q:'',pf:'todos',meta:{rt:{},last:{}},cid:null,tab:'rutina',d:null,clients:[],err:'',poll:null};
 const PNAME={basic:'Basic',complete:'Complete',elite:'Elite'};
 const GRN={fuerza:'Fuerza',cardio:'Cardio',calma:'Vuelta a la calma'};
-const cpBodyTxt=m=>{const b=String((m&&m.body)||'');if(m&&m.kind==='session'||b[0]==='{'&&/"g":"g_/.test(b)){try{const p=JSON.parse(b),n={g_fuerza:'💪 Fuerza',g_cardio:'🏃 Cardio',g_calm:'🧘 Vuelta a la calma'}[p.g]||'Sesión';return n+' terminada'+(p.rpe?' · esfuerzo '+p.rpe+'/10':'')+(p.text?' · '+p.text:'');}catch(e){}}return b;};
+const cpBodyTxt=m=>{const b=String((m&&m.body)||'');if(m&&m.kind==='session'||b[0]==='{'&&/"g":"g_/.test(b)){try{const p=JSON.parse(b),n={g_fuerza:'💪 Fuerza',g_cardio:'🏃 Cardio',g_calm:'🧘 Vuelta a la calma'}[p.g]||'Sesión';return n+' terminada'+(p.rpe?' · esfuerzo '+p.rpe+'/10':'')+(p.text?' · '+p.text:'');}catch(e){const gm=b.match(/"g":"(g_\w+)"/);if(gm)return ({g_fuerza:'💪 Fuerza',g_cardio:'🏃 Cardio',g_calm:'🧘 Vuelta a la calma'}[gm[1]]||'Sesión')+' terminada';}}return b;};
 function sparkOf(L,W=260,H=44){
   if(L.length<2)return '';const mn=Math.min(...L),mx=Math.max(...L),rg=Math.max(.6,mx-mn),pad=5;
   const pts=L.map((v,i)=>[pad+i*(W-2*pad)/(L.length-1),H-pad-(v-mn)/rg*(H-2*pad)]),lp=pts[pts.length-1];
