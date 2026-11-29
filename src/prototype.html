@@ -1726,7 +1726,7 @@ function swapData(){
   const cur=curEx(d,swapCtx.b,swapCtx.i,it), orig=it.ex, x=E[cur]||{}, o=E[orig]||{};
   const inDay=new Set(); d.blocks.forEach(bb=>bb.items&&bb.items.forEach((q,j)=>{ if(!(bb.k===swapCtx.b&&j===swapCtx.i)) inDay.add(curEx(d,bb.k,j,q)); }));
   const fams=new Set([x.fam,o.fam].filter(Boolean)), mus=new Set([x.m1,o.m1].filter(Boolean));
-  const ok=([id,e])=>id!==orig&&!inDay.has(id)&&!SWNO.has(e.pat)&&(eqFilter==='Todos'||e.eq===eqFilter);
+  const ok=([id,e])=>id!==orig&&!e.arch&&!inDay.has(id)&&!SWNO.has(e.pat)&&(eqFilter==='Todos'||e.eq===eqFilter);
   const lvl=(a,b)=>a[1].lvl-b[1].lvl||a[1].n.localeCompare(b[1].n);
   const all=Object.entries(E).filter(ok);
   const q=norm(swapQ.trim());
@@ -1768,7 +1768,7 @@ const CATS={Calentamiento:['Movilidad torácica','Activación escapular','Movili
 const catOf=e=>CATS.Calentamiento.includes(e.pat)?'Calentamiento':CATS.Estiramiento.includes(e.pat)?'Estiramiento':'Fuerza';
 const norm=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 function addList(){
-  const l=Object.entries(E).filter(([,e])=>catOf(e)===addCat&&(!addQ||norm(e.n+' '+e.mus+' '+e.eq).includes(norm(addQ)))).sort((a,b)=>a[1].pat.localeCompare(b[1].pat));
+  const l=Object.entries(E).filter(([,e])=>!e.arch&&catOf(e)===addCat&&(!addQ||norm(e.n+' '+e.mus+' '+e.eq).includes(norm(addQ)))).sort((a,b)=>a[1].pat.localeCompare(b[1].pat));
   return l.map(([id,e])=>`<button class="alt" data-act="addpick" data-ex="${id}"><span><b>${e.n}</b><small>${e.pat} · ${e.mus} · ${e.eq}</small></span><span>Añadir</span></button>`).join('')||'<div class="sub">Sin resultados.</div>';
 }
 function openAdd(){

@@ -140,7 +140,7 @@ const exIsCalma=k=>exTipos(k).some(t=>t==='Estiramiento'||t==='Respiración');
 function exTipoOk(k,P){const t=P.t||'Todos';if(t==='Todos')return true;const T=exTipos(k);
   if(t==='Calma'){if(!exIsCalma(k))return false;return !P.st||P.st==='Todos'||P.st==='Follow along'||T.includes(P.st);}return T.includes(t);}
 function exAllTags(){const o={};Object.keys(E).forEach(k=>(E[k].tags||[]).forEach(x=>o[x]=(o[x]||0)+1));return Object.keys(o).sort();}
-function exMatch(k,P,skipG){const e=E[k];if(!e||!e.n||/\(ANTIGUO\)/i.test(e.n))return false;const q=nrm(P.q||'');
+function exMatch(k,P,skipG){const e=E[k];if(!e||!e.n||e.arch||/\(ANTIGUO\)/i.test(e.n))return false;const q=nrm(P.q||'');
   const vd=P.vid||'con';if(vd==='con'&&!e.yt)return false;if(vd==='sin'&&e.yt)return false;
   if(!exTipoOk(k,P))return false;
   if(P.fav&&!(RT.favs&&RT.favs.has(k)))return false;
@@ -299,6 +299,7 @@ const BIBNO=new Set(['Cardio','Calentamiento','Calentamiento guiado','Estiramien
 function bibList(){
   const B=RT.bib||(RT.bib={q:'',eq:'Todos',g:'Todos',vid:'todos'}),q=nrm(B.q||'');
   let ids=Object.keys(E).filter(k=>{const e=E[k];if(!e||!e.n||/\(ANTIGUO\)/i.test(e.n)||BIBNO.has(e.pat))return false;
+    if(!!e.arch!==!!B.arch)return false;
     if(B.eq!=='Todos'&&e.eq!==B.eq)return false;if(B.g!=='Todos'&&e.g!==B.g)return false;if(B.vid==='sin'&&e.yt)return false;
     return !q||nrm([e.n,e.eq,e.g,e.mus,e.m1,(e.m2||[]).join(' '),e.famL,(e.tags||[]).join(' ')].join(' ')).includes(q);});
   ids.sort((a,b)=>E[a].n.localeCompare(E[b].n));
@@ -311,6 +312,7 @@ function bibSection(){
    <input class="fld" id="bibQ" placeholder="Buscar: granjero, isquios, polea…" value="${esc(B.q)}" autocomplete="off">
    <div class="pkchips" style="margin-top:8px">${eqs.map(x=>`<button class="chip sm${B.eq===x?' on':''}" data-act="bibeq" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div>
    <div class="pkchips">${gs.map(x=>`<button class="chip sm${B.g===x?' on':''}" data-act="bibg" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div>
+   <div style="display:flex;gap:8px;margin:8px 0"><button class="btn solid" data-act="bibnew" style="flex:1">+ Nuevo ejercicio</button><button class="btn${B.arch?' on':''}" data-act="bibarch" style="flex:1">${B.arch?'Ver activos':'Ver archivados ('+Object.values(E).filter(e=>e&&e.arch).length+')'}</button></div>
    <div id="bibL">${bibList()}</div></section>`;
 }
 function rtTplList(){
@@ -365,7 +367,7 @@ function rtOpen(kind,opt){
 }
 function rtClose(){RT.open=false;const a=document.getElementById('app');if(a)a.classList.remove('wide');}
 document.addEventListener('click',async e=>{
-  const t=e.target.closest('[data-act]');if(!t||!PROFILE||(PROFILE.role!=='coach'&&!(RT.self&&S.freeOk===true)))return;const a=t.dataset.act;if(a.slice(0,2)!=='rt'&&a!=='cxadd')return;
+  const t=e.target.closest('[data-act]');if(!t||!PROFILE||(PROFILE.role!=='coach'&&!(RT.self&&S.freeOk===true)))return;const a=t.dataset.act;if(a.slice(0,2)!=='rt'&&a.slice(0,3)!=='bib'&&a!=='cxadd')return;
   e.stopPropagation();
   const di=+t.dataset.di,bk=t.dataset.bk,ii=+t.dataset.ii;
   if(a==='rtdelroutine'){
@@ -430,7 +432,34 @@ document.addEventListener('click',async e=>{
       <label class="pfl" style="margin-top:8px">Nivel</label><select class="fld" id="exL">${[1,2,3].map(n=>`<option value="${n}"${(e.lvl||1)===n?' selected':''}>${LVN[n]}</option>`).join('')}</select>
       <label class="pfl" style="margin-top:8px">Consejo del coach (opcional)</label><input class="fld" id="exT" value="${esc(e.tip||'')}">
       <div class="note" style="margin-top:10px"><b>Alternativas hoy (mismo patrón):</b> ${alts.length?alts.slice(0,12).map(([k,x])=>esc(x.n)).join(' · ')+(alts.length>12?' · +'+(alts.length-12)+' más':''):'ninguna todavía'}</div></details>
-     <button class="btn solid" data-act="rtexsave" style="width:100%;margin-top:12px;padding:13px">Guardar</button><button class="btn" data-act="rtexcancel" style="width:100%;margin-top:8px">Cancelar</button>`);}
+     <button class="btn solid" data-act="rtexsave" style="width:100%;margin-top:12px;padding:13px">Guardar</button><button class="btn" data-act="rtexcancel" style="width:100%;margin-top:8px">Cancelar</button>
+     <div class="exsec" style="margin-top:16px"><b>Zona de cuidado</b></div><div class="note" style="margin-bottom:8px">${e.arch?'Este ejercicio está archivado: no aparece al armar rutinas ni en los cambios, pero las rutinas que ya lo usan siguen funcionando.':'Archivar lo oculta de las listas (rutinas nuevas y cambios), sin romper las rutinas que ya lo usan. Se puede restaurar cuando quieras.'}</div>
+     <button class="btn" data-act="rtexarch" style="width:100%">${e.arch?'↩ Restaurar ejercicio':'🗄 Archivar ejercicio'}</button>${String(id).startsWith('x_')?'<button class="btn red" data-act="rtexdel" style="width:100%;margin-top:8px">Eliminar definitivamente</button>':''}`);}
+  else if(a==='rtexarch'){const id=RT.ex,e=E[id];if(!e)return;const to=!e.arch;if(to&&!confirm('¿Archivar «'+e.n+'»? Dejará de aparecer en las listas, pero las rutinas que ya lo usan no se rompen. Puedes restaurarlo después.'))return;
+    const data=Object.assign({},e);if(to)data.arch=true;else delete data.arch;
+    try{await DB.saveCustomEx(id,data,ME.id);E[id]=data;try{await DB.upsert('exercise_library',[{id,name:data.n,equipment:data.eq||null,level:data.lvl||null,grp:data.g||null,pattern_legacy:data.pat||null,family:data.fam||null,family_label:data.famL||null,muscle_primary:data.m1||null,muscles_secondary:data.m2||[],tags:(data.tags||[]),youtube_id:data.yt||null,active:!to}],'id');}catch(x){console.warn('biblioteca',x);}
+      closeSheet();toast(to?'Ejercicio archivado ✓':'Ejercicio restaurado ✓');coachRender();}catch(x){toast('No se pudo guardar');}}
+  else if(a==='rtexdel'){const id=RT.ex,e=E[id];if(!e||!String(id).startsWith('x_'))return;if(!confirm('¿Eliminar «'+e.n+'» para siempre? No se puede deshacer. (Si algún cliente lo usa, mejor archívalo.)'))return;
+    try{await DB.delExercise(id);delete E[id];closeSheet();toast('Ejercicio eliminado');coachRender();}catch(x){toast('No se pudo eliminar');}}
+  else if(a==='bibarch'){const B=RT.bib||(RT.bib={q:'',eq:'Todos',g:'Todos',vid:'todos'});B.arch=!B.arch;coachRender();}
+  else if(a==='bibnew'){const fams=Object.keys(typeof LIBFAM!=='undefined'?LIBFAM:{});
+    sheet(`<div class="pkhead"><b>Nuevo ejercicio</b><button class="rtb" data-act="rtexcancel" aria-label="Cerrar">✕</button></div>
+     <label class="pfl">Nombre del ejercicio</label><input class="fld exname" id="nxN" placeholder="Ej. Caminata de granjero a dos manos">
+     <label class="pfl" style="margin-top:8px">Video de YouTube (link o código, ideal el tuyo)</label><input class="fld" id="nxY" placeholder="https://youtu.be/…"><div id="nxPv"></div>
+     <label class="pfl" style="margin-top:8px">Descripción / instrucciones (un paso por línea)</label><textarea class="fld" id="nxI" rows="5" placeholder="Ej.\nSiéntate con la espalda recta…"></textarea>
+     <label class="pfl" style="margin-top:8px">Familia de cambio</label><select class="fld" id="nxF"><option value="">(Sin familia)</option>${fams.map(f=>`<option value="${f}">${esc(LIBFAM[f])}</option>`).join('')}</select>
+     <label class="pfl" style="margin-top:8px">Músculo principal</label><input class="fld" id="nxM" placeholder="ej. isquios, cuadriceps, core">
+     <label class="pfl" style="margin-top:8px">Músculos secundarios (coma)</label><input class="fld" id="nxM2">
+     <label class="pfl" style="margin-top:8px">Etiquetas (coma, sin #)</label><input class="fld" id="nxT" placeholder="casa, sin material…">
+     <div class="rtgrid g3" style="margin-top:8px"><label>Grupo<select class="fld" id="nxG">${R_GRPX.map(x=>`<option>${x}</option>`).join('')}</select></label><label>Equipo<select class="fld" id="nxE">${['Máquina','Mancuerna','Barra','Polea','Banda','Peso corporal','Smith','Kettlebell'].map(x=>`<option>${x}</option>`).join('')}</select></label><label>Nivel<select class="fld" id="nxL">${[1,2,3].map(n=>`<option value="${n}">${LVN[n]}</option>`).join('')}</select></label></div>
+     <button class="btn solid" data-act="bibsave" style="width:100%;margin-top:12px;padding:13px">Crear ejercicio</button>`);}
+  else if(a==='bibsave'){const v=i=>(document.getElementById(i).value||'').trim(),n=v('nxN');if(!n){toast('Escribe el nombre');return;}
+    let yt=v('nxY');const m=yt.match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([A-Za-z0-9_-]{11})/);yt=m?m[1]:(/^[A-Za-z0-9_-]{11}$/.test(yt)?yt:'');
+    const id='x_'+n.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'').slice(0,40)+'_'+Date.now().toString(36).slice(-3),f=v('nxF'),m1=v('nxM').toLowerCase();
+    const famL=f&&typeof LIBFAM!=='undefined'?LIBFAM[f]:'';
+    const data={n,pat:famL||'Otros',mus:m1||famL||'Otros',eq:v('nxE'),g:v('nxG'),lvl:+v('nxL')||1};if(yt)data.yt=yt;if(v('nxI'))data.inst=v('nxI');if(f){data.fam=f;data.famL=famL;}if(m1)data.m1=m1;data.m2=v('nxM2').split(',').map(x=>x.trim().toLowerCase()).filter(Boolean);const tg=v('nxT').split(',').map(x=>x.replace(/^#/,'').trim()).filter(Boolean);if(tg.length)data.tags=tg;
+    try{await DB.saveCustomEx(id,data,ME.id);E[id]=data;try{await DB.upsert('exercise_library',[{id,name:n,equipment:data.eq,level:data.lvl,grp:data.g,pattern_legacy:data.pat,family:data.fam||null,family_label:data.famL||null,muscle_primary:data.m1||null,muscles_secondary:data.m2,tags:data.tags||[],youtube_id:data.yt||null}],'id');}catch(x){console.warn('biblioteca',x);}
+      closeSheet();toast('Ejercicio creado ✓');coachRender();}catch(x){toast('No se pudo crear');}}
   else if(a==='rtexcancel'){closeSheet();}
   else if(a==='rtexsave'){const id=RT.ex,e=E[id],v=i=>(document.getElementById(i).value||'').trim();if(!v('exN')){toast('Escribe el nombre');return;}
     let yt=v('exY');const m=yt.match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([A-Za-z0-9_-]{11})/);yt=m?m[1]:(/^[A-Za-z0-9_-]{11}$/.test(yt)?yt:'');
