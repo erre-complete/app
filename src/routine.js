@@ -53,8 +53,8 @@ const R_GRPX=['Espalda','Pecho','Hombro','Brazos','Pierna','Glúteo','Core','Ful
 const LVN={1:'Principiante',2:'Intermedio',3:'Avanzado'};
 
 /* ---------- plantillas N1 de fábrica (molde aprobado, Plantillas_Base_N1_Molde) ---------- */
-const R_UP={warm:['mov_tor','band_apart'],calm:[['est_dorsal','30 s'],['resp_90','2 min']]};
-const R_LO={warm:['mov_cadera','mov_tobillo'],calm:[['est_isquio','30 s'],['est_cuad','30 s'],['est_gluteo','30 s']]};
+const R_UP={warm:['mov_tor','band_apart'],calm:[['h_estiramientos_tren_superior_7_min','Video completo'],['resp_sigh','1 min']]};
+const R_LO={warm:['mov_cadera','mov_tobillo'],calm:[['h_estiramientos_tren_inferior_6_min','Video completo'],['resp_sigh','1 min']]};
 const R_NOTE={};
 function rtDay(i,name,main,acc,lower,core,cardio){
   const W=(lower?R_LO:R_UP);
@@ -66,7 +66,7 @@ function rtDay(i,name,main,acc,lower,core,cardio){
     {k:'main',t:'Rutina central',items:main.map(x=>bi(x,'basic',120))},
     {k:'acc',t:'Accesorios',items:items},
     {k:'cardio',t:'Cardio',cardio:true},
-    {k:'calm',t:'Vuelta a la calma',items:W.calm.map(([x,r])=>({ex:x,kind:'calm',fixed:{sets:'2',reps:r},note:''}))}]};
+    {k:'calm',t:'Vuelta a la calma',items:W.calm.map(([x,r])=>({ex:x,kind:'calm',fixed:{sets:'1',reps:r},note:''}))}]};
 }
 const RD={
  traccion:(i)=>rtDay(i,'Tracción',['jalon','remo_maq'],['pull_polea','face','curl_man','shrug_man'],0),
@@ -262,7 +262,7 @@ function libPanel(){
 function rtShow(){const app=document.getElementById('app'),ed=authHead()+rtEditorHTML(),w=RTW();app.classList.toggle('wide',w);
   const y=window.scrollY;app.innerHTML=w?`<div class="rtwrap"><div>${ed}</div><aside class="rtlib">${libPanel()}</aside></div>`:ed;window.scrollTo(0,y);}
 function rtAddItem(di,bk,id){const b=rtBlock(RT.days[di],bk),w=bk==='warm'||bk==='calm';
-  b.items.push(w?{ex:id,kind:bk,fixed:{sets:'2',reps:bk==='calm'?'30 s':'10-12'},note:''}:{ex:id,kind:bk==='main'?'basic':'acc',ref:(typeof pwRef==='function'?pwRef(id):0),tempo:bk==='main'?'3-0-1-0':RDEF.tempo,rir:RDEF.rir,rest:bk==='main'?120:RDEF.rest,note:''});RT.dirty=true;}
+  b.items.push(w?{ex:id,kind:bk,fixed:bk==='calm'?(/^resp_/.test(id)||(E[id]||{}).pat==='Respiración'?{sets:'1',reps:'1 min'}:(exFA(id)?{sets:'1',reps:'Video completo'}:{sets:'2',reps:'30 s'})):{sets:'2',reps:'10-12'},note:''}:{ex:id,kind:bk==='main'?'basic':'acc',ref:(typeof pwRef==='function'?pwRef(id):0),tempo:bk==='main'?'3-0-1-0':RDEF.tempo,rir:RDEF.rir,rest:bk==='main'?120:RDEF.rest,note:''});RT.dirty=true;}
 function rtFixIds(){RT.days.forEach((d,i)=>{d.id='d'+(i+1);d.label='Día '+(i+1);});}
 /* tarjeta "Rutina" dentro de la ficha del cliente */
 RT.as={kind:'program',folder:null};
@@ -566,15 +566,25 @@ async function rtLoadCir(){RT.cir=null;try{const r=await DB.circuits();RT.cir=(r
 /* ===== Ejercicios SIN VIDEO: eliminados de la app (21 nov) ===== */
 const E_SIN={};
 (function(){
-  Object.keys(E).forEach(k=>{const e=E[k];if(e&&e.n&&!e.yt&&!/\(ANTIGUO\)/i.test(e.n)&&!/^x_/.test(k)){E_SIN[k]=e;delete E[k];}});
+  Object.keys(E).forEach(k=>{const e=E[k];if(e&&e.n&&!e.yt&&e.pat!=='Respiración'&&!/\(ANTIGUO\)/i.test(e.n)&&!/^x_/.test(k)){E_SIN[k]=e;delete E[k];}});
   const alt=k=>{const o=E_SIN[k];if(!o)return null;
+    if(/^est_/.test(k)){const t=/^est_(dorsal|pecho|hombro|tri|bi|trap|cuello)/.test(k)?'h_estiramientos_tren_superior_7_min':'h_estiramientos_tren_inferior_6_min';if(E[t])return t;}
     if(o.pat==='Respiración'||/^Movilidad/.test(o.pat||'')||o.pat==='Activación escapular'||o.pat==='Trapecio')return null;
     const c=Object.keys(E).filter(x=>E[x].yt&&!/\(ANTIGUO\)/i.test(E[x].n)&&E[x].pat===o.pat);
     const r=c.find(x=>E[x].eq===o.eq)||c[0];return r||null;};
+  /* Vuelta a la calma (29 nov): UN solo estiramiento guiado (video completo, 1 serie) + UNA respiración (suspiro fisiológico por defecto) */
+  const calmFix=b=>{const its=(b.items||[]).filter(it=>it&&it.ex&&E[it.ex]);if(!its.length)return;
+    const isR=it=>/^resp_/.test(it.ex)||E[it.ex].pat==='Respiración';
+    const st=its.filter(it=>!isR(it)),rs=its.filter(isR);
+    const out=[];
+    if(st.length){const s=st[0],fa=exFA(s.ex)||/^Estiramientos/i.test(E[s.ex].n||'');s.fixed=Object.assign({},s.fixed||{},{sets:'1'});if(fa||!s.fixed.reps)s.fixed.reps='Video completo';out.push(s);
+      const q=rs[0]||{ex:'resp_sigh',kind:'calm',fixed:{sets:'1',reps:'1 min'},note:''};q.fixed=Object.assign({},q.fixed||{},{sets:'1'});if(!q.fixed.reps)q.fixed.reps='1 min';out.push(q);}
+    else if(rs.length){const q=rs[0];q.fixed=Object.assign({},q.fixed||{},{sets:'1'});out.push(q);}
+    b.items=out;};
   window.exClean=function(days){
     if(!Array.isArray(days))return days;
     days.forEach(d=>(d.blocks||[]).forEach(b=>{if(!Array.isArray(b.items))return;
-      b.items=b.items.map(it=>{if(!it||!it.ex||E[it.ex]||!E_SIN[it.ex])return it;const a=alt(it.ex);if(!a)return null;it.ex=a;return it;}).filter(Boolean);}));
+      b.items=b.items.map(it=>{if(!it||!it.ex||E[it.ex]||!E_SIN[it.ex])return it;const a=alt(it.ex);if(!a)return null;it.ex=a;return it;}).filter(Boolean);if(b.k==='calm')calmFix(b);}));
     return days;};
   exClean(DAYS);
   RT_SEED.forEach(s=>exClean(s.days));
@@ -583,7 +593,7 @@ const E_SIN={};
   DB.templates=async function(){const r=await t0.apply(DB,arguments);(r||[]).forEach(x=>exClean(x.days));return r;};
 })();
 /* sin barra "Con video / Sin video": solo hay ejercicios con video */
-exMatch=(function(f){return function(k,P,sg){const e=E[k];if(!e||(!e.yt&&!/^x_/.test(k)))return false;return f(k,Object.assign({},P,{vid:'todos'}),sg);};})(exMatch);
+exMatch=(function(f){return function(k,P,sg){const e=E[k];if(!e||(!e.yt&&!/^x_/.test(k)&&e.pat!=='Respiración'))return false;return f(k,Object.assign({},P,{vid:'todos'}),sg);};})(exMatch);
 (function(){const s=document.createElement('style');s.textContent='.vidbar{display:none!important}';document.head.appendChild(s);})();
 
 /* ================= Pesos de referencia por cliente (tabla en la ficha) ================= */

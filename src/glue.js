@@ -673,7 +673,7 @@ function cpAiDay(p){const d=cpBlankDay(String(p.name||'Workout IA').slice(0,60))
   B('warm').items=take(p.warm).map(x=>({ex:x,kind:'warm',fixed:{sets:'2',reps:'10-12'},note:''}));
   B('main').items=take(p.main).map(x=>bi(x,'basic',120));
   B('acc').items=take(p.acc).map(x=>bi(x,'acc',75));
-  B('calm').items=take(p.calm).map(x=>({ex:x,kind:'calm',fixed:{sets:'2',reps:/^resp_/.test(x)?'2 min':'30 s'},note:''}));
+  {let st=0,rs=0;B('calm').items=take(p.calm).filter(x=>/^resp_/.test(x)?(rs++<1):(st++<1)).map(x=>({ex:x,kind:'calm',fixed:{sets:'1',reps:/^resp_/.test(x)?'1 min':'Video completo'},note:''}));}
   return d;}
 function cpAiModal(date){let o=document.getElementById('cpai');if(!date){if(o)o.remove();return;}
   if(!o){o=document.createElement('div');o.id='cpai';o.className='cpdv';document.body.appendChild(o);}
@@ -5218,7 +5218,7 @@ function aiPrompt(){
   return `Eres el asistente de programación de ERRE Complete (Método Complete). Te voy a escribir mi rutina con mis palabras y quiero que la conviertas en un ${one?'workout de UN día':'programa'} para mi app.
 
 REGLAS
-- Cada día tiene 4 bloques, en este orden: "warm" (calentamiento específico, 2 a 3 ejercicios de movilidad o activación), "main" (rutina central: 2 a 3 ejercicios básicos multiarticulares), "acc" (accesorios, 3 a 5 ejercicios) y "calm" (vuelta a la calma: 2 a 3 estiramientos y, al final, una respiración si existe en el catálogo).
+- Cada día tiene 4 bloques, en este orden: "warm" (calentamiento específico, 2 a 3 ejercicios de movilidad o activación), "main" (rutina central: 2 a 3 ejercicios básicos multiarticulares), "acc" (accesorios, 3 a 5 ejercicios) y "calm" (vuelta a la calma: UN solo estiramiento guiado completo —un video follow along de estiramientos, de tren superior o inferior según el día— y, al final, UNA respiración: resp_sigh, el suspiro fisiológico).
 - Usa SOLO ids del CATÁLOGO que está al final. No inventes ids. Si un ejercicio mío no existe, elige el más parecido del catálogo.
 - Respeta mi orden y mis ejercicios. Si no dije calentamiento o vuelta a la calma, complétalos tú de forma coherente con lo que trabajo ese día.
 - No pongas series ni repeticiones si yo no las escribí: las define el mesociclo de la app. Si yo las escribí, ponlas en ese ejercicio.

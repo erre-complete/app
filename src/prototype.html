@@ -572,7 +572,8 @@ const E = {
  plancha:{n:'Plancha',pat:'Core',mus:'Abdomen',eq:'Peso corporal',lvl:1},
  pallof:{n:'Pallof press',pat:'Core',mus:'Abdomen',eq:'Polea',lvl:2},
  resp_90:{n:'Respiración 90/90',pat:'Respiración',mus:'Diafragma',eq:'Peso corporal',lvl:1},
- resp_caja:{n:'Respiración en caja',pat:'Respiración',mus:'Diafragma',eq:'Peso corporal',lvl:1}
+ resp_caja:{n:'Respiración en caja',pat:'Respiración',mus:'Diafragma',eq:'Peso corporal',lvl:1},
+ resp_sigh:{n:'Suspiro fisiológico',pat:'Respiración',mus:'Diafragma',eq:'Peso corporal',lvl:1}
 };
 
 /* ---------- rutinas de ejemplo (el coach las arma en el panel) ---------- */
@@ -591,8 +592,8 @@ const DAYS = [
     {ex:'shrug_man',kind:'acc',ref:16,tempo:'1-1-1-0',rir:'2',rest:60,note:''}]},
   {k:'cardio',t:'Cardio',cardio:true},
   {k:'calm',t:'Vuelta a la calma',items:[
-    {ex:'est_dorsal',kind:'calm',fixed:{sets:'2',reps:'30 s'},note:''},
-    {ex:'resp_90',kind:'calm',fixed:{sets:'1',reps:'2 min'},note:'Exhala largo por la nariz.'}]}
+    {ex:'h_estiramientos_tren_superior_7_min',kind:'calm',fixed:{sets:'1',reps:'Video completo'},note:''},
+    {ex:'resp_sigh',kind:'calm',fixed:{sets:'1',reps:'1 min'},note:'Exhala largo por la nariz.'}]}
  ]},
  {id:'d3',label:'Día 3',name:'Empuje',cardioDefault:'bici_est',blocks:[
   {k:'warm',t:'Calentamiento específico',items:[
@@ -608,8 +609,8 @@ const DAYS = [
     {ex:'tri_sobre',kind:'acc',ref:12,tempo:'3-0-1-0',rir:'1',rest:60,note:'Recuerda bajar lento.'}]},
   {k:'cardio',t:'Cardio',cardio:true},
   {k:'calm',t:'Vuelta a la calma',items:[
-    {ex:'est_pecho',kind:'calm',fixed:{sets:'2',reps:'30 s'},note:''},
-    {ex:'resp_caja',kind:'calm',fixed:{sets:'1',reps:'2 min'},note:''}]}
+    {ex:'h_estiramientos_tren_superior_7_min',kind:'calm',fixed:{sets:'1',reps:'Video completo'},note:''},
+    {ex:'resp_sigh',kind:'calm',fixed:{sets:'1',reps:'1 min'},note:''}]}
  ]}
 ];
 
@@ -1168,6 +1169,7 @@ function cardioBlock(b,d){
   </div></div></section>`;
 }
 
+const BRMAP={resp_sigh:'sigh',resp_90:'ent',resp_caja:'caja'};
 function exHTML(d,b,i,it,pr,key,L){
   const exId=curEx(d,b.k,i,it), x=E[exId], swapped=exId!==it.ex, warm=b.k==='warm'||b.k==='calm';
   const showRef=S.program==='complete'&&it.ref&&!swapped&&!it.fixed&&!warm;
@@ -1201,7 +1203,7 @@ function exHTML(d,b,i,it,pr,key,L){
       ${logging?`<div class="sets"><div class="setlabels"><span>#</span><span>Reps</span><span>Kg</span><button class="lblbtn" data-act="info" data-v="rpe">RPE ⓘ</button><span></span></div>${sets}</div>`:''}
       ${it.extra?`<div class="actions"><button class="btn" data-act="xset" data-d="-1" data-b="${b.k}" data-xi="${it.xi}">− Serie</button><button class="btn" data-act="xset" data-d="1" data-b="${b.k}" data-xi="${it.xi}">+ Serie</button></div>`:''}
       <div class="actions">
-        <button class="btn" data-act="video" data-ex="${exId}">▶ Ver video</button>
+        ${/^resp_/.test(exId)?`<button class="btn solid" data-act="breath" data-id="${BRMAP[exId]||'ent'}">🌬 Respirar guiado</button>`:`<button class="btn" data-act="video" data-ex="${exId}">▶ Ver video</button>`}
         ${it.extra?`<button class="btn red" data-act="xdel" data-b="${b.k}" data-xi="${it.xi}">Quitar</button>`:`<button class="btn" data-act="swap" data-b="${b.k}" data-i="${i}">⇄ Cambiar</button>`}
         ${swapped?`<button class="btn" data-act="restore" data-b="${b.k}" data-i="${i}">Restaurar</button>`:''}
       </div>
@@ -1726,11 +1728,14 @@ function swapData(){
   const cur=curEx(d,swapCtx.b,swapCtx.i,it), orig=it.ex, x=E[cur]||{}, o=E[orig]||{};
   const inDay=new Set(); d.blocks.forEach(bb=>bb.items&&bb.items.forEach((q,j)=>{ if(!(bb.k===swapCtx.b&&j===swapCtx.i)) inDay.add(curEx(d,bb.k,j,q)); }));
   const fams=new Set([x.fam,o.fam].filter(Boolean)), mus=new Set([x.m1,o.m1].filter(Boolean));
-  const ok=([id,e])=>id!==orig&&!e.arch&&!inDay.has(id)&&!SWNO.has(e.pat)&&(eqFilter==='Todos'||e.eq===eqFilter);
+  const blk=swapCtx.b,soft=blk==='calm'||blk==='warm',tp=soft?(typeof exTipos==='function'?exTipos(cur)[0]:''):'';
+  const okSoft=(id,e)=>blk==='calm'?(typeof exIsCalma==='function'&&exIsCalma(id)&&!/\(ANTIGUO\)/i.test(e.n||'')):(typeof exTipos==='function'&&exTipos(id).includes('Calentamiento')&&!/\(ANTIGUO\)/i.test(e.n||''));
+  const ok=([id,e])=>id!==orig&&!e.arch&&!inDay.has(id)&&(soft?okSoft(id,e):!SWNO.has(e.pat))&&(eqFilter==='Todos'||e.eq===eqFilter);
   const lvl=(a,b)=>a[1].lvl-b[1].lvl||a[1].n.localeCompare(b[1].n);
   const all=Object.entries(E).filter(ok);
   const q=norm(swapQ.trim());
   if(q){const hits=all.filter(([id,e])=>norm([e.n,e.eq,e.m1,(e.m2||[]).join(' '),e.famL,e.mus,e.pat].join(' ')).includes(q)).sort(lvl);return {cur,orig,x,o,d,it,sug:[],more:[],hits,q,all};}
+  if(soft){const sg=all.filter(([id])=>exTipos(id)[0]===tp).sort(lvl),mr=all.filter(([id])=>exTipos(id)[0]!==tp).sort(lvl);return {cur,orig,x,o,d,it,sug:sg,more:mr,hits:null,q:'',all,soft:tp||'Opciones'};}
   const sug=all.filter(([id,e])=>fams.has(e.fam)).sort(lvl);
   const more=all.filter(([id,e])=>!fams.has(e.fam)&&(mus.has(e.m1)||(!e.fam&&e.pat===x.pat))).sort(lvl);
   return {cur,orig,x,o,d,it,sug,more,hits:null,q:'',all};
@@ -1744,21 +1749,21 @@ function swapListHTML(){
   const curRow=(D.cur!==D.orig&&E[D.cur])?`<div class="swh">Tu ejercicio ahora</div>`+swapRow(D.cur,E[D.cur],D.cur,th,lv):'';
   const rest=l=>l.filter(([id])=>id!==D.cur);
   if(D.hits){const h=rest(D.hits);return curRow+`<div class="swh">Resultados (${h.length})</div>`+(h.map(row).join('')||'<div class="sub">No encontré nada con esa búsqueda. Prueba con el músculo o el equipo.</div>');}
-  const s1=rest(D.sug),m1=rest(D.more),famL=(D.x.famL||D.o.famL||'');
+  const s1=rest(D.sug),m1=rest(D.more),famL=D.soft||(D.x.famL||D.o.famL||'');
   return curRow+(s1.length?`<div class="swh">Sugeridos${famL?' · '+famL:''} (${s1.length})</div>`+s1.map(row).join(''):'')
-    +(m1.length?`<div class="swh">Más opciones · mismo músculo (${m1.length})</div>`+m1.map(row).join(''):'')
+    +(m1.length?`<div class="swh">Más opciones${D.soft?'':' · mismo músculo'} (${m1.length})</div>`+m1.map(row).join(''):'')
     +((!s1.length&&!m1.length)?'<div class="sub">No hay alternativas con ese equipo. Prueba otro equipo o usa el buscador.</div>':'');
 }
 function openSwap(){
   const D=swapData(),{cur,orig,x,o}=D,th=(k,c)=>typeof thumb==='function'?thumb(k,c):'';
-  const eqs=['Todos',...new Set(Object.values(E).filter(e=>!SWNO.has(e.pat)&&(e.fam===x.fam||e.fam===o.fam||e.m1===x.m1||e.m1===o.m1)).map(e=>e.eq))];
+  const eqs=(swapCtx.b==='calm'||swapCtx.b==='warm')?['Todos']:['Todos',...new Set(Object.values(E).filter(e=>!SWNO.has(e.pat)&&(e.fam===x.fam||e.fam===o.fam||e.m1===x.m1||e.m1===o.m1)).map(e=>e.eq))];
   const lv=['','Sencillo','Intermedio','Avanzado'];
   const refCard=`<div class="swref"><small>${isC()?'EJERCICIO QUE TE PUSO TU COACH':'EJERCICIO ORIGINAL'}</small><div class="swrefr">${th(orig,'big')}<span><b>${o.n||''}</b><em>${o.eq||''}${o.lvl?' · '+lv[o.lvl]:''}</em></span></div>${cur===orig?'<div class="swok">✓ Es el que tienes ahora</div>':`<button class="btn solid" data-act="pick" data-ex="${orig}" style="width:100%;margin-top:10px">Volver al original</button>`}</div>`;
   sheet(`<h3>Cambiar ejercicio</h3>
     <div class="sub">Músculo: <b>${x.m1||x.mus||''}</b>${x.famL?' · '+x.famL:''}. Mantienes series, reps y RIR.</div>
     ${refCard}
     <input id="swq" class="search" type="search" placeholder="Buscar en toda la biblioteca (ej. granjero, isquios, polea)" value="${swapQ.replace(/"/g,'&quot;')}">
-    <div class="chips">${eqs.map(q=>`<button class="chip${eqFilter===q?' on':''}" data-act="eq" data-v="${q}">${q}</button>`).join('')}</div>
+    ${eqs.length>1?`<div class="chips">${eqs.map(q=>`<button class="chip${eqFilter===q?' on':''}" data-act="eq" data-v="${q}">${q}</button>`).join('')}</div>`:''}
     <div id="swl">${swapListHTML()}</div>
     <button class="btn" data-act="close" style="width:100%;margin-top:4px">Cerrar</button>`);
 }
