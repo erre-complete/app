@@ -107,7 +107,7 @@ function rtWarn(d){
   Object.keys(seen).forEach(p=>{if(seen[p]>1)w.push('Patrón repetido: '+p+'.');});
   return w;
 }
-const thumb=(k,c)=>{const e=E[k]||{};return e.yt?`<span class="thm ${c||''}"><img src="https://i.ytimg.com/vi/${e.yt}/hqdefault.jpg" alt="" loading="lazy" onerror="this.style.display='none'"></span>`:`<span class="thm ph ${c||''}">${esc((e.g||'·').slice(0,1))}</span>`;};
+const thumb=(k,c)=>{const e=E[k]||{};return e.yt?`<span class="thm ${c||''}"><img src="https://i.ytimg.com/vi/${e.yt}/hqdefault.jpg" alt="" loading="lazy" onerror="this.style.display='none'"></span>`:(()=>{const t=(typeof exTipos==='function'?exTipos(k)[0]:'');const ic=t==='Respiración'?'🌬️':t==='Estiramiento'?'🧘':'';return ic?`<span class="thm ph ic ${c||''}">${ic}</span>`:`<span class="thm ph ${c||''}">${esc((e.g||'·').slice(0,1))}</span>`;})();};
 function rtSummary(it){
   if(it.fixed)return `${esc(it.fixed.sets)} × ${esc(it.fixed.reps)}`;
   const ov=it.ov||{};const pr=(typeof presc==='function')?presc(it):{};
@@ -305,7 +305,8 @@ const bibT=k=>{const e=E[k]||{};if(/^NIVEL/i.test(e.n||''))return 'Cardio';const
 const BIBTS=['Todos','Fuerza','Cardio','Calentamiento','Estiramiento'];
 const bibPool=B=>Object.keys(E).filter(k=>{const e=E[k];if(!e||!e.n||/\(ANTIGUO\)/i.test(e.n))return false;if(!!e.arch!==!!B.arch)return false;
   if(B.t&&B.t!=='Todos'&&bibT(k)!==B.t)return false;
-  if(B.st==='Follow along'&&!exFA(k))return false;if(B.st==='Individuales'&&exFA(k))return false;return true;});
+  if(B.st==='Follow along'&&!exFA(k))return false;if(B.st==='Individuales'&&exFA(k))return false;
+  if(B.st==='Respiración'&&exTipos(k)[0]!=='Respiración')return false;if(B.st==='Estiramientos'&&exTipos(k)[0]==='Respiración')return false;return true;});
 function bibList(){
   const B=RT.bib||(RT.bib={q:'',eq:'Todos',g:'Todos',vid:'todos'}),q=nrm(B.q||'');
   let ids=bibPool(B).filter(k=>{const e=E[k];
@@ -317,7 +318,7 @@ function bibList(){
 function bibSection(){
   const B=RT.bib||(RT.bib={q:'',eq:'Todos',g:'Todos',vid:'todos'});if(!B.t)B.t='Todos';
   const base=bibPool(Object.assign({},B,{t:'Todos',st:''})),pool=bibPool(Object.assign({},B,{st:''})),all=base;
-  const soft=B.t==='Cardio'||B.t==='Calentamiento',strong=B.t==='Todos'||B.t==='Fuerza';
+  const soft=B.t==='Cardio'||B.t==='Calentamiento'||B.t==='Estiramiento',stl=B.t==='Estiramiento'?['Todos','Estiramientos','Respiración']:['Todos','Follow along','Individuales'],strong=B.t==='Todos'||B.t==='Fuerza';
   const eqs=['Todos'].concat(EQORD.filter(x=>pool.some(k=>eqN(E[k])===x)),[...new Set(pool.map(k=>eqN(E[k])).filter(x=>x&&!EQORD.includes(x)))]),
     gs=['Todos',...new Set(pool.map(k=>E[k].g).filter(g=>g&&!['Cardio','Calentamiento','Estiramiento'].includes(g)))];
   const cnt=t=>bibPool(Object.assign({},B,{t,st:''})).length;
@@ -326,7 +327,7 @@ function bibSection(){
    <div class="note" style="margin:8px 0">Busca cualquier ejercicio por nombre, músculo o equipo. Tócalo para ver el video, cambiar etiquetas, familia y músculos.</div>
    <input class="fld" id="bibQ" placeholder="Buscar: granjero, isquios, polea…" value="${esc(B.q)}" autocomplete="off">
    <div class="pkchips" style="margin-top:8px">${BIBTS.map(x=>`<button class="chip${B.t===x?' on':''}" data-act="bibt" data-v="${x}">${x} <em style="font-style:normal;opacity:.6">${cnt(x)}</em></button>`).join('')}</div>
-   ${soft?`<div class="pkchips">${['Todos','Follow along','Individuales'].map(x=>`<button class="chip sm${(B.st||'Todos')===x||(!B.st&&x==='Todos')?' on':''}" data-act="bibst" data-v="${x}">${x}</button>`).join('')}</div>`:''}
+   ${soft?`<div class="pkchips">${stl.map(x=>`<button class="chip sm${(B.st||'Todos')===x||(!B.st&&x==='Todos')?' on':''}" data-act="bibst" data-v="${x}">${x}</button>`).join('')}</div>`:''}
    ${strong?`<div class="pkchips">${eqs.map(x=>`<button class="chip sm${B.eq===x?' on':''}" data-act="bibeq" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div>
    <div class="pkchips">${gs.map(x=>`<button class="chip sm${B.g===x?' on':''}" data-act="bibg" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div>`:''}
    <div style="display:flex;gap:8px;margin:8px 0"><button class="btn solid" data-act="bibnew" style="flex:1">+ Nuevo ejercicio</button><button class="btn${B.arch?' on':''}" data-act="bibarch" style="flex:1">${B.arch?'Ver activos':'Ver archivados ('+Object.values(E).filter(e=>e&&e.arch).length+')'}</button></div>

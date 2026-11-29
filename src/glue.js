@@ -390,6 +390,7 @@ function consentView(){
 const CP={view:'list',sec:'inicio',home:null,q:'',pf:'todos',meta:{rt:{},last:{}},cid:null,tab:'rutina',d:null,clients:[],err:'',poll:null};
 const PNAME={basic:'Basic',complete:'Complete',elite:'Elite'};
 const GRN={fuerza:'Fuerza',cardio:'Cardio',calma:'Vuelta a la calma'};
+const cpBodyTxt=m=>{const b=String((m&&m.body)||'');if(m&&m.kind==='session'||b[0]==='{'&&/"g":"g_/.test(b)){try{const p=JSON.parse(b),n={g_fuerza:'💪 Fuerza',g_cardio:'🏃 Cardio',g_calm:'🧘 Vuelta a la calma'}[p.g]||'Sesión';return n+' terminada'+(p.rpe?' · esfuerzo '+p.rpe+'/10':'')+(p.text?' · '+p.text:'');}catch(e){}}return b;};
 function sparkOf(L,W=260,H=44){
   if(L.length<2)return '';const mn=Math.min(...L),mx=Math.max(...L),rg=Math.max(.6,mx-mn),pad=5;
   const pts=L.map((v,i)=>[pad+i*(W-2*pad)/(L.length-1),H-pad-(v-mn)/rg*(H-2*pad)]),lp=pts[pts.length-1];
@@ -500,7 +501,7 @@ function cpChatPage(){
   const rd=id=>{try{return +localStorage.getItem('cpread_'+id)||0;}catch(e){return 0;}};
   const L=(CP.clients||[]).map(c=>({c,m:last[c.id]})).sort((a,b)=>(b.m?new Date(b.m.created_at):0)-(a.m?new Date(a.m.created_at):0));
   const row=({c,m})=>{const un=m&&m.sender_id===c.id&&m.kind!=='hito'&&new Date(m.created_at).getTime()>rd(c.id);const b=m?bogota(m.created_at):null;
-    const txt=m?(m.sender_id===c.id?'':'Tú: ')+String(m.body||'').replace(/\s+/g,' ').slice(0,70):'Sin mensajes aún';
+    const txt=m?(m.sender_id===c.id?'':'Tú: ')+cpBodyTxt(m).replace(/\s+/g,' ').slice(0,70):'Sin mensajes aún';
     return `<button class="cpfi" data-act="cpchat" data-id="${c.id}"><i class="cpav">${esc(cpIni(c.full_name))}</i><span><b>${esc(c.full_name||'Cliente')}${un?' <small style="display:inline;color:var(--red-strong)">● nuevo</small>':''}</b><small style="${un?'font-weight:700;color:var(--ink)':''}">${esc(txt)}</small></span><small style="flex:none">${b?b.date.slice(5)+' '+b.time:''}</small></button>`;};
   return `<div class="cphead"><h2 class="h2">Chat</h2></div>${CP.inbox?'':'<div class="note">Cargando…</div>'}<div class="cpfeed">${L.length?L.map(row).join(''):'<div class="note">Aún no tienes clientes.</div>'}</div>`;
 }
@@ -3819,7 +3820,7 @@ function cpHoy(d){
   if(mol)al.push({c:'r',t:'Molestia en '+(GRN[mol.grp]||mol.grp),s:fdate(mol.log_date)+(mol.note?' · “'+mol.note+'”':''),b:'Ver',a:'data-act="cptab" data-v="evol"'});
   try{const ck=(CP.chk||[]).filter(x=>x.client_id===CP.cid)[0];if(ck){const fl=chkFlags(ck.data||{});if(fl.length&&dd(ck.period,tdy)<=21)al.push({c:'o',t:'Chequeo quincenal: '+fl.join(' · '),b:'Ver',a:'data-act="cptab" data-v="evol"'});}}catch(e){}
   const ms=d.chat||[],lm=ms[ms.length-1];let rd=0;try{rd=+localStorage.getItem('cpread_'+CP.cid)||0;}catch(e){}
-  if(lm&&lm.sender_id===CP.cid&&(!lm.kind||lm.kind==='msg')&&Date.parse(lm.created_at)>rd)al.push({c:'o',t:'Mensaje sin responder',s:String(lm.body||'').slice(0,70),b:'Responder',a:'data-act="cptab" data-v="chat"'});
+  if(lm&&lm.sender_id===CP.cid&&(!lm.kind||lm.kind==='msg')&&Date.parse(lm.created_at)>rd)al.push({c:'o',t:'Mensaje sin responder',s:cpBodyTxt(lm).slice(0,70),b:'Responder',a:'data-act="cptab" data-v="chat"'});
   if(!hasR)al.push({c:'o',t:'Sin programa asignado',b:'Asignar',a:'data-act="cptab" data-v="rutina"'});
   let wk=null,tot=null;
   try{const prog=planOf(p);tot=PERIOD[prog].weeks;if(pf.start&&hasR){wk=Math.floor(dd(pf.start,tdy)/7)+1;
@@ -5110,7 +5111,7 @@ document.head.appendChild(st);
     const last={};(CP.inbox||[]).forEach(m=>{if(m.client_id&&!last[m.client_id])last[m.client_id]=m;});
     const rd=id=>{try{return +localStorage.getItem('cpread_'+id)||0;}catch(e){return 0;}};
     const pend=(CP.clients||[]).filter(c=>c.status!=='archived').map(c=>({c,m:last[c.id]})).filter(x=>x.m&&x.m.sender_id===x.c.id&&x.m.kind!=='hito'&&new Date(x.m.created_at).getTime()>rd(x.c.id));
-    const rows=pend.slice(0,4).map(({c,m})=>{const b=bogota(m.created_at);return `<button class="cpfi" data-act="cpchat" data-id="${c.id}"><i class="cpav">${esc(cpIni(c.full_name))}</i><span><b>${esc(c.full_name||'Cliente')}</b><small>${esc(String(m.body||'').replace(/\s+/g,' ').slice(0,60))}</small></span><em>${cpRel(b.date)}</em></button>`;}).join('');
+    const rows=pend.slice(0,4).map(({c,m})=>{const b=bogota(m.created_at);return `<button class="cpfi" data-act="cpchat" data-id="${c.id}"><i class="cpav">${esc(cpIni(c.full_name))}</i><span><b>${esc(c.full_name||'Cliente')}</b><small>${esc(cpBodyTxt(m).replace(/\s+/g,' ').slice(0,60))}</small></span><em>${cpRel(b.date)}</em></button>`;}).join('');
     const sec=`<section class="sec"><div class="sec-h"><b>💬 Chats por responder</b><em>${pend.length}</em></div>${rows||'<div class="note">Estás al día con los chats ✓</div>'}${pend.length>4?`<div class="note">y ${pend.length-4} más en la pestaña Chat.</div>`:''}</section>`;
     const m='<section class="sec"><div class="sec-h"><b>Actividad reciente';const i=h.indexOf(m);if(i>=0)h=h.slice(0,i)+sec+h.slice(i);}catch(e){}return h;};
   /* mi actividad: también archivar, restaurar, eliminar y reiniciar */
