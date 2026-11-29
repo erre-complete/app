@@ -5774,3 +5774,17 @@ libApply(null);setTimeout(libLoad,1500);setTimeout(libLoad,5000);
 (function(){const _c=coachHome;coachHome=async function(){try{libSeed();}catch(e){}return _c.apply(this,arguments);};})();
 
 if(typeof rtLoadCx==='function'){const l1=rtLoadCx;rtLoadCx=async function(){const r=await l1.apply(this,arguments);libLoad();return r;};}
+
+/* ===== Cardio: al finalizar, tarjeta visual para tiempo, distancia, calorías y pulso (29 nov) ===== */
+(function(){
+const FLD=[['min','⏱','Tiempo','min','numeric'],['dist','📍','Distancia','km','decimal'],['kcal','🔥','Calorías','kcal','numeric'],['hr','❤️','Pulso promedio','lpm','numeric']];
+const cur=()=>{try{const d=DAYS[S.day];return d?(S.cardio[cKey(d)]||(S.cardio[cKey(d)]={})):null;}catch(e){return null;}};
+const of2=openFinish;openFinish=function(g){of2.apply(this,arguments);
+  try{if(g!=='g_cardio'||document.querySelector('#sheet .fcard'))return;const c=cur();if(!c)return;
+    const html=`<div class="fcard"><div class="fcq">Tu cardio de hoy <small>Completa lo que tengas, todo es opcional</small></div><div class="fcg">${FLD.map(([k,ic,lb,u,im])=>`<label class="fct"><span class="fci">${ic}</span><span class="fcl">${lb}</span><span class="fcv"><input type="number" step="any" inputmode="${im}" placeholder="—" value="${c[k]??''}" data-fcc="${k}"><em>${u}</em></span></label>`).join('')}</div></div>`;
+    const sub=document.querySelector('#sheet .celeb');if(sub)sub.insertAdjacentHTML('afterend',html);}catch(e){console.warn('fcard',e);}};
+document.addEventListener('input',e=>{const i=e.target;if(!i||!i.dataset||!i.dataset.fcc)return;const c=cur();if(!c)return;const k=i.dataset.fcc,v=parseFloat(String(i.value).replace(',','.'));c[k]=v>0?(k==='dist'?v:Math.round(v)):undefined;save();},true);
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-act="fbsave"]');if(!t||t.dataset.g!=='g_cardio')return;const c=cur();if(c){c.done=true;save();}},true);
+const st=document.createElement('style');st.textContent=`.fcard{margin:14px 0 4px;background:linear-gradient(160deg,#F3F8F5,#E6F0EA);border:1px solid #CFE3D8;border-radius:18px;padding:14px}.fcq{font:700 11px Archivo,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#1D3B2F;margin-bottom:10px}.fcq small{display:block;font:400 12px Inter,sans-serif;letter-spacing:0;text-transform:none;color:#5d6b64;margin-top:2px}.fcg{display:grid;grid-template-columns:1fr 1fr;gap:10px}.fct{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:8px;align-items:center;background:#fff;border-radius:14px;padding:10px 12px;box-shadow:0 1px 3px rgba(0,0,0,.06)}.fct:focus-within{outline:2px solid #2F7A57}.fci{font-size:20px;grid-row:1/3}.fcl{font:600 11px Inter,sans-serif;color:#5d6b64}.fcv{display:flex;align-items:baseline;gap:4px}.fcv input{width:100%;min-width:0;border:0;background:transparent;font:700 22px Archivo,sans-serif;color:#1C1B19;padding:0;outline:0}.fcv em{font:500 11px Inter,sans-serif;color:#8a948f;font-style:normal}`;
+document.head.appendChild(st);
+})();
