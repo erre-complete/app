@@ -1024,7 +1024,7 @@ document.addEventListener('drop',async e=>{const z=e.target.closest&&e.target.cl
 /* ---------- hitos, pasos y efectos ---------- */
 const sndOn=()=>{try{return localStorage.getItem('erre_mute')!=='1';}catch(e){return true;}};
 function chime(kind){
-  if(!sndOn())return;try{try{window._sil=window._sil||new Audio('data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAESsAACJWAAACABAAZGF0YQAAAAA=');_sil.loop=true;_sil.play().catch(()=>{});clearTimeout(_sil._t);_sil._t=setTimeout(()=>{try{_sil.pause();}catch(e){}},2500);}catch(e){}const A=window.AudioContext||window.webkitAudioContext;if(!A)return;const c=window._ac=window._ac||new A();if(c.state==='suspended')c.resume();
+  if(!sndOn())return;try{try{if(S.cirMusic===false)window._sil=window._sil||new Audio('data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAESsAACJWAAACABAAZGF0YQAAAAA=');_sil.loop=true;_sil.play().catch(()=>{});clearTimeout(_sil._t);_sil._t=setTimeout(()=>{try{_sil.pause();}catch(e){}},2500);}catch(e){}const A=window.AudioContext||window.webkitAudioContext;if(!A)return;const c=window._ac=window._ac||new A();if(c.state==='suspended')c.resume();
     const N=kind==='soft'?[880,1175]:[784,1047,1319],t0=c.currentTime;
     N.forEach((f,i)=>{const o=c.createOscillator(),gn=c.createGain();o.type='sine';o.frequency.value=f;gn.gain.setValueAtTime(0.0001,t0+i*.11);gn.gain.exponentialRampToValueAtTime(.25,t0+i*.11+.02);gn.gain.exponentialRampToValueAtTime(.0001,t0+i*.11+.55);o.connect(gn);gn.connect(c.destination);o.start(t0+i*.11);o.stop(t0+i*.11+.6);});
   }catch(e){}
@@ -1865,16 +1865,20 @@ document.addEventListener('input',e=>{
 },true);
 /* ---- ejecución ---- */
 let CR=null,CAU=null,CIRA=null;
+const cirMus=()=>S.cirMusic!==false;
+function cirAS(){try{if(navigator.audioSession)navigator.audioSession.type=cirMus()?'ambient':'playback';}catch(e){}}
+cirAS();
 function cirBeep(f,d,v){if(S.cirMute)return;try{CAU=CAU||new (window.AudioContext||window.webkitAudioContext)();const o=CAU.createOscillator(),g=CAU.createGain();o.frequency.value=f;o.type='sine';g.gain.value=v||.25;o.connect(g);g.connect(CAU.destination);o.start();o.stop(CAU.currentTime+d);}catch(x){}}
-function cirAudioBack(){try{if(CAU&&CAU.state!=='running')CAU.resume();}catch(e){}try{if(CIRA&&CIRA.paused&&CR&&!CR.paused)CIRA.play().catch(()=>{});}catch(e){}}
-function cirSay(t,delay){try{if(S.cirVoice===false||S.cirMute||!window.speechSynthesis)return;clearTimeout(cirSay.t);cirSay.t=setTimeout(()=>{try{const u=new SpeechSynthesisUtterance(t);u.lang='es-CO';u.rate=1.05;u.volume=1;u.onend=u.onerror=()=>{[0,150,500].forEach(d=>setTimeout(cirAudioBack,d));};speechSynthesis.cancel();speechSynthesis.speak(u);}catch(e){}},delay||0);}catch(e){}}
+function cirAudioBack(){try{if(CAU&&CAU.state!=='running')CAU.resume();}catch(e){}try{if(!cirMus()&&CIRA&&CIRA.paused&&CR&&!CR.paused)CIRA.play().catch(()=>{});}catch(e){}}
+function cirSay(t,delay){try{if(S.cirVoice===false||S.cirMute||cirMus()||!window.speechSynthesis)return;clearTimeout(cirSay.t);cirSay.t=setTimeout(()=>{try{const u=new SpeechSynthesisUtterance(t);u.lang='es-CO';u.rate=1.05;u.volume=1;u.onend=u.onerror=()=>{[0,150,500].forEach(d=>setTimeout(cirAudioBack,d));};speechSynthesis.cancel();speechSynthesis.speak(u);}catch(e){}},delay||0);}catch(e){}}
 const cirMinTxt=s=>{const m=Math.round(s/60);return m<=1?'un minuto':m+' minutos';};
 function cirBuzz(p){try{navigator.vibrate&&navigator.vibrate(p);}catch(x){}}
 async function cirWake(on){try{if(on&&navigator.wakeLock){CR.wl=await navigator.wakeLock.request('screen');}else if(CR&&CR.wl){CR.wl.release();CR.wl=null;}}catch(x){}}
 function cirStart(c,reg){
   const st=cirSteps(c);if(!st.length){toast('Agrega al menos un ejercicio con tiempo de trabajo');return;}
   try{CAU=CAU||new (window.AudioContext||window.webkitAudioContext)();CAU.resume&&CAU.resume();}catch(x){}
-  try{if(!CIRA){CIRA=new Audio('data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAESsAACJWAAACABAAZGF0YQAAAAA=');CIRA.loop=true;CIRA.setAttribute('playsinline','');}CIRA.play().catch(()=>{});}catch(x){}
+  cirAS();
+  try{if(!cirMus()){if(!CIRA){CIRA=new Audio('data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAESsAACJWAAACABAAZGF0YQAAAAA=');CIRA.loop=true;CIRA.setAttribute('playsinline','');}CIRA.play().catch(()=>{});}}catch(x){}
   CR={c,st,i:0,paused:false,left:0,end:0,t0:Date.now(),beep:99,reg:reg};
   closeSheet();let el=document.getElementById('cirrun');if(el)el.remove();
   el=document.createElement('div');el.id='cirrun';document.body.appendChild(el);
@@ -1909,7 +1913,7 @@ function cirDraw(){
   const el=document.getElementById('cirrun');if(!el||!CR)return;const s=CR.st[CR.i],col=CIRC[s.t],lab={prep:'PREPÁRATE',work:'TRABAJO',rest:'DESCANSO',cool:'COOLDOWN'}[s.t];
   const works=CR.st.filter(x=>x.t==='work').length,wi=CR.st.slice(0,CR.i+1).filter(x=>x.t==='work').length;
   el.style.background=col;{const h=String(col).replace('#',''),r=parseInt(h.slice(0,2),16),gg=parseInt(h.slice(2,4),16),bb=parseInt(h.slice(4,6),16),L=(0.299*r+0.587*gg+0.114*bb)/255;el.style.color=L>0.62?'#1C1B19':'#fff';el.classList.toggle('cirlight',L>0.62);}
-  el.innerHTML=`<button class="cirmute" data-act="cirmute" aria-label="Sonido">${S.cirMute?'🔇':'🔊'}</button><button class="cirmute cirvoice${S.cirVoice===false?' off':''}" data-act="cirvoice" aria-label="Voz">🗣</button><div class="cirtop"><b>${esc(CR.c.name||'Circuito')}</b><span>${s.R>1&&s.r?`Vuelta ${s.r}/${s.R} · `:''}${s.t==='work'?`Ejercicio ${wi}/${works}`:''}</span></div>
+  el.innerHTML=`<button class="cirmute cirmus${cirMus()?'':' off'}" data-act="cirmusic" aria-label="Mi música" title="Mi música">🎧</button><button class="cirmute" data-act="cirmute" aria-label="Sonido">${S.cirMute?'🔇':'🔊'}</button><button class="cirmute cirvoice${S.cirVoice===false?' off':''}" data-act="cirvoice" aria-label="Voz">🗣</button><div class="cirtop"><b>${esc(CR.c.name||'Circuito')}</b><span>${s.R>1&&s.r?`Vuelta ${s.r}/${s.R} · `:''}${s.t==='work'?`Ejercicio ${wi}/${works}`:''}</span></div>
    <div class="cirlab">${lab}</div><div class="cirbig" id="cirT">${cirFmt(Math.ceil(Math.max(0,(CR.paused?CR.left:CR.end-Date.now())/1000)))}</div>
    <div class="cirnm">${s.t==='work'?esc(s.n):esc(s.n)}</div>
    ${s.nx?`<div class="cirnx">Sigue: <b>${esc(s.nx)}</b></div>`:'<div class="cirnx">Último paso</div>'}
@@ -1937,6 +1941,7 @@ document.addEventListener('click',async e=>{
   else if(a==='cirpause'&&CR){if(CR.paused){CR.paused=false;CR.end=Date.now()+CR.left;}else{CR.paused=true;CR.left=Math.max(0,CR.end-Date.now());}cirDraw();}
   else if(a==='circlr'){if(t.dataset.k==='reset')S.cirColors={};else{S.cirColors=S.cirColors||{};S.cirColors[t.dataset.k]=t.dataset.c;}save();cirHome();}
   else if(a==='cirvoice'){S.cirVoice=S.cirVoice===false?true:false;save();t.classList.toggle('off',S.cirVoice===false);try{if(S.cirVoice===false)speechSynthesis.cancel();else cirSay('Voz activada');}catch(x){}}
+  else if(a==='cirmusic'){S.cirMusic=!cirMus();save();cirAS();t.classList.toggle('off',!cirMus());try{if(cirMus()){speechSynthesis.cancel();if(CIRA)CIRA.pause();}else if(CR&&!CR.paused){if(!CIRA){CIRA=new Audio('data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAESsAACJWAAACABAAZGF0YQAAAAA=');CIRA.loop=true;CIRA.setAttribute('playsinline','');}CIRA.play().catch(()=>{});}}catch(x){}toast(cirMus()?'Tu música sigue sonando (sin voz)':'Modo con voz activado: puede pausar tu música');}
   else if(a==='cirmute'){S.cirMute=!S.cirMute;save();t.textContent=S.cirMute?'🔇':'🔊';}
   else if(a==='cirnext'&&CR){cirGo(CR.i+1);}
   else if(a==='cirprev'&&CR){cirGo(CR.i-1);}
