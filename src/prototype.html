@@ -1730,7 +1730,7 @@ function swapData(){
   const fams=new Set([x.fam,o.fam].filter(Boolean)), mus=new Set([x.m1,o.m1].filter(Boolean));
   const blk=swapCtx.b,soft=blk==='calm'||blk==='warm',tp=soft?(typeof exTipos==='function'?exTipos(cur)[0]:''):'';
   const okSoft=(id,e)=>blk==='calm'?(typeof exIsCalma==='function'&&exIsCalma(id)&&!/\(ANTIGUO\)/i.test(e.n||'')):(typeof exTipos==='function'&&exTipos(id).includes('Calentamiento')&&!/\(ANTIGUO\)/i.test(e.n||''));
-  const ok=([id,e])=>id!==orig&&!e.arch&&!inDay.has(id)&&(soft?okSoft(id,e):!SWNO.has(e.pat))&&(eqFilter==='Todos'||e.eq===eqFilter);
+  const ok=([id,e])=>id!==orig&&!e.arch&&!inDay.has(id)&&(soft?okSoft(id,e):!SWNO.has(e.pat))&&(eqFilter==='Todos'||(typeof eqN==='function'?eqN(e):e.eq)===eqFilter);
   const lvl=(a,b)=>a[1].lvl-b[1].lvl||a[1].n.localeCompare(b[1].n);
   const all=Object.entries(E).filter(ok);
   const q=norm(swapQ.trim());
@@ -1756,7 +1756,7 @@ function swapListHTML(){
 }
 function openSwap(){
   const D=swapData(),{cur,orig,x,o}=D,th=(k,c)=>typeof thumb==='function'?thumb(k,c):'';
-  const eqs=(swapCtx.b==='calm'||swapCtx.b==='warm')?['Todos']:['Todos',...new Set(Object.values(E).filter(e=>!SWNO.has(e.pat)&&(e.fam===x.fam||e.fam===o.fam||e.m1===x.m1||e.m1===o.m1)).map(e=>e.eq))];
+  const eqs=(swapCtx.b==='calm'||swapCtx.b==='warm')?['Todos']:['Todos',...new Set(Object.values(E).filter(e=>!SWNO.has(e.pat)&&(e.fam===x.fam||e.fam===o.fam||e.m1===x.m1||e.m1===o.m1)).map(e=>typeof eqN==='function'?eqN(e):e.eq))];
   const lv=['','Sencillo','Intermedio','Avanzado'];
   const refCard=`<div class="swref"><small>${isC()?'EJERCICIO QUE TE PUSO TU COACH':'EJERCICIO ORIGINAL'}</small><div class="swrefr">${th(orig,'big')}<span><b>${o.n||''}</b><em>${o.eq||''}${o.lvl?' · '+lv[o.lvl]:''}</em></span></div>${cur===orig?'<div class="swok">✓ Es el que tienes ahora</div>':`<button class="btn solid" data-act="pick" data-ex="${orig}" style="width:100%;margin-top:10px">Volver al original</button>`}</div>`;
   sheet(`<h3>Cambiar ejercicio</h3>
