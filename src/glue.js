@@ -4379,7 +4379,7 @@ body.insess .app,body.insess #app{padding-top:0!important}
 .sesi{flex:none;font-size:20px}.sest{min-width:0;flex:1}.sest b{display:block;font:700 14px Oswald,Archivo,sans-serif;text-transform:uppercase;letter-spacing:.04em;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sest span{display:block;font-size:11px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sesp{height:4px;border-radius:99px;background:rgba(255,255,255,.25);margin-top:8px;overflow:hidden}.sesp i{display:block;height:100%;background:#fff;border-radius:99px;transition:width .3s}
 body.insess .gdet{padding-bottom:30px}
-body.insess .btn.solid{background:var(--sc);border-color:var(--sc)}
+body.insess .btn.solid{background:var(--sc);border-color:var(--sc);color:#fff}
 body.sesfx .sesh{animation:sesdrop .45s cubic-bezier(.2,.9,.3,1)}body.sesfx .gdet,body.sesfx .fbdone{animation:sesup .5s .08s both}
 @keyframes sesdrop{from{transform:translateY(-40px);opacity:0}to{transform:none;opacity:1}}@keyframes sesup{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}`;
 document.head.appendChild(st);
