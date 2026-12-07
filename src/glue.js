@@ -4436,7 +4436,7 @@ html[data-theme] [style*="color:#3C7FA6"]{color:#8CC3E3!important}
 html[data-theme] [style*="color:#1C1B19"]{color:var(--ink)!important}
 html[data-theme] [style*="color:#2E9D6B"]{color:#62C79A!important}
 html[data-theme] [style*="color:#8A847B"]{color:var(--gray2)!important}
-html[data-theme] .gm.s{color:#FF8A7E}html[data-theme] .extag,html[data-theme] .extag+button,html[data-theme] .extag button{color:#8DB4F0}html[data-theme] .cpsc.d{color:#62C79A}html[data-theme] .rpo em{filter:brightness(1.7)}
+html[data-theme] .circtl .btn,html[data-theme] .circtl .btn.solid{background:#fff!important;color:#222!important;border-color:#fff}html[data-theme] .gm.s{color:#FF8A7E}html[data-theme] .extag,html[data-theme] .extag+button,html[data-theme] .extag button{color:#8DB4F0}html[data-theme] .cpsc.d{color:#62C79A}html[data-theme] .rpo em{filter:brightness(1.7)}
 html[data-theme] .tcard .tb{color:var(--gray)!important}html[data-theme] .pht.pe span{color:#4a4a4a}html[data-theme] .pht.pc span{color:#fff}`;
 document.head.appendChild(st);
 })();
