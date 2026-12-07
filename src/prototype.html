@@ -258,7 +258,7 @@ header.top .who small{display:block;color:var(--gray);font-size:12px}
 .zm b{font-weight:600;font-size:13px}
 .zm small{font-size:11.5px;color:var(--gray);line-height:1.35}
 .prof{display:flex;gap:14px;align-items:center;margin:10px 0 4px}
-.lvbadge{width:56px;height:56px;border-radius:99px;background:var(--ink);color:#fff;font-family:'Archivo';font-stretch:125%;font-weight:600;font-size:26px;display:flex;align-items:center;justify-content:center;flex:none}
+.lvbadge{width:56px;height:56px;border-radius:99px;background:var(--ink);color:var(--on-ink,#fff);font-family:'Archivo';font-stretch:125%;font-weight:600;font-size:26px;display:flex;align-items:center;justify-content:center;flex:none}
 .prof>div{display:flex;flex-direction:column}
 .prof small{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--gray);font-weight:600}
 .prof b{font-family:'Archivo';font-stretch:125%;font-weight:600;font-size:22px;text-transform:uppercase}
@@ -289,7 +289,7 @@ header.top .who small{display:block;color:var(--gray);font-size:12px}
 .mini b{font-family:'Archivo';font-stretch:125%;font-weight:600;font-size:18px}
 .mini em{font-style:normal;font-size:12px;color:var(--gray)}
 .mini.ok{border-color:var(--ink)}.mini.ok em{color:var(--ink);font-weight:600}
-#toast{position:fixed;left:50%;bottom:84px;transform:translate(-50%,20px);background:var(--ink);color:#fff;padding:10px 18px;border-radius:99px;font-size:14px;font-weight:600;opacity:0;pointer-events:none;z-index:30;transition:all .25s;white-space:nowrap}
+#toast{position:fixed;left:50%;bottom:84px;transform:translate(-50%,20px);background:var(--ink);color:var(--on-ink,#fff);padding:10px 18px;border-radius:99px;font-size:14px;font-weight:600;opacity:0;pointer-events:none;z-index:30;transition:all .25s;white-space:nowrap}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 .gbox{margin-bottom:12px;border:1px solid var(--line);border-radius:14px;background:var(--card);overflow:hidden}
 .gh{width:100%;display:flex;align-items:center;gap:10px;padding:14px;background:none;border:0;text-align:left}
@@ -298,7 +298,7 @@ header.top .who small{display:block;color:var(--gray);font-size:12px}
 .gt small{font-size:12px;color:var(--gray)}
 .gc{font-size:12px;font-weight:600;color:var(--gray);padding:3px 10px;border:1px solid var(--line);border-radius:99px;min-width:34px;text-align:center}
 .gc:empty{display:none}
-.gc.ok{background:var(--ink);border-color:var(--ink);color:#fff}
+.gc.ok{background:var(--ink);border-color:var(--ink);color:var(--on-ink,#fff)}
 .chev{font-style:normal;font-size:20px;color:var(--gray);transition:transform .2s}
 .gbox.open .chev{transform:rotate(90deg)}
 .gb{display:none;padding:0 12px 12px;border-top:1px solid var(--line)}
@@ -697,7 +697,7 @@ function gCount(g){const d=DAYS[S.day],wk=Math.min(S.week,PERIOD[S.program].week
 const gDone=()=>{const o={};if(!DAYS[S.day])return o;Object.keys(GB).forEach(g=>o[g]=gCount(g).ok);return o;};
 function chk(b4){if(!DAYS[S.day])return;const a=gDone();for(const g in a){if(a[g]&&!b4[g]&&!S.fb[fbKey(g)]){setTimeout(()=>openFinish(g),350);break;}}}
 const INT=n=>n<=3?'Suave':n<=6?'Moderada':n<=8?'Fuerte':'Muy fuerte';
-const RC=['#9DBBD1','#7FA3BF','#6FA08C','#5E9B6E','#A9B04A','#D4A937','#D9822B','#D0612B','#C0392B','#96271B'];
+const RC=['#9DBBD1','#7FA3BF','#6FA08C','#5E9B6E','#A9B04A','#D4A937','#BE6E17','#D0612B','#C0392B','#96271B'];
 function sessStats(date){return withDate(date,()=>{const d=DAYS[S.day];if(!d)return null;let sets=0,vol=0;d.blocks.forEach(b=>{if(b.cardio)return;itemsOf(d,b).forEach((it,i)=>{const L=S.logs[ikey(d,b.k,i)]||[];L.forEach(l=>{if(l&&l.done){sets++;if(b.k!=='warm'&&b.k!=='calm')vol+=(+l.kg||0)*(+l.reps||0);}});});});return {sets,vol};});}
 function allFinished(){if(!DAYS[S.day])return false;const gs=Object.keys(GB).filter(g=>gCount(g).t>0);return gs.length>0&&gs.every(g=>S.fb[fbKey(g)]);}
 function openSummary(){
@@ -1087,7 +1087,7 @@ const ZONES=[
  {z:4,a:80,b:90,n:'Zona 4',s:'Intensa',talk:'Apenas dices palabras sueltas.',use:'Intervalos y alta intensidad. Solo si tu coach lo indica.'},
  {z:5,a:90,b:100,n:'Zona 5',s:'Esfuerzo máximo',talk:'No puedes hablar.',use:'Esfuerzos máximos y muy cortos. Solo con visto bueno de tu coach.'}
 ];
-const ZC={1:'#7FA3BF',2:'#5E9B6E',3:'#D4A937',4:'#D9822B',5:'#B5372A'};
+const ZC={1:'#7FA3BF',2:'#5E9B6E',3:'#D4A937',4:'#BE6E17',5:'#B5372A'};
 const TIERZONE={Base:2,Moderado:3,Intenso:4};
 function ageOf(){const u=S.user||{};if(u.age)return u.age;const f=u.data||{};
   if(f.dd&&f.mm&&f.yy){const b=new Date(+f.yy,+f.mm-1,+f.dd),n=new Date();let a=n.getFullYear()-b.getFullYear();if(n<new Date(n.getFullYear(),b.getMonth(),b.getDate()))a--;return a;}return null;}
