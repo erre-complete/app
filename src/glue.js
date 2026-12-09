@@ -6208,7 +6208,7 @@ function comuScore(mk){
   const e=DB.comuPush?await DB.comuPush({user_id:ME.id,month:mk,nick,score:r.score,days:r.days,updated_at:new Date().toISOString()}):{error:1};if(!e.error)last=sig;}catch(e){}}
   setInterval(push,45000);setTimeout(push,8000);document.addEventListener('visibilitychange',()=>{if(document.hidden)push();});})();
 let COMU=null;
-async function comuLoad(){COMU=null;try{const r=DB.comuList?await DB.comuList(today().slice(0,7)):{error:1};COMU=r.error?[]:(r.data||[]);}catch(e){COMU=[];}if(CP.sec==='comu')coachRender();}
+async function comuLoad(){COMU=null;try{const r=DB.comuList?await DB.comuList(today().slice(0,7)):{error:1};COMU=r.error?[]:(r.data||[]);}catch(e){COMU=[];}if(typeof CP!=='undefined'&&CP.sec==='comu'&&S.role==='coach')coachRender();else if(S.role!=='coach'&&S.tab==='progreso'&&!S.profile)render();}
 function cpComuPage(){
   const mk=today().slice(0,7),mn=pd(mk+'-01').toLocaleDateString('es-CO',{month:'long',year:'numeric'}),left=Math.max(0,Math.round((new Date(new Date().getFullYear(),new Date().getMonth()+1,1)-new Date())/864e5));
   const L=(COMU||[]).filter(x=>!x.opt_out),medal=['👑','🥈','🥉'];
@@ -6217,3 +6217,10 @@ function cpComuPage(){
   <div class="cm5"><div class="cm5h"><b>${mn.charAt(0).toUpperCase()+mn.slice(1)}</b><small>Quedan ${left} días</small></div><div class="cm5t"><span>Puesto</span><span>Cliente</span><span>Puntaje de constancia</span></div>${COMU===null?'<p class="lead">Cargando…</p>':rows}</div>
   <div class="note" style="margin-top:12px"><b>Cómo se suma:</b> entreno completo +10 · comidas del día registradas +4 · peso +2 · meta de pasos +2 · hábitos y respiración hasta +5 por día. Premia constancia, no comer menos. Los clientes aún no ven nada de esto.</div>`;}
 (function(){const st=document.createElement('style');st.textContent=`.cm5{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:10px}.cm5h{display:flex;flex-direction:column;align-items:center;gap:2px;margin-bottom:10px}.cm5h b{font:700 18px Archivo,sans-serif}.cm5h small{color:var(--gray)}.cm5t{display:flex;justify-content:space-between;font-size:11.5px;color:var(--gray);border-bottom:1px solid var(--line);padding-bottom:6px}.cm5r{display:flex;align-items:center;gap:12px;padding:10px 4px;border-bottom:1px solid var(--line)}.cm5r:last-child{border:0}.cm5p{width:22px;font:700 15px Archivo,sans-serif;color:var(--gray)}.cm5n{flex:1;font:600 15px Archivo,sans-serif}.cm5r small{color:var(--gray)}.cm5r b{font:700 17px Archivo,sans-serif;min-width:42px;text-align:right}.cm5r.top .cm5n{color:#B8860B}`;document.head.appendChild(st);})();
+
+/* Comunidad (borrador) también en la cuenta de cliente de Juanjo, solo para ella */
+const COMU_OWNERS=['6430b977-3565-42eb-b9f8-1fc668f02b58'];
+(function(){let asked=false;const pv=progresoView;progresoView=function(){const h=pv.apply(this,arguments);
+  try{if(typeof ME==='undefined'||!ME||!COMU_OWNERS.includes(ME.id)||S.role==='coach')return h;
+    if(COMU===null&&!asked){asked=true;comuLoad();}
+    return `<section class="cm5own"><div class="cm5tag">🧪 Borrador · solo lo ves tú</div>${cpComuPage().replace(/<div class="cphead">.*?<\/div>/,'<h2 class="h2" style="margin:0 0 4px">Comunidad</h2>')}</section>`+h;}catch(e){return h;}};})();
