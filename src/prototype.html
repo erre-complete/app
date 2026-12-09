@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ERRE · App (prototipo)</title>
@@ -1101,7 +1102,7 @@ function hrNote(hr,z){const zz=zoneOfHr(hr);if(!zz)return '';
   return `<div class="note"><i class="zd" style="background:${ZC[zz]}"></i><b>Zona ${zz}</b> · ${msg}</div>`;}
 function extrasHTML(){
   const a=S.cardioX[S.sel]||[];
-  return `${a.map((x,i)=>{const z=x.hr?zoneOfHr(x.hr):(x.z||null);return `<div class="xrow2"><div><b>${x.name}</b><small>${x.min} min${x.dist?` · ${x.dist} km`:''}${x.kcal?` · ${x.kcal} kcal`:''}${x.hr?` · ${x.hr} lpm`:''}${z?` · <i class="zd" style="background:${ZC[z]}"></i>Zona ${z}${!x.hr&&x.z?' · por sensación':''}`:''}</small>${x.note?`<small>${x.note}</small>`:''}</div><button class="x" data-act="cxdel" data-v="${i}" aria-label="Quitar">×</button></div>`;}).join('')}<button class="btn" data-act="cxopen" style="width:100%;margin-top:8px">+ Añadir otro cardio</button>`;
+  return `${a.map((x,i)=>{const z=x.hr?zoneOfHr(x.hr):(x.z||null);return `<div class="xrow2"><div><b>${esc(x.name)}</b><small>${x.min} min${x.dist?` · ${x.dist} km`:''}${x.kcal?` · ${x.kcal} kcal`:''}${x.hr?` · ${x.hr} lpm`:''}${z?` · <i class="zd" style="background:${ZC[z]}"></i>Zona ${z}${!x.hr&&x.z?' · por sensación':''}`:''}</small>${x.note?`<small>${x.note}</small>`:''}</div><button class="x" data-act="cxdel" data-v="${i}" aria-label="Quitar">×</button></div>`;}).join('')}<button class="btn" data-act="cxopen" style="width:100%;margin-top:8px">+ Añadir otro cardio</button>`;
 }
 function openZones(){
   const m=fcMax(), a=ageOf(), u=S.user||{};

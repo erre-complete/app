@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <link rel="manifest" href="manifest.webmanifest">
@@ -1319,7 +1320,7 @@ function hrNote(hr,z){const zz=zoneOfHr(hr);if(!zz)return '';
   return `<div class="note"><i class="zd" style="background:${ZC[zz]}"></i><b>Zona ${zz}</b> · ${msg}</div>`;}
 function extrasHTML(){
   const a=S.cardioX[S.sel]||[];
-  return `${a.map((x,i)=>{const z=x.hr?zoneOfHr(x.hr):(x.z||null);return `<div class="xrow2"><div><b>${x.name}</b><small>${x.min} min${x.dist?` · ${x.dist} km`:''}${x.kcal?` · ${x.kcal} kcal`:''}${x.hr?` · ${x.hr} lpm`:''}${z?` · <i class="zd" style="background:${ZC[z]}"></i>Zona ${z}${!x.hr&&x.z?' · por sensación':''}`:''}</small>${x.note?`<small>${x.note}</small>`:''}</div><button class="x" data-act="cxdel" data-v="${i}" aria-label="Quitar">×</button></div>`;}).join('')}<button class="btn" data-act="cxopen" style="width:100%;margin-top:8px">+ Agregar otra actividad física</button>`;
+  return `${a.map((x,i)=>{const z=x.hr?zoneOfHr(x.hr):(x.z||null);return `<div class="xrow2"><div><b>${esc(x.name)}</b><small>${x.min} min${x.dist?` · ${x.dist} km`:''}${x.kcal?` · ${x.kcal} kcal`:''}${x.hr?` · ${x.hr} lpm`:''}${z?` · <i class="zd" style="background:${ZC[z]}"></i>Zona ${z}${!x.hr&&x.z?' · por sensación':''}`:''}</small>${x.note?`<small>${x.note}</small>`:''}</div><button class="x" data-act="cxdel" data-v="${i}" aria-label="Quitar">×</button></div>`;}).join('')}<button class="btn" data-act="cxopen" style="width:100%;margin-top:8px">+ Agregar otra actividad física</button>`;
 }
 function openZones(){
   const m=fcMax(), a=ageOf(), u=S.user||{};
@@ -2497,7 +2498,7 @@ function sparkOf(L,W=260,H=44){
   const pts=L.map((v,i)=>[pad+i*(W-2*pad)/(L.length-1),H-pad-(v-mn)/rg*(H-2*pad)]),lp=pts[pts.length-1];
   return `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" aria-hidden="true"><path d="${pts.map((q,i)=>(i?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1)).join(' ')}" fill="none" stroke="#1C1B19" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${lp[0]}" cy="${lp[1]}" r="5" fill="#C0392B"/></svg>`;
 }
-const esc=t=>String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+const esc=t=>String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 const modOn=k=>(S.mods||[]).includes(k);
 const tabsOn=()=>['inicio','entrenar'].concat(['alim','habitos','recovery'].filter(modOn),['progreso']);
 function homeWrap(h){
@@ -3817,12 +3818,12 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-act]
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}
 
 /* ---------- aviso de versión nueva ---------- */
-const APP_VER='09dec-0959';
+const APP_VER='09dec-1420';
 let NEWV=false,_pcT=0,_away=0,_hidAt=0;document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')_hidAt=Date.now();else if(_hidAt){_away=Date.now()-_hidAt;_hidAt=0;setTimeout(()=>{_away=0;},8000);}});
 async function pwaHard(){try{const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)));}catch(e){}try{const r=await navigator.serviceWorker.getRegistration();if(r)await r.update();}catch(e){}location.replace(location.pathname+'?u='+Date.now());}
 try{if(/[?&]u=\d+/.test(location.search))history.replaceState(history.state,'',location.pathname+location.hash);}catch(e){}
 function pwaBanner(){if(document.getElementById('pwaUp'))return;const d=document.createElement('div');d.id='pwaUp';d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));width:calc(100% - 24px);max-width:456px;z-index:90;display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;background:var(--btn,var(--ink,#1C1B19));color:#fff;box-shadow:0 6px 20px rgba(0,0,0,.25)';d.innerHTML='<span style="flex:1;font-size:13px;line-height:1.35"><b style="display:block;font-size:14px">Hay una versión nueva</b>Actualiza para ver lo último.</span><button id="pwaUpB" style="border:0;border-radius:99px;padding:9px 14px;font-weight:700;background:var(--red,#C0392B);color:#fff;cursor:pointer">Actualizar</button><button id="pwaUpX" aria-label="Luego" style="border:0;background:transparent;color:#bbb;padding:6px;cursor:pointer">✕</button>';document.body.appendChild(d);document.getElementById('pwaUpB').onclick=()=>pwaHard();document.getElementById('pwaUpX').onclick=()=>d.remove();}
-async function pwaCheck(){try{if(!navigator.onLine||location.protocol==='file:')return;const r=await fetch('index.html?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text(),m=t.match(/const APP_VER='([^']+)'/);if(m&&m[1]!==APP_VER&&m[1]!=='09dec-0959'){if((performance.now()<25000||_away>=20000)&&!sessionStorage.getItem('erre_rl_'+m[1])){sessionStorage.setItem('erre_rl_'+m[1],'1');pwaHard();return;}NEWV=true;pwaBanner();}else if(m){NEWV=false;}}catch(e){}}
+async function pwaCheck(){try{if(!navigator.onLine||location.protocol==='file:')return;const r=await fetch('index.html?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text(),m=t.match(/const APP_VER='([^']+)'/);if(m&&m[1]!==APP_VER&&m[1]!=='09dec-1420'){if((performance.now()<25000||_away>=20000)&&!sessionStorage.getItem('erre_rl_'+m[1])){sessionStorage.setItem('erre_rl_'+m[1],'1');pwaHard();return;}NEWV=true;pwaBanner();}else if(m){NEWV=false;}}catch(e){}}
 const pwaCheckT=()=>{const n=Date.now();if(n-_pcT<5000)return;_pcT=n;pwaCheck();};
 setTimeout(pwaCheckT,1500);setInterval(pwaCheck,45*1000);['visibilitychange','focus','pageshow','online'].forEach(ev=>window.addEventListener(ev,()=>{if(document.visibilityState==='visible')pwaCheckT();}));
 setInterval(()=>{try{if(!NEWV)return;document.querySelectorAll('.top .who small, .top small').forEach(s=>{if(s.querySelector('.newv'))return;const b=document.createElement('button');b.className='newv';b.setAttribute('data-act','pwaup');b.textContent='● Nueva versión';s.appendChild(b);});}catch(e){}},800);

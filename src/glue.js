@@ -396,7 +396,7 @@ function sparkOf(L,W=260,H=44){
   const pts=L.map((v,i)=>[pad+i*(W-2*pad)/(L.length-1),H-pad-(v-mn)/rg*(H-2*pad)]),lp=pts[pts.length-1];
   return `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" aria-hidden="true"><path d="${pts.map((q,i)=>(i?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1)).join(' ')}" fill="none" stroke="#1C1B19" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${lp[0]}" cy="${lp[1]}" r="5" fill="#C0392B"/></svg>`;
 }
-const esc=t=>String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+const esc=t=>String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 const modOn=k=>(S.mods||[]).includes(k);
 const tabsOn=()=>['inicio','entrenar'].concat(['alim','habitos','recovery'].filter(modOn),['progreso']);
 function homeWrap(h){
