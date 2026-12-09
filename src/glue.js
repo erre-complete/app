@@ -161,7 +161,7 @@ if(DB.updateClient){const _uc=DB.updateClient.bind(DB);DB.updateClient=async(cid
 if(DB.saveRoutine){const _sr=DB.saveRoutine.bind(DB);DB.saveRoutine=async(cid,n,d,uid)=>{const r=await _sr(cid,n,d,uid);try{if(uid&&cid!==uid){pushPlan(cid);DB.logAct(cid,'prog','Actualizó el programa «'+(n||'Programa')+'» ('+(d||[]).length+' workouts)');}}catch(e){}return r;};}
 let ME=null,PROFILE=null,LG={step:'email',email:'',err:'',busy:false},CHATT=null;
 const APPURL=()=>{try{const u=location.origin+location.pathname.replace(/[^/]*$/,'');return /^https?:/.test(u)?u:undefined;}catch(e){return undefined;}};
-const SLICES=['logs','swaps','extras','cardio','cardioX','tasks','warmFA','fb','sum','user','msSeen','lvSeen','wnotes','sleep','fidSeen','excom','coachcom','ctasks','circuits','lowE','prs','grips','cirColors','freeOn','freeOk','tz','prio','alimplan'];
+const SLICES=['logs','swaps','extras','cardio','cardioX','tasks','warmFA','fb','sum','user','msSeen','lvSeen','wnotes','sleep','fidSeen','excom','coachcom','ctasks','circuits','lowE','prs','grips','cirColors','freeOn','freeOk','tz','prio','alimplan','alim'];
 let HYD=false;/* true solo cuando ya se descargó lo guardado en la nube */
 const LAST={weights:{},steps:{},slices:{},prefs:'',fb:{},profile:'',chatKey:{},photos:{},upl:{}};
 let needs=false,syncing=false,pend=false,tmr=null;
@@ -705,7 +705,7 @@ function cpTaskModal(){
    ${CPT_SOON.map(n=>`<div class="cptt soon"><div class="cpth2"><i class="cpdot" style="background:#ccc"></i><b>${n}</b><span>Próximamente</span></div></div>`).join('')}</div>`;
 }
 /* ---------- panel coach: calendario de planificación + detalle del entrenamiento ---------- */
-const CPK=['alimplan','prio','ctasks','logs','swaps','extras','cardio','cardioX','warmFA','fb','user','tasks','program','start','weights','steps','wm','goal','sel','week','day','pos','raw','mes'];
+const CPK=['alim','alimplan','prio','ctasks','logs','swaps','extras','cardio','cardioX','warmFA','fb','user','tasks','program','start','weights','steps','wm','goal','sel','week','day','pos','raw','mes'];
 function cpWith(fn){
   const d=CP.d,dt=(d&&d.data)||{},p=d.profile,days=(CP.routine&&CP.routine.days)||[],o={},od=DAYS.slice(),pf=dt.prefs||{};
   CPK.forEach(k=>o[k]=S[k]);
@@ -713,7 +713,7 @@ function cpWith(fn){
   S.program=planOf(p);S.start=pf.start||S.start;S.wm='ex';S.goal=['bajar','complete','aumentar'].includes(p.goal)?p.goal:'complete';
   const u=dt.user||{};S.user=Object.assign({},u,{sched:(u.sched&&u.sched.length)?u.sched:((p.train_days&&p.train_days.length)?p.train_days:[0,2,4])});
   S.weights={};(d.weights||[]).forEach(r=>S.weights[r.log_date]=+r.kg);S.steps={};(d.steps||[]).forEach(r=>S.steps[r.log_date]=r.steps);
-  S.prio=dt.prio||{};S.alimplan=dt.alimplan||{};S.ctasks=dt.ctasks||null;DAYS.length=0;days.forEach(x=>DAYS.push(x));cxSync();
+  S.prio=dt.prio||{};S.alimplan=dt.alimplan||{};S.alim={};S.ctasks=dt.ctasks||null;DAYS.length=0;days.forEach(x=>DAYS.push(x));cxSync();
   try{return fn();}finally{CPK.forEach(k=>S[k]=o[k]);DAYS.length=0;od.forEach(x=>DAYS.push(x));}
 }
 function cpDayInfo(date){return withDate(date,()=>{
@@ -5804,4 +5804,171 @@ document.addEventListener('input',e=>{const i=e.target;if(!i||!i.dataset||!i.dat
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-act="fbsave"]');if(!t||t.dataset.g!=='g_cardio')return;const c=cur();if(c){c.done=true;save();}},true);
 const st=document.createElement('style');st.textContent=`.fcard{margin:14px 0 4px;background:linear-gradient(160deg,#F3F8F5,#E6F0EA);border:1px solid #CFE3D8;border-radius:18px;padding:14px}.fcq{font:700 11px Archivo,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#1D3B2F;margin-bottom:10px}.fcq small{display:block;font:400 12px Inter,sans-serif;letter-spacing:0;text-transform:none;color:#5d6b64;margin-top:2px}.fcg{display:grid;grid-template-columns:1fr 1fr;gap:10px}.fct{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:8px;align-items:center;background:#fff;border-radius:14px;padding:10px 12px;box-shadow:0 1px 3px rgba(0,0,0,.06)}.fct:focus-within{outline:2px solid #2F7A57}.fci{font-size:20px;grid-row:1/3}.fcl{font:600 11px Inter,sans-serif;color:#5d6b64}.fcv{display:flex;align-items:baseline;gap:4px}.fcv input{width:100%;min-width:0;border:0;background:transparent;font:700 22px Archivo,sans-serif;color:#1C1B19;padding:0;outline:0}.fcv em{font:500 11px Inter,sans-serif;color:#8a948f;font-style:normal}`;
 document.head.appendChild(st);
+})();
+
+/* ===== Alimentación v4: cambiar alimento (sugeridos + buscador + lista), cantidades, extras, receta inteligente, resumen del coach ===== */
+(function(){
+const GR={prot:['🖐','Proteínas','#C0392B'],carb:['🥣','Carbohidratos','#C7872A'],fat:['🥄','Grasas buenas','#6E8B3D'],fruit:['🍎','Frutas','#B23E6E'],veg:['🥬','Vegetales','#2F8E57'],lac:['🥛','Lácteos y bebidas','#3C7FA6'],otr:['🍫','Snacks y otros','#8A6D3B']};
+const ORD=['lac','prot','carb','fruit','fat','veg','otr'];
+const SLOT={p:'prot',c:'carb',f:'fat',fr:'fruit',v:'veg'},SLK={prot:'p',carb:'c',fat:'f',fruit:'fr',veg:'v',lac:'p',otr:'p'};
+const SLN={p:'proteína',c:'carbohidrato',f:'grasa',fr:'fruta',v:'vegetal'};
+const V=(g,u,kc,p,c,f)=>[g,u,kc,p,c,f],U=(g,s,p)=>[g,s,p];
+const XFD={'Leche':V(250,U(250,'vaso','vasos'),50,3.3,4.8,2),'Leche deslactosada':V(250,U(250,'vaso','vasos'),48,3.3,4.8,1.6),'Leche de almendras':V(250,U(250,'vaso','vasos'),17,0.6,0.3,1.1),'Leche de avena':V(250,U(250,'vaso','vasos'),45,1,7,1.5),
+ 'Yogurt natural':V(200,null,60,3.5,5,3),'Kéfir':V(200,null,55,3.5,4.5,2.5),'Queso mozzarella':V(40,null,280,22,2,22),'Queso crema':V(30,null,340,6,4,33),'Queso parmesano':V(15,null,400,36,3,28),
+ 'Jugo natural':V(250,U(250,'vaso','vasos'),45,0.5,11,0.1),'Agua de coco':V(250,U(250,'vaso','vasos'),19,0.7,3.7,0.2),'Café con leche':V(250,U(250,'taza','tazas'),30,1.8,2.6,1.2),'Chocolate caliente (con leche)':V(250,U(250,'taza','tazas'),80,3,11,2.5),
+ 'Jamón de pavo':V(60,U(20,'lonja','lonjas'),110,18,2,3),'Claras de huevo':V(100,null,52,11,0.7,0.2),'Tofu':V(120,null,76,8,2,4.8),'Pavo molido':V(120,null,150,21,0,7),'Queso fresco':V(50,null,260,18,3,20),
+ 'Arroz integral':V(150,null,123,2.7,26,1),'Cereal de hojuelas':V(40,null,370,8,80,2),'Galletas de arroz':V(30,U(10,'galleta','galletas'),380,8,80,3),'Maíz (mazorca)':V(150,null,96,3.4,21,1.5),'Pan blanco':V(60,U(30,'tajada','tajadas'),265,9,49,3.2),'Tostadas / galletas integrales':V(30,null,400,10,65,10),'Cuscús':V(150,null,112,3.8,23,0.2),
+ 'Mantequilla':V(10,U(10,'cucharadita','cucharaditas'),717,0.9,0.1,81),'Aceitunas':V(30,null,115,0.8,6,11),'Coco rallado':V(15,null,660,6.9,24,65),'Aceite de coco':V(14,U(14,'cucharada','cucharadas'),862,0,0,100),
+ 'Pera':V(150,U(150,'pera','peras'),57,0.4,15,0.1),'Durazno':V(150,U(150,'durazno','duraznos'),39,0.9,10,0.3),'Sandía':V(200,null,30,0.6,8,0.2),'Melón':V(200,null,34,0.8,8,0.2),'Mandarina':V(100,U(100,'mandarina','mandarinas'),53,0.8,13,0.3),'Kiwi':V(100,U(100,'kiwi','kiwis'),61,1.1,15,0.5),'Mora':V(100,null,43,1.4,10,0.5),'Arándanos':V(100,null,57,0.7,14,0.3),'Uvas':V(120,null,69,0.7,18,0.2),'Guayaba':V(100,null,68,2.6,14,1),'Maracuyá':V(100,null,97,2.2,23,0.7),'Lulo':V(100,null,25,0.7,6,0.2),'Ciruela':V(100,null,46,0.7,11,0.3),'Cerezas':V(100,null,63,1,16,0.2),
+ 'Chocolate oscuro':V(20,null,550,6,45,38),'Miel':V(20,U(20,'cucharada','cucharadas'),304,0.3,82,0),'Mermelada':V(20,null,250,0.4,60,0),'Hummus':V(50,null,166,8,14,10),'Barra de proteína':V(50,U(50,'barra','barras'),380,30,35,12),'Galletas dulces':V(30,null,450,6,70,17),'Palomitas':V(25,null,380,12,74,4),'Gelatina sin azúcar':V(150,null,10,2,0,0)};
+Object.keys(XFD).forEach(n=>{if(!AL_FD[n])AL_FD[n]=XFD[n];});
+const XG={};
+const put=(g,a)=>a.forEach(n=>XG[n]=g);
+put('lac',['Leche','Leche deslactosada','Leche de almendras','Leche de avena','Yogurt natural','Kéfir','Queso mozzarella','Queso crema','Queso parmesano','Queso fresco','Jugo natural','Agua de coco','Café con leche','Chocolate caliente (con leche)']);
+put('prot',['Jamón de pavo','Claras de huevo','Tofu','Pavo molido']);
+put('carb',['Arroz integral','Cereal de hojuelas','Galletas de arroz','Maíz (mazorca)','Pan blanco','Tostadas / galletas integrales','Cuscús']);
+put('fat',['Mantequilla','Aceitunas','Coco rallado','Aceite de coco']);
+put('fruit',['Pera','Durazno','Sandía','Melón','Mandarina','Kiwi','Mora','Arándanos','Uvas','Guayaba','Maracuyá','Lulo','Ciruela','Cerezas','Fresas']);
+put('otr',['Chocolate oscuro','Miel','Mermelada','Hummus','Barra de proteína','Galletas dulces','Palomitas','Gelatina sin azúcar']);
+const FE={'Leche':'🥛','Leche deslactosada':'🥛','Leche de almendras':'🥛','Leche de avena':'🥛','Yogurt natural':'🥛','Kéfir':'🥛','Queso mozzarella':'🧀','Queso crema':'🧀','Queso parmesano':'🧀','Queso fresco':'🧀','Jugo natural':'🧃','Agua de coco':'🥥','Café con leche':'☕','Chocolate caliente (con leche)':'☕','Jamón de pavo':'🥓','Claras de huevo':'🥚','Pavo molido':'🍗','Arroz integral':'🍚','Cereal de hojuelas':'🥣','Galletas de arroz':'🍘','Maíz (mazorca)':'🌽','Pan blanco':'🍞','Mantequilla':'🧈','Aceitunas':'🫒','Aceite de coco':'🥥','Coco rallado':'🥥','Pera':'🍐','Durazno':'🍑','Sandía':'🍉','Melón':'🍈','Mandarina':'🍊','Kiwi':'🥝','Mora':'🫐','Arándanos':'🫐','Uvas':'🍇','Cerezas':'🍒','Chocolate oscuro':'🍫','Miel':'🍯','Palomitas':'🍿','Galletas dulces':'🍪','Hummus':'🥣','Barra de proteína':'🍫'};
+Object.keys(FE).forEach(n=>{if(!AL_FE[n])AL_FE[n]=FE[n];});
+const X='__x';
+const nrm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+function grpOf(n){for(const g of ['prot','carb','fat','fruit','veg'])if(AL_G[g][4].indexOf(n)>=0)return g;if(XG[n])return XG[n];const f=AL_FD[n];if(!f)return 'veg';if(f[3]>=12)return 'prot';if(f[4]>=40)return 'carb';return 'otr';}
+window.alGrpOf=grpOf;
+function catalog(){const ex=(typeof alP==='function'&&alP().ex)||[],seen={},out=[];
+ const add=(n,g)=>{if(!n||n[0]==='+'||seen[n]||ex.indexOf(n)>=0||n==='Fresas')return;seen[n]=1;out.push({n:n,g:g});};
+ ['prot','carb','fat','fruit','veg'].forEach(g=>AL_G[g][4].forEach(n=>add(n,g)));
+ Object.keys(AL_FD).forEach(n=>add(n,grpOf(n)));
+ return out;}
+function ms(m){const st=alSt();st[m]=st[m]||{};return st[m];}
+function goal(){return (S.goal==='bajar'||S.goal==='aumentar')?S.goal:'complete';}
+function defG(k,name){const por=AL_PORC[goal()][ AL_CUR_M||'d' ];return 0;}
+let AL_CUR_M=null;
+function defSlot(m,k,name){const por=AL_PORC[goal()][m]||{};return Math.round(alMul(por[k]||'1')*alFd(name)[0]);}
+function defExtra(n){return Math.round(alFd(n)[0]);}
+function stepOf(name,def){const f=alFd(name);if(f[1])return f[1][0];return def<=40?5:def<=100?10:25;}
+const savedSt=alSt;
+alSt=function(){const r=savedSt.apply(this,arguments);try{const ks=Object.keys(S.alim);if(ks.length>35)ks.sort().slice(0,ks.length-30).forEach(k=>delete S.alim[k]);}catch(e){}return r;};
+/* opción con cambios del cliente */
+const o0=alOpt;
+alOpt=function(m,i){const r=o0.apply(this,arguments),s=ms(m),qty=(s.qty||{})[i]||{},ext=(s.ext||{})[i]||[],swo=(s.sw||{})[i]||{};
+  const removed=[];Object.keys(r.comp).forEach(k=>{if(r.comp[k]===X){removed.push(k);delete r.comp[k];}});
+  r.items=[];['p','c','f','fr','v'].forEach(k=>{const n=r.comp[k];if(!n)return;const d=defSlot(m,k,n);r.items.push({key:k,grp:SLOT[k],name:n,def:d,g:qty[k]!=null?qty[k]:d,slot:1,touched:qty[k]!=null&&qty[k]!==d});});
+  ext.forEach((x,j)=>r.items.push({key:'x'+j,grp:grpOf(x.n),name:x.n,def:defExtra(x.n),g:x.g,slot:0,touched:1}));
+  r.removed=removed;r.extras=ext;
+  r.swapped=Object.keys(swo).some(k=>swo[k]!==X);
+  r.strong=removed.length>0||ext.length>0;
+  if(r.strong)r.recipe=null;
+  r.changed=r.strong||r.swapped||Object.keys(qty).length>0;
+  const raw=AL_O[m][i][3];if(!(raw&&raw.e)){const a=[];r.items.forEach(it=>{const x=AL_FE[it.name]||AL_SV[it.name];if(x&&a.indexOf(x)<0&&a.length<3)a.push(x);});if(a.length)r.e=a.join('');}
+  return r;};
+alMacros=function(m,i){const O=alOpt(m,i);let kc=0,P=0,C=0,F=0,fr=0,vg=0;
+  O.items.forEach(it=>{const f=alFd(it.name),gr=it.g;kc+=gr*f[2]/100;P+=gr*f[3]/100;C+=gr*f[4]/100;F+=gr*f[5]/100;if(it.grp==='fruit')fr+=gr/150;if(it.grp==='veg')vg+=gr/150;});
+  return {kc:kc,P:P,C:C,F:F,fr:fr,vg:vg};};
+function unitTxt(name,g){const f=alFd(name);if(!f[1])return '';const n=g/f[1][0],t=(Math.round(n*2)/2).toString().replace(/\.5$/,'½').replace(/^0½$/,'½');return t+' '+(n>1?f[1][2]:f[1][1]);}
+function qtyTxt(m,it,un){const por=AL_PORC[goal()][m]||{};
+  if(it.slot&&!it.touched){return alQty(it.key,it.name,por[it.key]||(it.key==='v'?'1 plato':'1'),un);}
+  const u=unitTxt(it.name,it.g);return {main:u||(Math.round(it.g)+' g'),sub:u?Math.round(it.g)+' g':''};}
+function setG(m,i,key,g){const s=ms(m);g=Math.max(0,Math.min(3000,Math.round(g*10)/10));
+  if(key[0]==='x'){const L=(s.ext||{})[i]||[],x=L[+key.slice(1)];if(x)x.g=g;}
+  else{const n=alOpt(m,i).comp[key],d=defSlot(m,key,n);s.qty=s.qty||{};s.qty[i]=s.qty[i]||{};if(Math.abs(g-d)<0.5)delete s.qty[i][key];else s.qty[i][key]=g;if(!Object.keys(s.qty[i]).length)delete s.qty[i];}
+  save();}
+const UI={pick:null,q:'',edit:null,m:null,i:null};
+function listHTML(q){const cat=catalog(),cur=UI.pick,m=UI.m,i=UI.i,O=alOpt(m,i);let slotK=null,curName='';
+  if(cur&&cur!=='+'){if(cur[0]==='x'){const x=O.extras[+cur.slice(1)];curName=x?x.n:'';slotK='p';}else{slotK=cur;curName=O.comp[cur]||'';}}
+  const btn=f=>`<button class="al4f" style="--c:${GR[f.g][2]}" data-al4="pick" data-v="${esc(f.n)}"><span class="al4e">${alFeIcon(f.n,SLK[f.g])}</span>${esc(f.n)}</button>`;
+  const nq=nrm(q);let h='';
+  if(!nq){
+    if(slotK&&cur!=='+'&&cur[0]!=='x'){const g=SLOT[slotK],sug=cat.filter(f=>f.g===g&&f.n!==curName).slice(0,12);
+      if(sug.length)h+=`<h4 class="al4h">Sugeridos · ${GR[g][1].toLowerCase()}</h4><div class="al4g">${sug.map(btn).join('')}</div>`;}
+    h+=`<h4 class="al4h">Todos los alimentos</h4>`;
+    ORD.forEach(g=>{const L=cat.filter(f=>f.g===g);if(L.length)h+=`<div class="al4gt" style="--c:${GR[g][2]}">${GR[g][0]} ${GR[g][1]}</div><div class="al4g">${L.map(btn).join('')}</div>`;});
+  }else{const L=cat.filter(f=>nrm(f.n).indexOf(nq)>=0);
+    h=L.length?`<div class="al4g">${L.map(btn).join('')}</div>`:`<div class="note">No encuentro «${esc(q)}». Prueba con otra palabra.</div>`;}
+  return h;}
+function pickHTML(){const cur=UI.pick,m=UI.m,i=UI.i,O=alOpt(m,i);let title,curTxt='',canRm=false;
+  if(cur==='+')title='Añadir un alimento';else if(cur[0]==='x'){const x=O.extras[+cur.slice(1)];title='Cambiar '+(x?x.n.toLowerCase():'alimento');canRm=true;}
+  else{title='Cambiar '+SLN[cur];curTxt=O.comp[cur]?'Ahora: <b>'+esc(O.comp[cur])+'</b>':'';canRm=true;}
+  return `<div class="alsh"><button class="alx" data-al4="pback">‹ Volver</button><h2>${esc(title)}</h2>${curTxt?`<p class="al4cur">${curTxt}</p>`:''}
+   <input class="fld al4s" type="search" placeholder="Buscar en todos los alimentos…" value="${esc(UI.q)}" data-al4s="1" autocomplete="off">
+   <div id="al4list">${listHTML(UI.q)}</div>
+   ${cur!=='+'&&canRm?`<button class="al4rm" data-al4="rm" data-k="${cur}">Quitar de esta comida</button>`:''}</div>`;}
+function rowHTML(m,i,it,un){const g=GR[it.grp],q=qtyTxt(m,it,un),f=alFd(it.name),ed=UI.edit===it.key,step=stepOf(it.name,it.def);
+  const val=f[1]?Math.round(it.g/f[1][0]*10)/10:Math.round(it.g),lab=f[1]?f[1][2]:'g';
+  const mid=ed?`<span class="al4ed"><input class="al4i" type="number" inputmode="decimal" min="0" step="${f[1]?0.5:step}" value="${val}" data-al4i="${it.key}"><em>${esc(lab)}</em></span>`
+   :`<button class="al4v" data-al4="qe" data-k="${it.key}" aria-label="Escribir cantidad"><b>${esc(q.main)}</b><small>${esc(q.sub||'')}</small></button>`;
+  return `<div class="al4r" style="--c:${g[2]}"><button class="al4n" data-al4="sw" data-k="${it.key}"><i>${alFeIcon(it.name,SLK[it.grp])}</i><span>${esc(it.name)}<small>${it.slot?'Toca para cambiar':'Extra · toca para cambiar'}</small></span></button>
+   <div class="al4q"><button class="al4b" data-al4="qm" data-k="${it.key}" aria-label="Menos">−</button>${mid}<button class="al4b" data-al4="qp" data-k="${it.key}" aria-label="Más">+</button></div></div>`;}
+alModal=function(m,i){let o=document.getElementById('almodal');
+  if(m==null){if(o)o.remove();document.body.style.overflow='';UI.pick=null;UI.q='';UI.edit=null;return;}
+  m=String(m);i=+i;if(!o){o=document.createElement('div');o.id='almodal';document.body.appendChild(o);document.body.style.overflow='hidden';}
+  if(UI.m!==m||UI.i!==i||!o.dataset.m){UI.pick=null;UI.q='';UI.edit=null;}UI.m=m;UI.i=i;o.dataset.m=m;o.dataset.i=i;o.dataset.sw='';
+  if(UI.pick!=null){const sc=o.querySelector('.alsh');o.innerHTML=pickHTML();return;}
+  const st=alSt(),O=alOpt(m,i),eaten=(st[m]||{}).eat===i,un=S.alUnit||'g',X0=alMacros(m,i),nomac=(typeof alP==='function'&&alP().nomac);
+  const sc0=o.querySelector('.alsh'),top=sc0?sc0.scrollTop:0;
+  const rows=O.items.map(it=>rowHTML(m,i,it,un)).join('');
+  const und=O.removed.map(k=>`<button class="al4u" data-al4="undo" data-k="${k}">↺ Poner de nuevo: ${esc((AL_O[m][i][2]||{})[k]||SLN[k])}</button>`).join('');
+  const rec=O.recipe?`<div class="alrec"><b>🥄 Cómo prepararlo</b><p>${esc(O.recipe)}</p><small>${O.swapped?'Receta de la opción original: ajústala a tu cambio. ':''}Usa las cantidades de arriba.</small></div>`:'';
+  o.innerHTML=`<div class="alsh"><button class="alx" data-alm="close">‹ Volver</button><div class="big">${O.e}</div><h2>${esc(O.n)}</h2>
+   <div class="alun"><button class="${un==='g'?'on':''}" data-alb="un" data-v="g">Gramos</button><button class="${un==='p'?'on':''}" data-alb="un" data-v="p">Porciones</button></div>
+   ${rows||'<div class="note">Quitaste todo de esta comida. Añade lo que sí comiste.</div>'}${und}
+   <button class="al4add" data-al4="add">+ Añadir alimento</button>
+   ${nomac?'':`<p style="text-align:center;color:#5A554E;font:600 13px Archivo,sans-serif;margin:8px 0">≈ ${Math.round(X0.kc)} kcal · P ${Math.round(X0.P)} g · C ${Math.round(X0.C)} g · G ${Math.round(X0.F)} g</p>`}
+   ${rec}<button class="aleat${eaten?' on':''}" data-alm="eat">${eaten?'✓ La comí hoy':'Esta es la que como hoy'}</button></div>`;
+  const sh=o.querySelector('.alsh');if(sh)sh.scrollTop=top;};
+function refresh(){const o=document.getElementById('almodal');if(o)alModal(o.dataset.m,+o.dataset.i);}
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-al4]');if(!t)return;e.stopPropagation();e.preventDefault&&0;
+  const a=t.dataset.al4,m=UI.m,i=UI.i,k=t.dataset.k,s=ms(m);
+  if(a==='sw'){UI.pick=k;UI.q='';UI.edit=null;refresh();const sh=document.querySelector('#almodal .alsh');if(sh)sh.scrollTop=0;return;}
+  if(a==='add'){UI.pick='+';UI.q='';UI.edit=null;refresh();return;}
+  if(a==='pback'){UI.pick=null;UI.q='';refresh();return;}
+  if(a==='undo'){if(s.sw&&s.sw[i]){delete s.sw[i][k];if(!Object.keys(s.sw[i]).length)delete s.sw[i];}save();refresh();render();return;}
+  if(a==='rm'){if(k==='+'){return;}
+    if(k[0]==='x'){const L=(s.ext||{})[i]||[];L.splice(+k.slice(1),1);if(!L.length)delete s.ext[i];}
+    else{s.sw=s.sw||{};s.sw[i]=s.sw[i]||{};s.sw[i][k]=X;if(s.qty&&s.qty[i]){delete s.qty[i][k];if(!Object.keys(s.qty[i]).length)delete s.qty[i];}}
+    UI.pick=null;save();refresh();render();return;}
+  if(a==='pick'){const v=t.dataset.v,cur=UI.pick,gn=grpOf(v);
+    if(cur==='+'){s.ext=s.ext||{};s.ext[i]=(s.ext[i]||[]).concat({n:v,g:defExtra(v)});}
+    else if(cur[0]==='x'){const L=(s.ext||{})[i]||[],x=L[+cur.slice(1)];if(x){x.n=v;x.g=defExtra(v);}}
+    else if(gn===SLOT[cur]){s.sw=s.sw||{};s.sw[i]=s.sw[i]||{};const orig=(AL_O[m][i][2]||{})[cur];if(v===orig)delete s.sw[i][cur];else s.sw[i][cur]=v;if(!Object.keys(s.sw[i]).length)delete s.sw[i];if(s.qty&&s.qty[i]){delete s.qty[i][cur];if(!Object.keys(s.qty[i]).length)delete s.qty[i];}}
+    else{s.sw=s.sw||{};s.sw[i]=s.sw[i]||{};s.sw[i][cur]=X;if(s.qty&&s.qty[i]){delete s.qty[i][cur];if(!Object.keys(s.qty[i]).length)delete s.qty[i];}s.ext=s.ext||{};s.ext[i]=(s.ext[i]||[]).concat({n:v,g:defExtra(v)});}
+    UI.pick=null;UI.q='';save();refresh();render();return;}
+  if(a==='qm'||a==='qp'){const O=alOpt(m,i),it=O.items.find(x=>x.key===k);if(!it)return;const stp=stepOf(it.name,it.def),d=a==='qp'?1:-1;setG(m,i,k,Math.max(stp,it.g+d*stp));UI.edit=null;refresh();render();return;}
+  if(a==='qe'){UI.edit=k;refresh();const inp=document.querySelector('#almodal .al4i');if(inp){inp.focus();inp.select();}return;}
+},true);
+function commitEdit(inp){const k=inp.dataset.al4i,m=UI.m,i=UI.i,v=parseFloat(String(inp.value).replace(',','.'));UI.edit=null;
+  if(v>0){const O=alOpt(m,i),it=O.items.find(x=>x.key===k),f=it?alFd(it.name):null;if(it)setG(m,i,k,f&&f[1]?v*f[1][0]:v);}
+  refresh();render();}
+document.addEventListener('keydown',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.al4i!=null&&e.key==='Enter'){e.preventDefault();commitEdit(t);}},true);
+document.addEventListener('focusout',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.al4i!=null&&UI.edit){setTimeout(()=>{if(UI.edit===t.dataset.al4i)commitEdit(t);},0);}},true);
+document.addEventListener('input',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.al4s){UI.q=t.value;const L=document.getElementById('al4list');if(L)L.innerHTML=listHTML(UI.q);}},true);
+const st0=document.createElement('style');st0.textContent=`
+.al4r{display:flex;align-items:center;gap:8px;background:var(--card,#FBFAF8);border:2px solid var(--line,#DCD6CC);border-left:8px solid var(--c);border-radius:12px;padding:8px 8px 8px 10px;margin-bottom:8px;flex-wrap:wrap}
+.al4n{flex:1 1 150px;display:flex;align-items:center;gap:10px;background:none;border:0;padding:4px 0;text-align:left;font:600 15px Archivo,sans-serif;color:var(--ink,#1C1B19);min-width:0}.al4n i{font-style:normal;font-size:22px;width:30px;text-align:center}.al4n span{flex:1;min-width:0}.al4n small{display:block;color:var(--gray,#5A554E);font:500 11px Archivo,sans-serif}
+.al4q{display:flex;align-items:center;gap:4px;margin-left:auto}.al4b{width:36px;height:36px;border-radius:50%;border:1.5px solid var(--ink,#1C1B19);background:none;color:var(--ink,#1C1B19);font:700 20px/1 Archivo,sans-serif;padding:0}
+.al4v{min-width:78px;text-align:center;background:none;border:0;padding:2px 4px;color:var(--ink,#1C1B19);font:700 15px Archivo,sans-serif}.al4v small{display:block;color:var(--gray,#5A554E);font:500 11px Archivo,sans-serif}
+.al4ed{display:flex;align-items:baseline;gap:4px;min-width:78px}.al4i{width:64px;border:2px solid var(--ink,#1C1B19);border-radius:10px;padding:6px;font:700 16px Archivo,sans-serif;text-align:center;background:var(--card,#fff);color:var(--ink,#1C1B19)}.al4ed em{font:500 12px Archivo,sans-serif;font-style:normal;color:var(--gray,#5A554E)}
+.al4add{width:100%;border:2px dashed var(--gray,#8E96A3);background:none;border-radius:12px;padding:12px;font:700 14px Archivo,sans-serif;color:var(--ink,#1C1B19);margin:2px 0 4px}
+.al4u{display:block;width:100%;text-align:left;background:none;border:0;color:#3C7FA6;font:700 13px Archivo,sans-serif;padding:6px 2px}
+.al4s{width:100%;margin:6px 0 10px}.al4cur{text-align:center;margin:-6px 0 8px;color:var(--gray,#5A554E);font:500 14px Archivo,sans-serif}
+.al4h{font:700 12px Oswald,Archivo,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#4E7D63;margin:14px 0 8px}.al4gt{font:700 13px Archivo,sans-serif;margin:12px 0 6px;color:var(--ink,#1C1B19);border-left:5px solid var(--c);padding-left:8px}
+.al4g{display:flex;flex-wrap:wrap;gap:6px}.al4f{display:flex;align-items:center;gap:6px;background:var(--card,#FBFAF8);border:1.5px solid var(--c);border-radius:99px;padding:6px 12px 6px 8px;font:600 13px Archivo,sans-serif;color:var(--ink,#1C1B19)}.al4e{font-size:17px;display:inline-flex}
+.al4rm{display:block;width:100%;margin-top:16px;background:none;border:1.5px solid #C0392B;color:#C0392B;border-radius:12px;padding:12px;font:700 14px Archivo,sans-serif}`;
+document.head.appendChild(st0);
+/* sincronizar con el coach + resumen en su ficha */
+/* resumen para el coach */
+window.alSummary=function(){try{const d=CP.d,dt=(d&&d.data)||{},A=dt.alim||{},days=Object.keys(A).sort().reverse().slice(0,7);
+  if(!days.length)return `<section class="sec"><div class="sec-h"><b>Lo que ha comido</b></div><div class="note">Aún no ha registrado comidas.</div></section>`;
+  const out=cpWith(()=>{S.alim=A;return days.map(dd=>{S.sel=dd;const T=alTotals(),L=[];
+    AL_M.forEach(([k,n])=>{const s=A[dd][k];if(!s||s.eat==null)return;const O=alOpt(k,s.eat),ch=[];
+      const swo=((s.sw||{})[s.eat])||{},orig=AL_O[k][s.eat][2]||{};
+      Object.keys(swo).forEach(c=>{if(swo[c]===X)ch.push('sin '+(orig[c]||SLN[c]).toLowerCase());else ch.push((orig[c]||'')+' → '+swo[c]);});
+      (O.extras||[]).forEach(x=>ch.push('+ '+x.n+' '+(unitTxt(x.n,x.g)||Math.round(x.g)+' g')));
+      O.items.forEach(it=>{if(it.slot&&it.touched)ch.push(it.name+' '+(unitTxt(it.name,it.g)||Math.round(it.g)+' g'));});
+      L.push(`<div class="alsrow"><b>${n}:</b> ${esc(O.n)}${ch.length?` <em>${ch.map(esc).join(' · ')}</em>`:''}</div>`);});
+    return {d:dd,T:T,L:L};});});
+  return `<section class="sec"><div class="sec-h"><b>Lo que ha comido</b><em>Últimos días</em></div>`+out.map(x=>`<div class="alsd"><div class="alsh2"><b>${esc(pd(x.d).toLocaleDateString('es',{weekday:'short',day:'numeric',month:'short'}))}</b><span>${x.T.meals?`≈ ${Math.round(x.T.kc)} kcal · P ${Math.round(x.T.P)} g`:''}</span></div>${x.L.join('')||'<div class="alsrow" style="color:#8a8a8a">Sin comidas marcadas</div>'}</div>`).join('')+`</section>`;}catch(e){console.warn(e);return '';}};
+const c0=cpAlimSec;cpAlimSec=function(){return c0.apply(this,arguments)+alSummary();};
+const st1=document.createElement('style');st1.textContent='.alsd{background:var(--card,#FBFAF8);border:1px solid var(--line,#DCD6CC);border-radius:12px;padding:10px 12px;margin-bottom:8px}.alsh2{display:flex;justify-content:space-between;margin-bottom:4px;font:600 13px Archivo,sans-serif}.alsh2 span{color:var(--gray,#5A554E);font-weight:500}.alsrow{font:500 13px Archivo,sans-serif;margin:2px 0;color:var(--ink,#1C1B19)}.alsrow em{font-style:normal;color:#B2562F}';document.head.appendChild(st1);
 })();
