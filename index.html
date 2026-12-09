@@ -2141,6 +2141,9 @@ function realDB(){
     async verify(email,token){const r=await sb.auth.verifyOtp({email,token,type:'email'});if(r.error)throw r.error;return r.data.session;},
     async push(body){try{const r=await sb.functions.invoke('push',{body});return r.data||null;}catch(e){return null;}},
     async aiWorkout(body){const r=await sb.functions.invoke('ai-workout',{body});if(r.error){let c=null;try{c=await r.error.context.json();}catch(e){}throw Object.assign(new Error('ai'),{code:(c&&c.error)||'error'});}return r.data;},
+    async cuGet(uid){const r=await sb.from('community_profiles').select('nick,bio,avatar,show').eq('user_id',uid).maybeSingle();if(r.error)throw r.error;return r.data;},
+    async cuSave(row){return sb.from('community_profiles').upsert(row,{onConflict:'user_id'});},
+    async cuAll(){return sb.from('community_profiles').select('user_id,nick,avatar,show');},
     async comuPush(row){return sb.from('community_scores').upsert(row,{onConflict:'user_id,month'});},
     async comuList(mk){return sb.from('community_scores').select('user_id,nick,score,days,opt_out').eq('month',mk).order('score',{ascending:false}).limit(50);},
     async routine(cid){const r=await sb.from('routines').select('name,days').eq('client_id',cid).maybeSingle();if(r.error)throw r.error;return r.data;},
@@ -3820,12 +3823,12 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-act]
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}
 
 /* ---------- aviso de versión nueva ---------- */
-const APP_VER='09dec-1545';
+const APP_VER='09dec-1551';
 let NEWV=false,_pcT=0,_away=0,_hidAt=0;document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')_hidAt=Date.now();else if(_hidAt){_away=Date.now()-_hidAt;_hidAt=0;setTimeout(()=>{_away=0;},8000);}});
 async function pwaHard(){try{const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)));}catch(e){}try{const r=await navigator.serviceWorker.getRegistration();if(r)await r.update();}catch(e){}location.replace(location.pathname+'?u='+Date.now());}
 try{if(/[?&]u=\d+/.test(location.search))history.replaceState(history.state,'',location.pathname+location.hash);}catch(e){}
 function pwaBanner(){if(document.getElementById('pwaUp'))return;const d=document.createElement('div');d.id='pwaUp';d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));width:calc(100% - 24px);max-width:456px;z-index:90;display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;background:var(--btn,var(--ink,#1C1B19));color:#fff;box-shadow:0 6px 20px rgba(0,0,0,.25)';d.innerHTML='<span style="flex:1;font-size:13px;line-height:1.35"><b style="display:block;font-size:14px">Hay una versión nueva</b>Actualiza para ver lo último.</span><button id="pwaUpB" style="border:0;border-radius:99px;padding:9px 14px;font-weight:700;background:var(--red,#C0392B);color:#fff;cursor:pointer">Actualizar</button><button id="pwaUpX" aria-label="Luego" style="border:0;background:transparent;color:#bbb;padding:6px;cursor:pointer">✕</button>';document.body.appendChild(d);document.getElementById('pwaUpB').onclick=()=>pwaHard();document.getElementById('pwaUpX').onclick=()=>d.remove();}
-async function pwaCheck(){try{if(!navigator.onLine||location.protocol==='file:')return;const r=await fetch('index.html?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text(),m=t.match(/const APP_VER='([^']+)'/);if(m&&m[1]!==APP_VER&&m[1]!=='09dec-1545'){if((performance.now()<25000||_away>=20000)&&!sessionStorage.getItem('erre_rl_'+m[1])){sessionStorage.setItem('erre_rl_'+m[1],'1');pwaHard();return;}NEWV=true;pwaBanner();}else if(m){NEWV=false;}}catch(e){}}
+async function pwaCheck(){try{if(!navigator.onLine||location.protocol==='file:')return;const r=await fetch('index.html?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text(),m=t.match(/const APP_VER='([^']+)'/);if(m&&m[1]!==APP_VER&&m[1]!=='09dec-1551'){if((performance.now()<25000||_away>=20000)&&!sessionStorage.getItem('erre_rl_'+m[1])){sessionStorage.setItem('erre_rl_'+m[1],'1');pwaHard();return;}NEWV=true;pwaBanner();}else if(m){NEWV=false;}}catch(e){}}
 const pwaCheckT=()=>{const n=Date.now();if(n-_pcT<5000)return;_pcT=n;pwaCheck();};
 setTimeout(pwaCheckT,1500);setInterval(pwaCheck,45*1000);['visibilitychange','focus','pageshow','online'].forEach(ev=>window.addEventListener(ev,()=>{if(document.visibilityState==='visible')pwaCheckT();}));
 setInterval(()=>{try{if(!NEWV)return;document.querySelectorAll('.top .who small, .top small').forEach(s=>{if(s.querySelector('.newv'))return;const b=document.createElement('button');b.className='newv';b.setAttribute('data-act','pwaup');b.textContent='● Nueva versión';s.appendChild(b);});}catch(e){}},800);
@@ -8306,15 +8309,15 @@ function comuScore(mk){
   }catch(e){}
   return {score:Math.min(5000,pts),days:Math.min(31,days.size)};}
 (function(){let last='';async function push(){try{if(typeof ME==='undefined'||!ME||!PROFILE||PROFILE.role!=='client'||!PROFILE.consent_at||!S.user)return;
-  const mk=today().slice(0,7),r=comuScore(mk),nm=String(S.user.name||'').trim().split(/\s+/),nick=((nm[0]||'')+(nm[1]?' '+nm[1][0]+'.':'')).slice(0,24)||'Cliente',sig=mk+r.score+r.days+nick;if(sig===last)return;
-  const e=DB.comuPush?await DB.comuPush({user_id:ME.id,month:mk,nick,score:r.score,days:r.days,updated_at:new Date().toISOString()}):{error:1};if(!e.error)last=sig;}catch(e){}}
+  if(!window.CUP||!CUP.nick)return;const mk=today().slice(0,7),r=comuScore(mk),nick=CUP.nick,sig=mk+r.score+r.days+nick+(CUP.show===false);if(sig===last)return;
+  const e=DB.comuPush?await DB.comuPush({user_id:ME.id,month:mk,nick,score:r.score,days:r.days,opt_out:CUP.show===false,updated_at:new Date().toISOString()}):{error:1};if(!e.error)last=sig;}catch(e){}}
   setInterval(push,45000);setTimeout(push,8000);document.addEventListener('visibilitychange',()=>{if(document.hidden)push();});})();
-let COMU=null;
-async function comuLoad(){COMU=null;try{const r=DB.comuList?await DB.comuList(today().slice(0,7)):{error:1};COMU=r.error?[]:(r.data||[]);}catch(e){COMU=[];}if(typeof CP!=='undefined'&&CP.sec==='comu'&&S.role==='coach')coachRender();else if(S.role!=='coach'&&S.tab==='progreso'&&!S.profile)render();}
+let COMU=null,CUMAP={};window.CUP=null;
+async function comuLoad(){COMU=null;try{const r=DB.comuList?await DB.comuList(today().slice(0,7)):{error:1};COMU=r.error?[]:(r.data||[]);try{const pr=await DB.cuAll();CUMAP={};((pr&&pr.data)||[]).forEach(x=>CUMAP[x.user_id]=x);COMU.forEach(x=>{const q=CUMAP[x.user_id];if(q){x.nick=q.nick||x.nick;x.av=q.avatar;if(q.show===false)x.opt_out=true;}});}catch(e){}}catch(e){COMU=[];}if(typeof CP!=='undefined'&&CP.sec==='comu'&&S.role==='coach')coachRender();else if(S.role!=='coach'&&S.tab==='progreso'&&!S.profile)render();}
 function cpComuPage(){
   const mk=today().slice(0,7),mn=pd(mk+'-01').toLocaleDateString('es-CO',{month:'long',year:'numeric'}),left=Math.max(0,Math.round((new Date(new Date().getFullYear(),new Date().getMonth()+1,1)-new Date())/864e5));
   const L=(COMU||[]).filter(x=>!x.opt_out),medal=['👑','🥈','🥉'];
-  const rows=L.length?L.map((x,i)=>`<div class="cm5r${i===0?' top':''}"><span class="cm5p">${i+1}</span><span class="cm5n">${i===0?'👑 ':''}${esc(x.nick||'Cliente')}</span><small>${x.days} días</small><b>${x.score}</b></div>`).join(''):'<div class="note">Aún no hay puntajes este mes. Se llenan solos cuando los clientes entrenan, registran comida, hábitos y peso.</div>';
+  const rows=L.length?L.map((x,i)=>`<div class="cm5r${i===0?' top':''}"><span class="cm5p">${i+1}</span><span class="cm5a${i===0?' gold':''}">${x.av?`<img src="${x.av}" alt="">`:esc((x.nick||'?').charAt(0).toUpperCase())}${i===0?'<em>👑</em>':''}</span><span class="cm5n">${esc(x.nick||'Cliente')}</span><small>${x.days} días</small><b>${x.score}</b></div>`).join(''):'<div class="note">Aún no hay puntajes este mes. Se llenan solos cuando los clientes entrenan, registran comida, hábitos y peso.</div>';
   return `<div class="cphead"><h2 class="h2" style="margin:0">Comunidad</h2><em class="cpcount">Borrador · solo tú lo ves</em></div>
   <div class="cm5"><div class="cm5h"><b>${mn.charAt(0).toUpperCase()+mn.slice(1)}</b><small>Quedan ${left} días</small></div><div class="cm5t"><span>Puesto</span><span>Cliente</span><span>Puntaje de constancia</span></div>${COMU===null?'<p class="lead">Cargando…</p>':rows}</div>
   <div class="note" style="margin-top:12px"><b>Cómo se suma:</b> entreno completo +10 · comidas del día registradas +4 · peso +2 · meta de pasos +2 · hábitos y respiración hasta +5 por día. Premia constancia, no comer menos. Los clientes aún no ven nada de esto.</div>`;}
@@ -8325,7 +8328,32 @@ const COMU_OWNERS=['6430b977-3565-42eb-b9f8-1fc668f02b58'];
 (function(){let asked=false;const pv=progresoView;progresoView=function(){const h=pv.apply(this,arguments);
   try{if(typeof ME==='undefined'||!ME||!COMU_OWNERS.includes(ME.id)||S.role==='coach')return h;
     if(COMU===null&&!asked){asked=true;comuLoad();}
-    return `<section class="cm5own"><div class="cm5tag">🧪 Borrador · solo lo ves tú</div>${cpComuPage().replace(/<div class="cphead">.*?<\/div>/,'<h2 class="h2" style="margin:0 0 4px">Comunidad</h2>')}</section>`+h;}catch(e){return h;}};})();
+    if(!cuAsked){cuAsked=true;DB.cuGet(ME.id).then(r=>{CUP=r||false;render();}).catch(()=>{CUP=false;render();});}
+    const mine=CUP?`<button class="cm5me" data-cu="open"><span class="cm5a">${CUP.avatar?`<img src="${CUP.avatar}" alt="">`:esc((CUP.nick||'?').charAt(0).toUpperCase())}</span><span><b>${esc(CUP.nick)}</b><small>${CUP.show===false?'Oculto del ranking':'Visible en el ranking'} · Editar perfil</small></span></button>`
+      :(CUP===false?`<div class="cm5new"><b>Crea un perfil para interactuar con la comunidad</b><small>Elige tu apodo y tu foto. Es opcional y puedes salirte cuando quieras.</small><button class="cm5cta" data-cu="open">Crear perfil</button></div>`:'');
+    return `<section class="cm5own"><div class="cm5tag">🧪 Borrador · solo lo ves tú</div>${mine}${cpComuPage().replace(/<div class="cphead">.*?<\/div>/,'<h2 class="h2" style="margin:0 0 4px">Comunidad</h2>')}</section>`+h;}catch(e){return h;}};})();
+let cuAsked=false;
+function cuForm(){const q=CUP||{},nm=(S.user&&S.user.name)||'';
+  sheet(`<h3>${CUP?'Tu perfil de comunidad':'Configura tu perfil'}</h3>
+  <div class="cuf"><div class="cuav"><button class="cuph" data-cu="pick" type="button">${q.avatar?`<img src="${q.avatar}" alt="" id="cuimg">`:'<span id="cuimg">＋</span>'}</button><small>Subir foto</small><input type="file" accept="image/*" id="cufile" hidden></div>
+  <label>Nombre<input class="fld" value="${esc(nm)}" disabled></label>
+  <label>Nombre de usuario<input class="fld" id="cunick" maxlength="24" placeholder="Usuario (puedes cambiarlo después)" value="${esc(q.nick||'')}"></label>
+  <label>Biografía<input class="fld" id="cubio" maxlength="140" placeholder="Cuéntanos sobre tus intereses o metas" value="${esc(q.bio||'')}"></label>
+  <label class="cutg"><span><b>Aparecer en el ranking</b><small>Si lo apagas, nadie ve tu nombre ni tu foto.</small></span><input type="checkbox" id="cushow" ${q.show===false?'':'checked'}></label>
+  <div class="note" id="cuerr" style="display:none"></div>
+  <button class="btn solid" data-cu="save" style="width:100%;padding:14px">Guardar perfil</button></div>`);}
+let cuAv=null;
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-cu]');if(!b)return;e.stopPropagation();const a=b.dataset.cu;
+  if(a==='open'){cuAv=null;cuForm();}
+  else if(a==='pick'){const f=document.getElementById('cufile');if(f)f.click();}
+  else if(a==='save'){const nick=((document.getElementById('cunick')||{}).value||'').trim(),bio=((document.getElementById('cubio')||{}).value||'').trim(),show=!!(document.getElementById('cushow')||{}).checked,er=document.getElementById('cuerr');
+    if(nick.length<2){er.textContent='Escribe un nombre de usuario de al menos 2 letras.';er.style.display='block';return;}
+    const row={user_id:ME.id,nick:nick.slice(0,24),bio:bio.slice(0,140)||null,avatar:cuAv||(CUP&&CUP.avatar)||null,show,updated_at:new Date().toISOString()};b.textContent='Guardando…';b.disabled=true;
+    DB.cuSave(row).then(r=>{if(r.error)throw r.error;CUP={nick:row.nick,bio:row.bio,avatar:row.avatar,show};closeSheet();toast('Perfil guardado ✓');COMU=null;comuLoad();render();}).catch(x=>{console.warn(x);b.textContent='Guardar perfil';b.disabled=false;er.textContent='No se pudo guardar. Revisa tu conexión e intenta otra vez.';er.style.display='block';});}
+},true);
+document.addEventListener('change',e=>{if(!e.target||e.target.id!=='cufile')return;e.stopPropagation();const fl=e.target.files&&e.target.files[0];if(!fl)return;
+  const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=112;const m=Math.min(im.width,im.height),x=(im.width-m)/2,y=(im.height-m)/2;c.getContext('2d').drawImage(im,x,y,m,m,0,0,112,112);cuAv=c.toDataURL('image/jpeg',.8);const t=document.querySelector('.cuph');if(t)t.innerHTML=`<img src="${cuAv}" alt="">`;};im.src=fr.result;};fr.readAsDataURL(fl);},true);
+(function(){const st=document.createElement('style');st.textContent=`.cm5a{width:38px;height:38px;border-radius:50%;background:var(--line);display:inline-flex;align-items:center;justify-content:center;font:700 15px Archivo,sans-serif;position:relative;flex:none;overflow:visible}.cm5a img{width:100%;height:100%;border-radius:50%;object-fit:cover}.cm5a.gold{box-shadow:0 0 0 2.5px #D4A72C}.cm5a em{position:absolute;top:-13px;left:50%;transform:translateX(-50%);font-style:normal;font-size:14px}.cm5r{gap:10px}.cm5new{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:8px 0;text-align:center}.cm5new b{display:block;font:700 16px Archivo,sans-serif;margin-bottom:4px}.cm5new small{display:block;color:var(--gray);margin-bottom:12px}.cm5cta{width:100%;padding:14px;border:0;border-radius:999px;background:#F5C842;color:var(--ink,#1C1B19);font:700 15px Archivo,sans-serif}.cm5me{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:8px 0;color:inherit}.cm5me b{display:block;font:700 15px Archivo,sans-serif}.cm5me small{color:var(--gray);font-size:12px}.cm5tag{font-size:12px;color:var(--gray);margin-bottom:2px}.cuf{display:flex;flex-direction:column;gap:12px}.cuf label{display:flex;flex-direction:column;gap:6px;font:600 13px Archivo,sans-serif}.cuav{display:flex;flex-direction:column;align-items:center;gap:6px}.cuph{width:84px;height:84px;border-radius:50%;border:0;background:var(--line);font-size:30px;color:var(--gray);overflow:hidden;padding:0}.cuph img{width:100%;height:100%;object-fit:cover}.cutg{flex-direction:row!important;justify-content:space-between;align-items:center}.cutg small{display:block;font-weight:400;color:var(--gray)}.cutg input{width:22px;height:22px}`;document.head.appendChild(st);})();
 
 /* ================= ERRE · Rutinas del coach: editor + plantillas + biblioteca ================= */
 /* Ejercicios extra (se suman a la biblioteca base E) */
