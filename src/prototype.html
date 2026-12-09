@@ -652,6 +652,8 @@ const $=s=>document.querySelector(s);
 const ikey=(d,b,i)=>`${S.sel}|${d.id}|${b}|${i}`;
 const skey=(d,b,i)=>`${S.sel}|${d.id}|${b}|${i}`;
 const curEx=(d,b,i,it)=>S.swaps[skey(d,b,i)]||it.ex;
+/* último cambio en este mismo lugar de la rutina (fecha anterior, máx. 5 semanas) */
+const lastSwap=(d,b,i,it)=>{const suf=`|${d.id}|${b}|${i}`;let bd='',bx='';for(const k in S.swaps){if(!k.endsWith(suf))continue;const dt=k.slice(0,10);if(dt>=S.sel||dt<addD(S.sel,-35))continue;const x=S.swaps[k];if(!x||x===it.ex||!E[x])continue;if(dt>bd){bd=dt;bx=x;}}return bx?{ex:bx,date:bd}:null;};
 
 const xkey=(d,bk)=>`${S.sel}|${d.id}|${bk}`;
 function itemsOf(d,b){
@@ -1174,6 +1176,7 @@ const BRMAP={resp_sigh:'sigh',resp_90:'ent',resp_caja:'caja'};
 function exHTML(d,b,i,it,pr,key,L){
   const exId=curEx(d,b.k,i,it), x=E[exId], swapped=exId!==it.ex, warm=b.k==='warm'||b.k==='calm';
   const showRef=S.program==='complete'&&it.ref&&!swapped&&!it.fixed&&!warm;
+  const ls=(!swapped&&!it.fixed&&!warm&&!it.extra)?lastSwap(d,b.k,i,it):null;
   const logging=!it.fixed&&!warm;
   const ek='ex.'+key, open=!!S.exp[ek];
   let dn=0;for(let s2=0;s2<pr.sets;s2++)if(L[s2]&&L[s2].done)dn++;
@@ -1193,7 +1196,7 @@ function exHTML(d,b,i,it,pr,key,L){
   const meta=(!warm&&!it.extra&&!it.fixed)?`<div class="meta"><button data-act="info" data-v="descanso">Descanso <b>${pr.rest}</b></button><button data-act="info" data-v="rir">RIR <b>${pr.rir}</b></button><button data-act="info" data-v="tempo">Tempo <b>${pr.tempo}</b></button></div>`:'';
   return `<div class="ex2${open?' open':''}">
     <div class="exrow">
-      <button class="exo" data-act="exp" data-k="${ek}"><span class="exn"><b>${x.n}</b><small>${summ}${swapped?' · Sustituido':''}${it.extra?' · Añadido por ti':''}</small></span>
+      <button class="exo" data-act="exp" data-k="${ek}"><span class="exn"><b>${x.n}</b><small>${summ}${swapped?' · Sustituido':''}${it.extra?' · Añadido por ti':''}</small>${ls?`<small class="swlast">↺ La vez pasada hiciste: ${esc(E[ls.ex].n)}</small>`:''}</span>
       ${warm?'':`<span class="exs${all?' ok':''}">${all?'✓':dn+'/'+pr.sets}</span>`}<i class="chev">›</i></button>
       ${warm?`<button class="xchk${all?' on':''}" data-act="wdone" data-k="${key}" data-n="${pr.sets}" aria-label="Hecho">✓</button>`:''}
     </div>
@@ -1206,6 +1209,7 @@ function exHTML(d,b,i,it,pr,key,L){
       <div class="actions">
         ${/^resp_/.test(exId)?`<button class="btn solid" data-act="breath" data-id="${BRMAP[exId]||'ent'}">🌬 Respirar guiado</button>`:`<button class="btn" data-act="video" data-ex="${exId}">▶ Ver video</button>`}
         ${it.extra?`<button class="btn red" data-act="xdel" data-b="${b.k}" data-xi="${it.xi}">Quitar</button>`:`<button class="btn" data-act="swap" data-b="${b.k}" data-i="${i}">⇄ Cambiar</button>`}
+        ${ls?`<button class="btn" data-act="swlast" data-b="${b.k}" data-i="${i}" data-ex="${ls.ex}">↺ Usar ${esc(E[ls.ex].n)}</button>`:''}
         ${swapped?`<button class="btn" data-act="restore" data-b="${b.k}" data-i="${i}">Restaurar</button>`:''}
       </div>
     </div>`:''}
@@ -1276,6 +1280,7 @@ document.addEventListener('click',e=>{
   else if(a==='reset'){S._logsDel=true;S.logs={};S.swaps={};S.extras={};S.cardio={};S.tasks={};S.weights={};S.steps={};S.fb={};S.chat=[];S.chatRead=0;S.sum={};S.call=null;for(const k in PH)delete PH[k];store.set('erre_photos',PH);save();render();}
   else if(a==='done'){const L=S.logs[t.dataset.k]=S.logs[t.dataset.k]||[];const s=+t.dataset.s;L[s]=L[s]||{};L[s].done=!L[s].done;save();render();if(L[s].done)startTimer(+t.dataset.rest);else stopTimer();;chk(b4);}
   else if(a==='swap'){swapCtx={b:t.dataset.b,i:+t.dataset.i};eqFilter='Todos';swapQ='';openSwap();}
+  else if(a==='swlast'){S.swaps[skey(d,t.dataset.b,+t.dataset.i)]=t.dataset.ex;save();render();}
   else if(a==='restore'){delete S.swaps[skey(d,t.dataset.b,+t.dataset.i)];save();render();}
   else if(a==='video'){openVideo(t.dataset.ex);}
   else if(a==='pick'){S.swaps[skey(d,swapCtx.b,swapCtx.i)]=t.dataset.ex;
