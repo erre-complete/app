@@ -6138,3 +6138,16 @@ window.alSummary=function(){try{const d=CP.d,dt=(d&&d.data)||{},A=dt.alim||{},da
 const c0=cpAlimSec;cpAlimSec=function(){return c0.apply(this,arguments)+alSummary();};
 const st1=document.createElement('style');st1.textContent='.alsd{background:var(--card,#FBFAF8);border:1px solid var(--line,#DCD6CC);border-radius:12px;padding:10px 12px;margin-bottom:8px}.alsh2{display:flex;justify-content:space-between;margin-bottom:4px;font:600 13px Archivo,sans-serif}.alsh2 span{color:var(--gray,#5A554E);font-weight:500}.alsrow{font:500 13px Archivo,sans-serif;margin:2px 0;color:var(--ink,#1C1B19)}.alsrow em{font-style:normal;color:#B2562F}';document.head.appendChild(st1);
 })();
+
+/* ===== Inicio: registro rápido de comida (Añadir libre) ===== */
+(function(){const hv=homeView;homeView=function(){let h=hv.apply(this,arguments);
+  try{if(!modOn('alim')||S.role==='coach')return h;
+    const T=alTotals(),G=alTargets(),pc=Math.min(100,Math.round(T.kc/Math.max(1,G.kc)*100)),
+      eaten=new Set();const st=alSt();AL_M.forEach(([k])=>{const q=st[k]||{};if((q.eats&&q.eats.length)||(q.eat!=null&&q.eat>=0)||(q.free||[]).length)eaten.add(k);});
+    const nxt=(AL_M.find(([k])=>!eaten.has(k))||AL_M[0])[0];
+    const card=`<section class="hq4"><div class="hq4h"><b>🍽 Registrar comida</b><button class="hq4v" data-act="tab" data-v="alim">Ver mi día ›</button></div>
+     <div class="hq4k"><div class="hq4bar"><i style="width:${pc}%"></i></div><small>${Math.round(T.kc)} de ${G.kc} kcal · ${Math.round(T.P)} g proteína</small></div>
+     <div class="hq4g">${AL_M.map(([k,n,e])=>`<button class="hq4b${eaten.has(k)?' ok':''}${k===nxt?' nx':''}" data-al4="free" data-m="${k}"><span>${eaten.has(k)?'✓':e}</span>${n}<em>+ Añadir libre</em></button>`).join('')}</div></section>`;
+    const i=h.indexOf('<div class="prio">'),j=h.indexOf('<h2 class="h2">'),at=i>=0?i:j;
+    return at>=0?h.slice(0,at)+card+h.slice(at):h+card;}catch(e){console.warn(e);return h;}};})();
+(function(){const st=document.createElement('style');st.textContent=`.hq4{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin:0 0 12px}.hq4h{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.hq4h b{font:700 15px Archivo,sans-serif}.hq4v{font:600 12px Archivo,sans-serif;color:#4E7D63;background:none;border:0;padding:4px}.hq4k{margin-bottom:10px}.hq4bar{height:8px;border-radius:6px;background:var(--line);overflow:hidden}.hq4bar i{display:block;height:100%;background:#4E7D63;border-radius:6px;transition:width .6s}.hq4k small{display:block;margin-top:5px;font-size:12px;color:var(--gray)}.hq4g{display:grid;grid-template-columns:1fr 1fr;gap:8px}.hq4b{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:10px 12px;border:1.5px dashed var(--line);border-radius:12px;background:transparent;font:700 14px Archivo,sans-serif;color:inherit}.hq4b span{font-size:18px}.hq4b em{font-style:normal;font-weight:600;font-size:11.5px;color:#4E7D63}.hq4b.nx{border-color:#4E7D63;border-style:solid}.hq4b.ok{background:#E7F4EC;border:1.5px solid #1F8F53;color:#14532F}`;document.head.appendChild(st);})();
