@@ -5923,6 +5923,7 @@ function sheetHTML(){const m=UI.m,i=UI.i,it=ctxItems().find(x=>x.key===UI.qs);if
 function eatsOf(s){s=s||{};return Array.isArray(s.eats)?s.eats:(s.eat!=null?[s.eat]:[]);}
 function setEats(m,arr){const s=ms(m);if(arr.length){s.eats=arr;s.eat=arr[0];}else{delete s.eats;delete s.eat;}}
 function syncTask(){try{const st=alSt();tk()['alim.prot']=['d','a','c'].filter(k=>eatsOf(st[k]).length||(st[k]&&st[k].free&&st[k].free.length)).length>=3;}catch(x){}}
+window.AL4={get freeMacros(){return freeMacros;},get eatsOf(){return eatsOf;}};
 function freeMacros(items){let kc=0,P=0,C=0,F=0,fr=0,vg=0;(items||[]).forEach(it=>{const f=itFd({n:it.n,name:it.n,m:it.m}),g=it.g;kc+=g*f[2]/100;P+=g*f[3]/100;C+=g*f[4]/100;F+=g*f[5]/100;const gp=it.m?'otr':grpOf(it.n);if(gp==='fruit')fr+=g/150;if(gp==='veg')vg+=g/150;});return {kc:kc,P:P,C:C,F:F,fr:fr,vg:vg};}
 window.alFreeMacros=freeMacros;
 alTotals=function(){const st=alSt(),t={kc:0,P:0,C:0,F:0,fr:0,vg:0,meals:0};
@@ -6252,3 +6253,40 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 document.addEventListener('change',e=>{if(!e.target||e.target.id!=='cufile')return;e.stopPropagation();const fl=e.target.files&&e.target.files[0];if(!fl)return;
   const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=112;const m=Math.min(im.width,im.height),x=(im.width-m)/2,y=(im.height-m)/2;c.getContext('2d').drawImage(im,x,y,m,m,0,0,112,112);cuAv=c.toDataURL('image/jpeg',.8);const t=document.querySelector('.cuph');if(t)t.innerHTML=`<img src="${cuAv}" alt="">`;};im.src=fr.result;};fr.readAsDataURL(fl);},true);
 (function(){const st=document.createElement('style');st.textContent=`.cm5a{width:38px;height:38px;border-radius:50%;background:var(--line);display:inline-flex;align-items:center;justify-content:center;font:700 15px Archivo,sans-serif;position:relative;flex:none;overflow:visible}.cm5a img{width:100%;height:100%;border-radius:50%;object-fit:cover}.cm5a.gold{box-shadow:0 0 0 2.5px #D4A72C}.cm5a em{position:absolute;top:-13px;left:50%;transform:translateX(-50%);font-style:normal;font-size:14px}.cm5r{gap:10px}.cm5new{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:8px 0;text-align:center}.cm5new b{display:block;font:700 16px Archivo,sans-serif;margin-bottom:4px}.cm5new small{display:block;color:var(--gray);margin-bottom:12px}.cm5cta{width:100%;padding:14px;border:0;border-radius:999px;background:#F5C842;color:#1C1B19;font:700 15px Archivo,sans-serif}.cm5me{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:8px 0;color:inherit}.cm5me b{display:block;font:700 15px Archivo,sans-serif}.cm5me small{color:var(--gray);font-size:12px}.cm5tag{font-size:12px;color:var(--gray);margin-bottom:2px}.cuf{display:flex;flex-direction:column;gap:12px}.cuf label{display:flex;flex-direction:column;gap:6px;font:600 13px Archivo,sans-serif}.cuav{display:flex;flex-direction:column;align-items:center;gap:6px}.cuph{width:84px;height:84px;border-radius:50%;border:0;background:var(--line);font-size:30px;color:var(--gray);overflow:hidden;padding:0}.cuph img{width:100%;height:100%;object-fit:cover}.cutg{flex-direction:row!important;justify-content:space-between;align-items:center}.cutg small{display:block;font-weight:400;color:var(--gray)}.cutg input{width:22px;height:22px}`;document.head.appendChild(st);})();
+
+/* ===== Alimentación estilo Fitia: tarjetas de comida vacías con +; las opciones aparecen al tocar + ===== */
+(function(){
+const d0=alDay;alDay=function(){const h=d0.apply(this,arguments),t=document.createElement('div');t.innerHTML=h;
+  const sec=t.querySelector('.ald');if(!sec)return h;
+  const st=alSt(),kids=Array.from(sec.children),out=[];
+  for(let i=0;i<kids.length;i++){const hd=kids[i];if(!hd.classList.contains('alh'))continue;
+    const rail=kids[i+1]&&kids[i+1].classList.contains('alrail')?kids[i+1]:null;if(!rail)continue;
+    let fl=kids[i+2]&&kids[i+2].classList.contains('al4fl')?kids[i+2]:null;
+    const first=rail.querySelector('[data-m]'),k=first?first.dataset.m:null;if(!k)continue;
+    const nm=hd.querySelector('b').textContent,q=st[k]||{};
+    const es=(AL4.eatsOf(q)||[]).filter(ix=>AL_O[k][ix]);let kc=0,P=0,C=0,F=0;
+    es.forEach(ix=>{const x=alMacros(k,ix);kc+=x.kc;P+=x.P;C+=x.C;F+=x.F;});
+    (q.free||[]).forEach(f=>{const x=AL4.freeMacros(f.items);kc+=x.kc;P+=x.P;C+=x.C;F+=x.F;});
+    const rows=es.map(ix=>`<button class="al6e" data-alm="open" data-m="${k}" data-i="${ix}"><span class="al6em">${AL_O[k][ix][1]}</span><span class="al6en">${esc(AL_O[k][ix][0])}</span><em>${Math.round(alMacros(k,ix).kc)} kcal</em></button>`).join('')+(fl?fl.innerHTML.replace(/class="al4fe"/g,'class="al6e al6f"'):'');
+    const mt=(es.length||(q.free||[]).length)?`<small>${Math.round(kc)} kcal · ${Math.round(P)}P · ${Math.round(C)}C · ${Math.round(F)}G</small>`:`<small>0 kcal · 0P · 0C · 0G</small>`;
+    const my=(S.alMy||[]).length;
+    out.push(`<div class="al6" data-m="${k}"><div class="al6h"><b>${hd.querySelector('b').innerHTML}</b>${mt}</div>${rows?`<div class="al6l">${rows}</div>`:''}<button class="al6add" data-al6="pick" data-m="${k}" aria-label="Añadir a ${esc(nm)}">+</button><template class="al6tp">${rail.outerHTML}</template></div>`);
+  }
+  sec.innerHTML=out.join('');return t.innerHTML;};
+function openPick(k){const old=document.getElementById('al6pick');if(old)old.remove();
+  const box=document.querySelector(`.al6[data-m="${k}"] .al6tp`);if(!box)return;const rail=box.content.cloneNode(true),w=document.createElement('div');w.appendChild(rail);
+  const free=w.querySelector('.al4fc');if(free)free.remove();
+  const cards=w.querySelector('.alrail').innerHTML,mn=(AL_M.find(x=>x[0]===k)||[])[1]||'',my=(S.alMy||[]).length;
+  const o=document.createElement('div');o.id='al6pick';
+  o.innerHTML=`<div class="al6sh"><div class="al6sx"><b>Añadir a ${esc(mn)}</b><button data-al6="close" aria-label="Cerrar">✕</button></div>
+   <button class="al6big" data-al4="free" data-m="${k}"><i>✍️</i><span><b>Añadir libre</b><small>Alimentos, cantidades o crea el tuyo</small></span></button>
+   ${my?`<button class="al6big" data-al4="free" data-m="${k}"><i>⭐</i><span><b>Mis recetas</b><small>${my} guardada${my===1?'':'s'}</small></span></button>`:''}
+   <div class="al6sec">Opciones de tu plan</div><div class="al6g">${cards}</div></div>`;
+  document.body.appendChild(o);document.body.style.overflow='hidden';}
+function closePick(){const o=document.getElementById('al6pick');if(o){o.remove();if(!document.getElementById('almodal'))document.body.style.overflow='';}}
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-al6]');if(t){e.stopPropagation();if(t.dataset.al6==='pick')openPick(t.dataset.m);else closePick();return;}
+  if(e.target.id==='al6pick'){closePick();return;}
+  const x=e.target.closest&&e.target.closest('#al6pick [data-alm="open"],#al6pick [data-al4="free"]');if(x)setTimeout(()=>{const o=document.getElementById('al6pick');if(o)o.remove();},0);},true);
+const st=document.createElement('style');st.textContent=`.al6{background:var(--card,#fff);border:1px solid var(--line);border-radius:20px;padding:16px 16px 14px;margin-bottom:12px}.al6h b{display:block;font:700 22px Archivo,sans-serif;text-transform:none}.al6h small{display:block;margin-top:4px;color:var(--gray);font-size:13px}.al6l{display:flex;flex-direction:column;gap:6px;margin-top:10px}.al6e{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:rgba(31,143,83,.16);border:1.5px solid #1F8F53;border-radius:12px;padding:9px 12px;color:inherit;font:600 14px Archivo,sans-serif}.al6em{font-size:20px}.al6en{flex:1}.al6e em{font-style:normal;font-weight:700;font-size:12.5px}.al6f span{flex:1}.al6add{display:flex;align-items:center;justify-content:center;width:100%;margin-top:12px;height:54px;border-radius:999px;border:0;background:var(--line);color:inherit;font:400 32px/1 Archivo,sans-serif}.al6add:active{transform:scale(.98)}
+#al6pick{position:fixed;inset:0;z-index:9400;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center}.al6sh{background:var(--bg,#EFEDE8);width:100%;max-width:520px;border-radius:22px 22px 0 0;padding:16px 16px 28px;max-height:88vh;overflow:auto}.al6sx{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.al6sx b{font:700 19px Archivo,sans-serif}.al6sx button{width:34px;height:34px;border-radius:50%;border:0;background:var(--line);color:inherit;font-size:15px}.al6big{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--card,#fff);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:8px;color:inherit}.al6big i{font-style:normal;font-size:24px}.al6big b{display:block;font:700 15px Archivo,sans-serif}.al6big small{color:var(--gray);font-size:12px}.al6sec{font:700 12px Archivo,sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--gray);margin:14px 0 8px}.al6g{display:grid;grid-template-columns:1fr 1fr;gap:8px}.al6g .alc{flex:none;width:auto}`;document.head.appendChild(st);
+})();
