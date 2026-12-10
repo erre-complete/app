@@ -5867,7 +5867,7 @@ function defExtra(n){return Math.round(alFd(n)[0]);}
 function itFd(it){return it.m?[100,null,it.m[0],it.m[1],it.m[2],it.m[3]]:alFd(it.name);}
 function stepOf(name,def){const f=alFd(name);if(f[1])return f[1][0];return def<=40?5:def<=100?10:25;}
 const savedSt=alSt;
-alSt=function(){const r=savedSt.apply(this,arguments);try{const ks=Object.keys(S.alim);if(ks.length>35)ks.sort().slice(0,ks.length-30).forEach(k=>delete S.alim[k]);}catch(e){}return r;};
+alSt=function(){const r=savedSt.apply(this,arguments);try{const ks=Object.keys(S.alim);if(ks.length>400)ks.sort().slice(0,ks.length-370).forEach(k=>delete S.alim[k]);}catch(e){}return r;};
 /* opción con cambios del cliente */
 const o0=alOpt;
 alOpt=function(m,i){const r=o0.apply(this,arguments),s=ms(m),qty=(s.qty||{})[i]||{},ext=(s.ext||{})[i]||[],swo=(s.sw||{})[i]||{};
@@ -6416,10 +6416,38 @@ function blkBody(k){const K=KK[k];
 function blk(k){const K=KK[k],b=blkBody(k);
   return `<div class="wk7ctl"><div class="wk7tg"><button data-wk="m:${k}:w" class="${K.m==='w'?'on':''}">Semana</button><button data-wk="m:${k}:m" class="${K.m==='m'?'on':''}">Mes</button></div>
    <div class="wk7nv2"><button data-wk="prev:${k}" aria-label="Anterior">‹</button><b>${b.lb}</b><button data-wk="next:${k}" ${b.dis?'disabled':''} aria-label="Siguiente">›</button></div></div>${b.body}`;}
-window.progCard=function(){return `<section class="wk7"><h2 class="h2" style="margin:0 0 10px">Sueño y peso</h2>${blk('s')}${blk('p')}</section>`;};
+KK.a={w:0,o:0,m:'w'};
+function alDayStat(d){const A=(S.alim||{})[d];if(!A)return null;const keep=S.sel;let t,n=0;try{S.sel=d;t=alTotals();}catch(e){S.sel=keep;return null;}S.sel=keep;
+  const done=!!A.done||t.meals>=3;if(!t.meals)return null;return {t,done,meals:t.meals};}
+function aliBlock(range,isMonth){
+  const T=alTargets(),tdy=today(),ds=range,rs=ds.map(d=>d>tdy?null:alDayStat(d));
+  const reg=rs.filter(x=>x),comp=reg.filter(x=>x.done);
+  const avgK=comp.length?comp.reduce((a,x)=>a+x.t.kc,0)/comp.length:null,avgP=comp.length?comp.reduce((a,x)=>a+x.t.P,0)/comp.length:null;
+  const protOk=comp.filter(x=>x.t.P>=T.P*0.9).length,kcOk=comp.filter(x=>Math.abs(x.t.kc-T.kc)<=T.kc*0.1).length;
+  const col=x=>!x?null:(!x.done?'#8A857D':(x.t.P>=T.P*0.9&&Math.abs(x.t.kc-T.kc)<=T.kc*0.1)?'#3E8E5A':(x.t.P>=T.P*0.9||Math.abs(x.t.kc-T.kc)<=T.kc*0.1)?'#D4A937':'#BE6E17');
+  const bars=ds.map((d,i)=>{const x=rs[i],h=x?Math.round(Math.min(100,Math.max(8,x.t.kc/(T.kc*1.3)*100))):0;
+    return `<div class="wk7b${isMonth?' wk7mb':''}"><div class="wk7t${isMonth?' wk7mt':''}">${x?`<i style="height:${h}%;background:${col(x)}"></i>`:'<i class="no"></i>'}</div><small${d===tdy?' class="on"':''}>${isMonth?((i===0||(i+1)%5===0)?i+1:''):['D','L','M','M','J','V','S'][pd(d).getDay()]}</small></div>`;}).join('');
+  const past=ds.filter(d=>d<=tdy).length;let msg;
+  if(!reg.length)msg='Aún no hay comidas registradas en este periodo.';
+  else if(comp.length<2)msg='Registra tus 3 comidas varios días para ver tu cumplimiento.';
+  else if(protOk/comp.length<0.5)msg='Te faltó proteína la mayoría de los días. Prueba añadir una fuente de proteína en cada comida.';
+  else if(kcOk/comp.length<0.5)msg=avgK>T.kc?'Vas por encima de tu meta de calorías casi todos los días. Revisa porciones y extras.':'Vas por debajo de tu meta de calorías casi todos los días. Come un poco más para sostener tu energía.';
+  else msg='Buen cumplimiento. Mantén esta constancia.';
+  return `<div class="wk7s"><div class="wk7h"><span>🍽 Alimentación</span><em>${comp.length} de ${past} días completos</em></div>
+   <div class="wk7m"><div><b>${avgK!=null?Math.round(avgK)+' kcal':'—'}</b><small>promedio · meta ${T.kc}</small></div><div><b>${avgP!=null?Math.round(avgP)+' g':'—'}</b><small>proteína · meta ${T.P}</small></div></div>
+   <div class="wk7chips"><span>🎯 Proteína cumplida <b>${protOk}</b> de ${comp.length}</span><span>🔥 Calorías en rango <b>${kcOk}</b> de ${comp.length}</span></div>
+   <div class="wk7bars${isMonth?' wk7mbars':''}">${bars}</div>
+   <div class="wk7leg"><i style="background:#3E8E5A"></i>Cumpliste<i style="background:#D4A937"></i>Parcial<i style="background:#BE6E17"></i>Lejos<i style="background:#8A857D"></i>Día incompleto</div>
+   <p class="wk7p">${msg} <small>Un día cuenta como completo con 3 comidas o al tocar «Terminar día». En rango = ±10 % de tu meta; proteína cumplida = al menos 90 %.</small></p></div>`;}
+function blkA(){const K=KK.a;let lb,dis,body;
+  if(K.m==='w'){const mon=addD(monOf(today()),-7*K.w),ds=[];for(let i=0;i<7;i++)ds.push(addD(mon,i));lb=K.w===0?'Esta semana':pd(mon).toLocaleDateString('es-CO',{day:'numeric',month:'short'})+' – '+pd(addD(mon,6)).toLocaleDateString('es-CO',{day:'numeric',month:'short'});dis=K.w===0;body=aliBlock(ds,false);}
+  else{lb=mLabel(K.o);dis=K.o===0;body=aliBlock(mDays(K.o),true);}
+  return `<div class="wk7ctl"><div class="wk7tg"><button data-wk="m:a:w" class="${K.m==='w'?'on':''}">Semana</button><button data-wk="m:a:m" class="${K.m==='m'?'on':''}">Mes</button></div>
+   <div class="wk7nv2"><button data-wk="prev:a" aria-label="Anterior">‹</button><b>${lb}</b><button data-wk="next:a" ${dis?'disabled':''} aria-label="Siguiente">›</button></div></div>${body}`;}
+window.progCard=function(){return `<section class="wk7"><h2 class="h2" style="margin:0 0 10px">Sueño y peso</h2>${blk('s')}${blk('p')}<h2 class="h2" style="margin:14px 0 10px">Alimentación</h2>${blkA()}</section>`;};
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-wk]');if(!b||b.disabled)return;e.stopPropagation();const p=b.dataset.wk.split(':'),a=p[0],k=p[1],K=KK[k];if(!K)return;
   if(a==='m'){K.m=p[2];K.w=0;K.o=0;}else if(a==='prev'){if(K.m==='w')K.w++;else K.o++;}else if(a==='next'){if(K.m==='w'){if(K.w>0)K.w--;}else if(K.o>0)K.o--;}render();},true);
-const st=document.createElement('style');st.textContent=`.wk7ctl{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:2px 0 8px}.wk7nv2{display:flex;align-items:center;gap:6px;min-width:0}.wk7nv2 b{font:700 13px Archivo,sans-serif;white-space:nowrap}.wk7nv2 button{width:34px;height:32px;border-radius:11px;border:1px solid var(--line);background:var(--card,#fff);color:inherit;font-size:19px}.wk7nv2 button:disabled{opacity:.3}.wk7hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.wk7tg{display:flex;background:rgba(128,128,128,.14);border-radius:99px;padding:3px}.wk7tg button{border:0;background:none;color:var(--gray);font:600 13px Archivo,sans-serif;padding:6px 14px;border-radius:99px}.wk7tg button.on{background:var(--card,#fff);color:var(--ink,#1C1B19);box-shadow:0 1px 3px rgba(0,0,0,.18)}
+const st=document.createElement('style');st.textContent=`.wk7chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}.wk7chips span{background:rgba(128,128,128,.14);border-radius:99px;padding:5px 10px;font:600 12px Archivo,sans-serif}.wk7leg{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin-top:8px;font:500 10.5px Archivo,sans-serif;color:var(--gray)}.wk7leg i{width:9px;height:9px;border-radius:3px;display:inline-block;margin-left:4px}.wk7p small{display:block;margin-top:6px;font-size:11px;opacity:.8}.wk7ctl{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:2px 0 8px}.wk7nv2{display:flex;align-items:center;gap:6px;min-width:0}.wk7nv2 b{font:700 13px Archivo,sans-serif;white-space:nowrap}.wk7nv2 button{width:34px;height:32px;border-radius:11px;border:1px solid var(--line);background:var(--card,#fff);color:inherit;font-size:19px}.wk7nv2 button:disabled{opacity:.3}.wk7hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.wk7tg{display:flex;background:rgba(128,128,128,.14);border-radius:99px;padding:3px}.wk7tg button{border:0;background:none;color:var(--gray);font:600 13px Archivo,sans-serif;padding:6px 14px;border-radius:99px}.wk7tg button.on{background:var(--card,#fff);color:var(--ink,#1C1B19);box-shadow:0 1px 3px rgba(0,0,0,.18)}
 .wk7nv{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}.wk7nv b{font:700 16px Archivo,sans-serif}.wk7nv button{width:38px;height:34px;border-radius:12px;border:1px solid var(--line);background:var(--card,#fff);color:inherit;font-size:20px}.wk7nv button:disabled{opacity:.3}
 .wk7mbars{gap:2px}.wk7mb .wk7t{height:64px;border-radius:4px}.wk7mb small{font-size:9px;height:11px}.wk7mt i{border-radius:3px 3px 0 0}.wk7mm{padding:0 3px}.wk7mm small{width:auto}`;document.head.appendChild(st);
 })();
