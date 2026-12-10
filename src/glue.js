@@ -6359,7 +6359,7 @@ function weightBlock(end){
    <div class="wk7m"><div><b>${cur?cur.avg.toFixed(1).replace('.',',')+' kg':'—'}</b><small>promedio</small></div><div><b>${dl||'—'}</b><small>vs semana anterior</small></div></div>${svg}<p class="wk7p">${msg}</p></div>`;}
 function weekCard(end,only){end=end||today();return `<section class="wk7"><h2 class="h2" style="margin:0 0 10px">Tu semana</h2>${only!=='w'?sleepBlock(end):''}${only!=='s'?weightBlock(end):''}</section>`;}
 window.weekCard=weekCard;
-const _pv=progresoView;progresoView=function(){const h=_pv.apply(this,arguments);try{if(S.prog&&S.prog.seg!=='resumen')return h;const i=h.indexOf('<div class="prof">');if(i<0)return h;return h.slice(0,i)+weekCard(today())+h.slice(i);}catch(e){return h;}};
+const _pv=progresoView;progresoView=function(){const h=_pv.apply(this,arguments);try{if(S.prog&&S.prog.seg!=='resumen')return h;const i=h.indexOf('<div class="prof">');if(i<0)return h;return h.slice(0,i)+progCard()+h.slice(i);}catch(e){return h;}};
 /* al registrar el sueño: resumen de la semana + sugerencia */
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-act="slsave"]');if(!b)return;
   setTimeout(()=>{try{if(!(S.sleep||{})[S.sel])return;const end=S.sel,low=lowAvg(end),can=S.sel===today()&&(typeof lowCard==='function')&&(S.lowE||{})[S.sel]===undefined;
@@ -6373,4 +6373,46 @@ const st=document.createElement('style');st.textContent=`.wk7{margin:6px 0 16px}
 .wk7b small,.wk7dl small{display:block;margin-top:4px;font-size:11px;color:var(--gray)}.wk7b small.on,.wk7dl small.on{color:var(--ink,#1C1B19);font-weight:700}
 .wk7g{width:100%;height:56px;display:block}.wk7dl{display:flex;justify-content:space-between;padding:0 3px}.wk7dl small{flex:none;width:20px;text-align:center;margin:0}
 .wk7p{margin:10px 0 0;font-size:13px;line-height:1.4;color:var(--gray)}`;document.head.appendChild(st);
+})();
+
+/* ===== Tu semana: vista de mes (con navegación a meses anteriores) ===== */
+(function(){
+const WK={m:'w',off:0};window.WKV=WK;
+const DL=['D','L','M','M','J','V','S'];
+const mStart=off=>{const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-off);return toISO(d);};
+const mDays=off=>{const s=mStart(off),d=pd(s),n=new Date(d.getFullYear(),d.getMonth()+1,0).getDate(),a=[];for(let i=0;i<n;i++)a.push(addD(s,i));return a;};
+const mLabel=off=>{const l=pd(mStart(off)).toLocaleDateString('es-CO',{month:'long',year:'numeric'});return l.charAt(0).toUpperCase()+l.slice(1);};
+const fk=n=>n.toFixed(1).replace('.',',');
+function sleepMonth(off){
+  const ds=mDays(off),t=today(),rs=ds.map(d=>(S.sleep||{})[d]),hs=rs.filter(e=>e&&e.h!=null).map(e=>e.h),qs=rs.filter(e=>e&&e.q).map(e=>({mala:1,regular:2,buena:3,excelente:4})[e.q]);
+  const avg=hs.length?hs.reduce((a,b)=>a+b,0)/hs.length:null,qa=qs.length?qs.reduce((a,b)=>a+b,0)/qs.length:null,ql=qa==null?'—':qa<1.5?'Mala':qa<2.5?'Regular':qa<3.5?'Buena':'Excelente';
+  const lowN=hs.filter(h=>h<6).length,good=hs.filter(h=>h>=7&&h<=9).length;
+  const bars=ds.map((d,i)=>{const e=rs[i],h=e&&e.h!=null?e.h:null;return `<div class="wk7b wk7mb"><div class="wk7t wk7mt">${h!=null?`<i style="height:${Math.round(Math.min(100,Math.max(8,h/10*100)))}%;background:${slHC(h)}"></i>`:'<i class="no"></i>'}</div><small>${(i===0||(i+1)%5===0)?i+1:''}</small></div>`;}).join('');
+  let msg=hs.length<5?'Registra más noches para ver el panorama del mes.':`${good} de ${hs.length} noches dentro de lo ideal (7 a 9 h)${lowN?` y ${lowN} con menos de 6 h`:''}.`;
+  return `<div class="wk7s"><div class="wk7h"><span>☾ Sueño</span><em>${hs.length} noches registradas</em></div>
+   <div class="wk7m"><div><b style="color:${avg!=null?slHC(avg):'inherit'}">${avg!=null?fmtHM(avg):'—'}</b><small>promedio del mes</small></div><div><b>${ql}</b><small>calidad</small></div></div>
+   <div class="wk7bars wk7mbars">${bars}</div><p class="wk7p">${msg}</p></div>`;}
+function weightMonth(off){
+  const ds=mDays(off),pts=ds.map((d,i)=>({i,d,w:(S.weights||{})[d]})).filter(p=>p.w!=null),n=ds.length;
+  const prevAvg=(()=>{const L=mDays(off+1).map(d=>(S.weights||{})[d]).filter(x=>x!=null);return L.length?L.reduce((a,b)=>a+b,0)/L.length:null;})();
+  const avg=pts.length?pts.reduce((a,p)=>a+p.w,0)/pts.length:null;
+  let svg='';
+  if(pts.length){const mn=Math.min(...pts.map(p=>p.w)),mx=Math.max(...pts.map(p=>p.w)),rg=Math.max(0.6,mx-mn),X=i=>10+i*(180/Math.max(1,n-1)),Y=w=>46-((w-mn)/rg)*36;
+    svg=`<svg viewBox="0 0 200 56" class="wk7g">${pts.length>1?`<polyline fill="none" stroke="#5B4B9A" stroke-width="2" stroke-linejoin="round" points="${pts.map(p=>X(p.i).toFixed(1)+','+Y(p.w).toFixed(1)).join(' ')}"/>`:''}${pts.map(p=>`<circle cx="${X(p.i).toFixed(1)}" cy="${Y(p.w).toFixed(1)}" r="2.8" fill="#5B4B9A"/>`).join('')}</svg>
+     <div class="wk7dl wk7mm"><small>${fk(mn)} kg</small><small>${fk(mx)} kg</small></div>`;}
+  let ch='—',msg='Aún no hay pesajes este mes.';
+  if(pts.length>=2){const d=pts[pts.length-1].w-pts[0].w;ch=(d>0?'+':d<0?'−':'')+fk(Math.abs(d))+' kg';msg=`De ${fk(pts[0].w)} a ${fk(pts[pts.length-1].w)} kg dentro del mes.`+(prevAvg!=null?` Frente al promedio del mes anterior: ${avg-prevAvg>0?'+':avg-prevAvg<0?'−':''}${fk(Math.abs(avg-prevAvg))} kg.`:'');}
+  else if(pts.length===1)msg='Solo hay un pesaje este mes. Pésate al menos 2 veces por semana para ver tendencia.';
+  return `<div class="wk7s"><div class="wk7h"><span>⚖ Peso</span><em>${pts.length} pesaje${pts.length===1?'':'s'}</em></div>
+   <div class="wk7m"><div><b>${avg!=null?fk(avg)+' kg':'—'}</b><small>promedio del mes</small></div><div><b>${ch}</b><small>inicio a fin del mes</small></div></div>${svg}<p class="wk7p">${msg}</p></div>`;}
+window.progCard=function(){
+  const head=`<div class="wk7hd"><h2 class="h2" style="margin:0">Tu ${WK.m==='w'?'semana':'mes'}</h2><div class="wk7tg"><button data-wk="w" class="${WK.m==='w'?'on':''}">Semana</button><button data-wk="m" class="${WK.m==='m'?'on':''}">Mes</button></div></div>`;
+  if(WK.m==='w')return `<section class="wk7">${head}${weekCard(today()).replace(/^<section class="wk7"><h2[^>]*>.*?<\/h2>/,'').replace(/<\/section>$/,'')}</section>`;
+  const nav=`<div class="wk7nv"><button data-wk="prev" aria-label="Mes anterior">‹</button><b>${mLabel(WK.off)}</b><button data-wk="next" ${WK.off===0?'disabled':''} aria-label="Mes siguiente">›</button></div>`;
+  return `<section class="wk7">${head}${nav}${sleepMonth(WK.off)}${weightMonth(WK.off)}</section>`;};
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-wk]');if(!b||b.disabled)return;e.stopPropagation();const v=b.dataset.wk;
+  if(v==='w'||v==='m'){WK.m=v;WK.off=0;}else if(v==='prev')WK.off++;else if(v==='next'&&WK.off>0)WK.off--;render();},true);
+const st=document.createElement('style');st.textContent=`.wk7hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.wk7tg{display:flex;background:rgba(128,128,128,.14);border-radius:99px;padding:3px}.wk7tg button{border:0;background:none;color:var(--gray);font:600 13px Archivo,sans-serif;padding:6px 14px;border-radius:99px}.wk7tg button.on{background:var(--card,#fff);color:var(--ink,#1C1B19);box-shadow:0 1px 3px rgba(0,0,0,.18)}
+.wk7nv{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}.wk7nv b{font:700 16px Archivo,sans-serif}.wk7nv button{width:38px;height:34px;border-radius:12px;border:1px solid var(--line);background:var(--card,#fff);color:inherit;font-size:20px}.wk7nv button:disabled{opacity:.3}
+.wk7mbars{gap:2px}.wk7mb .wk7t{height:64px;border-radius:4px}.wk7mb small{font-size:9px;height:11px}.wk7mt i{border-radius:3px 3px 0 0}.wk7mm{padding:0 3px}.wk7mm small{width:auto}`;document.head.appendChild(st);
 })();
