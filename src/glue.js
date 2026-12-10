@@ -6297,9 +6297,9 @@ const st=document.createElement('style');st.textContent=`.al6{background:var(--c
 #al6pick{position:fixed;inset:0;z-index:9400;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center}.al6sh{background:var(--bg,#EFEDE8);width:100%;max-width:520px;border-radius:22px 22px 0 0;padding:16px 16px 28px;max-height:88vh;overflow:auto}.al6sx{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.al6sx b{font:700 19px Archivo,sans-serif}.al6sx button{width:34px;height:34px;border-radius:50%;border:0;background:var(--line);color:inherit;font-size:15px}.al6big{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--card,#fff);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:8px;color:inherit}.al6big i{font-style:normal;font-size:24px}.al6big b{display:block;font:700 15px Archivo,sans-serif}.al6big small{color:var(--gray);font-size:12px}.al6sec{font:700 12px Archivo,sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--gray);margin:14px 0 8px}.al6g{display:grid;grid-template-columns:1fr 1fr;gap:8px}.al6g .alc{flex:none;width:auto}`;document.head.appendChild(st);
 })();
 
-/* ===== Modo Navidad (automático del 1 dic al 6 ene): gorro en la R, nieve suave y saludo ===== */
+/* ===== Modo Navidad (automático del 1 dic al 7 ene): gorro en la R, nieve suave y saludo ===== */
 (function(){
-const on=()=>{try{if(S&&S.xmas===false)return false;}catch(e){}const d=new Date(),m=d.getMonth(),n=d.getDate();return m===11||(m===0&&n<=6);};
+const on=()=>{try{if(S&&S.xmas===false)return false;}catch(e){}const d=new Date(),m=d.getMonth(),n=d.getDate();return m===11||(m===0&&n<=7);};
 window.xmasOn=on;
 const HAT='<g class="xhat" transform="translate(290 282) scale(1.45) translate(-290 -282)"><path d="M296 266 C300 212 346 176 410 172 C436 171 452 184 450 202 C426 198 398 212 388 266 Z" fill="#C0392B"/><rect x="274" y="250" width="176" height="44" rx="22" fill="#F7F6F3" stroke="#DCD6CC" stroke-width="3"/><circle cx="452" cy="200" r="27" fill="#F7F6F3" stroke="#DCD6CC" stroke-width="3"/></g>';
 const lg0=logo;logo=function(c){let s=lg0.apply(this,arguments);if(!on())return s;return s.replace('viewBox="250 250 620 580"','viewBox="250 105 620 725"').replace('</svg>',HAT+'</svg>');};
