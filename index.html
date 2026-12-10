@@ -2451,7 +2451,7 @@ function loginView0(){
   if(LG.mode==='code')return authHead()+bar+`<button class="lblbtn" data-act="lgback" style="color:var(--gray);margin:10px 0 0">‹ Volver</button><h2 class="h2" style="margin-top:6px">Escribe tu código</h2><p class="lead">Te lo enviamos a <b>${esc(LG.email)}</b>. Revisa también spam. Cuando entres, cambia tu contraseña en Perfil → Mi cuenta.</p>${e}${ok}
     <input class="fld" id="lgCode" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="Código" style="font-size:22px;letter-spacing:.2em;text-align:center">
     <button class="btn solid" data-act="lgverify" style="width:100%;padding:14px;margin-top:14px"${LG.busy?' disabled':''}>${LG.busy?'Entrando…':'Entrar'}</button>`;
-  if(LG.mode==='signup')return authHead()+bar+`<button class="lblbtn" data-act="lgback" style="color:var(--gray);margin:10px 0 0">‹ Volver</button><h2 class="h2" style="margin-top:6px">Crear cuenta</h2><p class="lead">${(()=>{try{return localStorage.getItem('erre_inv')?'Tu coach activa tu plan Complete apenas termines.':'Empiezas con el plan Basic. Tu coach activa tu cuenta y te asigna tu plan.';}catch(e){return '';}})()}</p>${e}${ok}
+  if(LG.mode==='signup')return authHead()+bar+`<button class="lblbtn" data-act="lgback" style="color:var(--gray);margin:10px 0 0">‹ Volver</button><h2 class="h2" style="margin-top:6px">Crear cuenta</h2><p class="lead">${(()=>{try{return localStorage.getItem('erre_inv')?'Tu coach activa tu plan Complete apenas termines.':'Empiezas con el plan Basic. Activamos tu cuenta y te asignamos tu plan.';}catch(e){return '';}})()}</p>${e}${ok}
     <label class="pfl">Nombre</label><input class="fld" id="lgName" autocomplete="name" placeholder="Tu nombre" value="${esc(LG.name||'')}">
     <label class="pfl" style="margin-top:10px">Correo</label><input class="fld" id="lgEmail" type="email" inputmode="email" autocomplete="username" placeholder="tu@correo.com" value="${LG.email}">
     <label class="pfl" style="margin-top:10px">Contraseña (mínimo 6)</label><div class="pweye"><input class="fld" id="lgPass" type="password" autocomplete="new-password" placeholder="Crea una contraseña"><button type="button" class="eyeb" data-act="lgeye" aria-label="Ver contraseña">👁</button></div>
@@ -2462,13 +2462,13 @@ function loginView0(){
     <label class="pfl" style="margin-top:10px">Contraseña</label><div class="pweye"><input class="fld" id="lgPass" type="password" autocomplete="current-password" placeholder="Tu contraseña"><button type="button" class="eyeb" data-act="lgeye" aria-label="Ver contraseña">👁</button></div>
     <button class="btn solid" data-act="lgsend" style="width:100%;padding:14px;margin-top:14px"${LG.busy?' disabled':''}>${LG.busy?'Entrando…':'Entrar'}</button>
     <button class="lblbtn" data-act="lgforgot" style="display:block;margin:12px auto 0;color:var(--gray)">¿Olvidaste tu contraseña?</button>
-    <div class="plwrap"><div class="pltitle">¿Aún no tienes cuenta?</div><button class="btn solid" data-act="lgsignmode" style="width:100%;padding:14px;margin:4px 0 12px">Crear cuenta</button>${plansPublic()}<div class="foot" style="margin-top:10px">Te registras y tu coach activa tu plan.</div></div>`;
+    <div class="plwrap"><div class="pltitle">¿Aún no tienes cuenta?</div><button class="btn solid" data-act="lgsignmode" style="width:100%;padding:14px;margin:4px 0 12px">Crear cuenta</button>${plansPublic()}<div class="foot" style="margin-top:10px">Te registras y activamos tu plan.</div></div>`;
 }
 function showLogin(){$('#app').innerHTML=loginView();}
 function pendingView(){
   const nm=esc((PROFILE.full_name||'').split(' ')[0]||'');
   const msg=encodeURIComponent('Hola Juanjo, acabo de crear mi cuenta en la app ('+(ME.email||'')+'). ¿Me activas?');
-  return authHead()+`<h2 class="h2" style="margin-top:14px">¡Listo${nm?', '+nm:''}! Tu registro quedó completo</h2><p class="lead">Ya llenaste todo. Solo falta que tu coach active tu cuenta y te asigne tu plan; en cuanto lo haga, entras a tu programa.</p>
+  return authHead()+`<h2 class="h2" style="margin-top:14px">¡Listo${nm?', '+nm:''}! Tu registro quedó completo</h2><p class="lead">Ya llenaste todo. Solo falta que activemos tu cuenta y te asignemos tu plan; en cuanto lo haga, entras a tu programa.</p>
     ${plansPublic('pend')}
     <a class="btn solid" style="display:block;text-align:center;padding:14px;margin-top:14px;text-decoration:none" href="https://wa.me/${COACH_WA}?text=${msg}" target="_blank" rel="noopener">Avisarle a mi coach</a>
     <button class="btn" data-act="pendchk" style="width:100%;padding:14px;margin-top:10px">Ya me activaron: revisar</button>
@@ -2485,10 +2485,10 @@ details.plmore{margin:6px 0 4px}details.plmore>summary{cursor:pointer;color:var(
 details.plmore>summary::-webkit-details-marker{display:none}`;document.head.appendChild(st);})();
 function consentView(){
   return authHead()+`<h2 class="h2" style="margin-top:14px">Tu información, protegida</h2>
-   <p class="lead">ERRE Complete guarda tus datos de entrenamiento, tu peso, tus fotos de progreso y tus mensajes de forma privada. Solo tú y tu coach pueden verlos.</p>
-   <section class="sec"><div class="pfrow"><span><b>Qué guardamos</b><small>Datos personales, peso, pasos, entrenamientos, feedback, fotos y chat con tu coach.</small></span></div>
+   <p class="lead">ERRE Complete guarda tus datos de entrenamiento, tu peso, tus fotos de progreso y tus mensajes de forma privada. Solo tú y el equipo de ERRE pueden verlos.</p>
+   <section class="sec"><div class="pfrow"><span><b>Qué guardamos</b><small>Datos personales, peso, pasos, entrenamientos, feedback, fotos y chat (en Complete).</small></span></div>
    <div class="pfrow"><span><b>Para qué</b><small>Armar y ajustar tu programa y hacerte seguimiento.</small></span></div>
-   <div class="pfrow"><span><b>Tus derechos</b><small>Puedes pedir ver, corregir o eliminar tus datos cuando quieras escribiéndole a tu coach.</small></span></div></section>
+   <div class="pfrow"><span><b>Tus derechos</b><small>Puedes pedir ver, corregir o eliminar tus datos cuando quieras escribiéndonos.</small></span></div></section>
    <label class="pfrow" style="gap:12px;cursor:pointer"><input type="checkbox" id="cons" style="width:22px;height:22px;flex:none"><span style="font-size:14px">Acepto el tratamiento de mis datos personales y de salud, y de mis fotos de progreso, para este fin.</span></label>
    <div class="foot">Texto provisional: la política de privacidad completa se publicará antes del lanzamiento.</div>
    <button class="btn solid" data-act="consent" style="width:100%;padding:14px;margin-top:8px">Aceptar y continuar</button>`;
@@ -3561,11 +3561,11 @@ const WNT=['Comí menos de lo normal','Me salté una comida','Comí de más','To
 const WN={tags:[]};
 function wnHTML(){const e=(S.wnotes||{})[S.sel]||{};WN.tags=(e.tags||[]).slice();
   return `<details id="wnd" class="wnd"${(e.tags&&e.tags.length)||e.note?' open':''}><summary>Contexto de ayer <small>(opcional)</small></summary><div id="wnhint"></div>
-   <div class="note" style="margin:6px 0">Si pesas distinto de lo normal, cuéntale a tu coach qué pasó. Lo verá en tu ficha, no te llega como mensaje.</div>
+   <div class="note" style="margin:6px 0">${isC()?'Si pesas distinto de lo normal, cuéntale a tu coach qué pasó. Lo verá en tu ficha, no te llega como mensaje.':'Si pesas distinto de lo normal, anota qué pasó para recordarlo y entender tu tendencia.'}</div>
    <div class="chips wnc">${WNT.map(t=>`<button class="chip sl${WN.tags.includes(t)?' on':''}" data-act="wnt" data-v="${esc(t)}">${t}</button>`).join('')}</div>
    <textarea id="wnote" placeholder="Notas adicionales: por ejemplo, esta semana tuve malestar estomacal y comí poco.">${esc(e.note||'')}</textarea></details>`;}
 function wnHint(){const h=document.getElementById('wnhint');if(!h)return;const l=lastWeight(S.sel);if(l==null||!(tw>0)){h.innerHTML='';return;}
-  const dd=tw-l;if(Math.abs(dd)>=1){h.innerHTML=`<div class="note" style="border-color:#5B4B9A">Cambió ${dd>0?'+':'−'}${Math.abs(dd).toFixed(1).replace('.',',')} kg frente a tu registro anterior. ¿Quieres contarle a tu coach por qué?</div>`;const d=document.getElementById('wnd');if(d&&!d.dataset.auto){d.open=true;d.dataset.auto='1';}}else h.innerHTML='';}
+  const dd=tw-l;if(Math.abs(dd)>=1){h.innerHTML=`<div class="note" style="border-color:#5B4B9A">Cambió ${dd>0?'+':'−'}${Math.abs(dd).toFixed(1).replace('.',',')} kg frente a tu registro anterior. ${isC()?'¿Quieres contarle a tu coach por qué?':'¿Quieres anotar por qué?'}</div>`;const d=document.getElementById('wnd');if(d&&!d.dataset.auto){d.open=true;d.dataset.auto='1';}}else h.innerHTML='';}
 {const _wR=wRefresh;wRefresh=function(){_wR.apply(this,arguments);wnHint();};}
 
 const SLQ=[['mala','Mala'],['regular','Regular'],['buena','Buena'],['excelente','Excelente']];
@@ -3824,12 +3824,12 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-act]
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}
 
 /* ---------- aviso de versión nueva ---------- */
-const APP_VER='09dec-2016';
+const APP_VER='09dec-2029';
 let NEWV=false,_pcT=0,_away=0,_hidAt=0;document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')_hidAt=Date.now();else if(_hidAt){_away=Date.now()-_hidAt;_hidAt=0;setTimeout(()=>{_away=0;},8000);}});
 async function pwaHard(){try{const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)));}catch(e){}try{const r=await navigator.serviceWorker.getRegistration();if(r)await r.update();}catch(e){}location.replace(location.pathname+'?u='+Date.now());}
 try{if(/[?&]u=\d+/.test(location.search))history.replaceState(history.state,'',location.pathname+location.hash);}catch(e){}
 function pwaBanner(){if(document.getElementById('pwaUp'))return;const d=document.createElement('div');d.id='pwaUp';d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));width:calc(100% - 24px);max-width:456px;z-index:90;display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;background:var(--btn,var(--ink,#1C1B19));color:#fff;box-shadow:0 6px 20px rgba(0,0,0,.25)';d.innerHTML='<span style="flex:1;font-size:13px;line-height:1.35"><b style="display:block;font-size:14px">Hay una versión nueva</b>Actualiza para ver lo último.</span><button id="pwaUpB" style="border:0;border-radius:99px;padding:9px 14px;font-weight:700;background:var(--red,#C0392B);color:#fff;cursor:pointer">Actualizar</button><button id="pwaUpX" aria-label="Luego" style="border:0;background:transparent;color:#bbb;padding:6px;cursor:pointer">✕</button>';document.body.appendChild(d);document.getElementById('pwaUpB').onclick=()=>pwaHard();document.getElementById('pwaUpX').onclick=()=>d.remove();}
-async function pwaCheck(){try{if(!navigator.onLine||location.protocol==='file:')return;const r=await fetch('index.html?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text(),m=t.match(/const APP_VER='([^']+)'/);if(m&&m[1]!==APP_VER&&m[1]!=='09dec-2016'){if((performance.now()<25000||_away>=20000)&&!sessionStorage.getItem('erre_rl_'+m[1])){sessionStorage.setItem('erre_rl_'+m[1],'1');pwaHard();return;}NEWV=true;pwaBanner();}else if(m){NEWV=false;}}catch(e){}}
+async function pwaCheck(){try{if(!navigator.onLine||location.protocol==='file:')return;const r=await fetch('index.html?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text(),m=t.match(/const APP_VER='([^']+)'/);if(m&&m[1]!==APP_VER&&m[1]!=='09dec-2029'){if((performance.now()<25000||_away>=20000)&&!sessionStorage.getItem('erre_rl_'+m[1])){sessionStorage.setItem('erre_rl_'+m[1],'1');pwaHard();return;}NEWV=true;pwaBanner();}else if(m){NEWV=false;}}catch(e){}}
 const pwaCheckT=()=>{const n=Date.now();if(n-_pcT<5000)return;_pcT=n;pwaCheck();};
 setTimeout(pwaCheckT,1500);setInterval(pwaCheck,45*1000);['visibilitychange','focus','pageshow','online'].forEach(ev=>window.addEventListener(ev,()=>{if(document.visibilityState==='visible')pwaCheckT();}));
 setInterval(()=>{try{if(!NEWV)return;document.querySelectorAll('.top .who small, .top small').forEach(s=>{if(s.querySelector('.newv'))return;const b=document.createElement('button');b.className='newv';b.setAttribute('data-act','pwaup');b.textContent='● Nueva versión';s.appendChild(b);});}catch(e){}},800);
@@ -4695,9 +4695,9 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
       <div class="pl5l"><div><i>🏋️</i><span>Entrenos con un método claro: movilidad, fuerza, resistencia y dominio corporal.</span></div><div><i>🍽</i><span>Alimentación que se ajusta a ti: cambias alimentos, cantidades y registras lo que comes.</span></div><div><i>📈</i><span>Seguimiento de tu progreso y racha para que no pierdas el ritmo.</span></div><div><i>💬</i><span>${pl}</span></div></div></div>`;},ok:()=>''});
     if(full) L.push({t:'Tu horario',s:'',b:()=>lab('Tiempo por sesión')+chipsH('session',[['45','45 min'],['60','60 min'],['90','90 min']],f.session)+lab('¿Cuándo prefieres entrenar?')+timeCards(f),ok:err});
     L.push({t:'¿Cómo nos conociste?',s:'Opcional. Nos ayuda a saber dónde encontrarte. Puedes saltar este paso.',b:()=>chipsH('src',['Instagram','YouTube','TikTok','WhatsApp','Un amigo o conocido','Juanjo Herrera (coach)','Una IA (ChatGPT, Claude…)','Otro'],f.src)+(f.src==='Otro'?inp('srcTxt',f.srcTxt,'¿Cuál?'):''),ok:()=>''});
-    L.push({t:'Tu salud',s:'Tu coach lo revisa antes de asignarte ejercicios.',b:()=>lab('¿Tienes alguna molestia o lesión?')+chipsH('pain',['No','Sí'],f.pain)+(f.pain==='Sí'?inp('painTxt',f.painTxt,'¿Dónde y desde cuándo?'):'')+(f.sex==='Mujer'?lab('¿Estás embarazada?')+chipsH('preg',['No','Sí'],f.preg)+(f.preg==='Sí'?lab('¿Cuántas semanas llevas?')+inp('pregW',f.pregW,'Semanas (1 a 42)')+lab('¿Tu médico/a te autorizó a hacer ejercicio?')+chipsH('pregOk',['Sí','Aún no'],f.pregOk)+'<p class="hint">Adaptamos tu entrenamiento, el cardio y la alimentación.</p>':''):'')+(full?lab('Cirugías o condiciones médicas')+area('medical',f.medical,'Si no tienes, déjalo en blanco'):''),ok:err});
+    L.push({t:'Tu salud',s:'Lo tenemos en cuenta al elegir tus ejercicios.',b:()=>lab('¿Tienes alguna molestia o lesión?')+chipsH('pain',['No','Sí'],f.pain)+(f.pain==='Sí'?inp('painTxt',f.painTxt,'¿Dónde y desde cuándo?'):'')+(f.sex==='Mujer'?lab('¿Estás embarazada?')+chipsH('preg',['No','Sí'],f.preg)+(f.preg==='Sí'?lab('¿Cuántas semanas llevas?')+inp('pregW',f.pregW,'Semanas (1 a 42)')+lab('¿Tu médico/a te autorizó a hacer ejercicio?')+chipsH('pregOk',['Sí','Aún no'],f.pregOk)+'<p class="hint">Adaptamos tu entrenamiento, el cardio y la alimentación.</p>':''):'')+(full?lab('Cirugías o condiciones médicas')+area('medical',f.medical,'Si no tienes, déjalo en blanco'):''),ok:err});
     if(full) L.push({t:'Tu día a día',s:'',b:()=>lab('Sueño promedio')+chipsH('sleep',['Menos de 6 h','6-7 h','7-8 h','Más de 8 h'],f.sleep)+lab('Estrés')+chipsH('stress',['Bajo','Medio','Alto'],f.stress)+lab('Comidas al día')+chipsH('meals',['2','3','4','5 o más'],f.meals)+lab('Restricciones o alergias alimentarias')+area('diet',f.diet,'Si no tienes, déjalo en blanco'),ok:err});
-    L.push({t:'Tu foto de inicio',s:'Opcional. Es privada: solo tú y tu coach la ven. Dentro de unas semanas la comparas con tu avance. Puedes saltar este paso.',b:()=>obPhotos(),ok:()=>''});
+    L.push({t:'Tu foto de inicio',s:'Opcional. Es privada: solo tú y el equipo de ERRE la ven. Dentro de unas semanas la comparas con tu avance. Puedes saltar este paso.',b:()=>obPhotos(),ok:()=>''});
     L.push({t:'Tu plan está casi listo',s:'Revisa que todo esté bien y crea tu plan.',b:()=>obSummary(o),ok:()=>''});
     return L;
   }
@@ -7726,7 +7726,7 @@ function trainGroups(){
     const nm=String((S.user&&S.user.name)||'').trim().split(/\s+/)[0]||'';
     const msg=encodeURIComponent('Hola Juanjo, ya llené mi registro en la app.');
     return `<div class="cxw"><div class="cxk">🏋</div><h3>${nm?esc(nm)+', t':'T'}u coach está preparando tu rutina</h3><p>Juanjo revisa tu registro y diseña tu plan a tu medida: ejercicios, series y cargas. Te avisamos apenas esté listo.</p>
-    <div class="cxs"><div class="ok"><i>✓</i>Registro enviado</div><div class="now"><i>2</i>Tu coach diseña tu plan</div><div class="off"><i>3</i>Tu primer entrenamiento</div></div>
+    <div class="cxs"><div class="ok"><i>✓</i>Registro enviado</div><div class="now"><i>2</i>Armamos tu plan</div><div class="off"><i>3</i>Tu primer entrenamiento</div></div>
     <a class="btn" style="display:block;text-align:center;padding:13px;margin-top:16px;text-decoration:none;color:inherit" href="https://wa.me/${COACH_WA}?text=${msg}" target="_blank" rel="noopener">Escribirle a Juanjo</a></div>`;};
   const tv=trainView;trainView=function(){return waiting()?window.cxWaitCard():tv.apply(this,arguments);};
   const hv=homeView;homeView=function(){const h=hv.apply(this,arguments);return waiting()?window.cxWaitCard()+h:h;};
@@ -8063,7 +8063,7 @@ function listHTML(q){const cat=catalog(),cur=UI.pick,items=ctxItems();let slotK=
       if(fr.length)h+=`<h4 class="al4h">Frecuentes</h4><div class="al4g">${fr.map(btn).join('')}</div>`;}
     h+=`<h4 class="al4h">Todos los alimentos</h4>`;
     ORD.forEach(g=>{const L=cat.filter(f=>f.g===g);if(L.length)h+=`<div class="al4gt" style="--c:${GR[g][2]}">${GR[g][0]} ${GR[g][1]}</div><div class="al4g">${L.map(btn).join('')}</div>`;});
-  }else{const L=cat.filter(f=>nrm(f.n).indexOf(nq)>=0);
+  }else{const sc=f=>{const n=nrm(f.n);return n.indexOf(nq)===0?0:(n.indexOf(' '+nq)>=0||n.indexOf('(')>=0&&n.indexOf('('+nq)>=0)?1:2;};const L=cat.filter(f=>nrm(f.n).indexOf(nq)>=0).map((f,ix)=>[sc(f),ix,f]).sort((x,y)=>x[0]-y[0]||x[1]-y[1]).map(x=>x[2]);
     h=L.length?`<div class="al4g">${L.map(btn).join('')}</div>`:`<div class="note">No encuentro «${esc(q)}».</div>`;
     h+=`<button class="al4mk" data-al4="cf" data-n="${esc(q)}">＋ Crear «${esc(q)}» como alimento propio</button>`;}
   return h;}
@@ -8073,18 +8073,17 @@ function renderFree(o){const F=UI.fr;
   const items=ctxItems(),X=freeMacros(F.items),my=S.alMy||[];
   const rows=items.map(it=>rowHTML(UI.m,0,it,'g')).join('');
   const mys=my.length&&!F.id?`<h4 class="al4h">Mis recetas</h4><div class="al4g">${my.map(r=>`<button class="al4f" style="--c:#C7872A" data-al4="fmy" data-id="${esc(r.id)}"><span class="al4e">⭐</span>${esc(r.n)}</button>`).join('')}</div>`:'';
-  o.innerHTML=`<div class="alsh"><button class="alx" data-al4="fback">‹ Volver</button><div class="big">✍️</div><h2>${F.id?'Editar comida libre':'Comida libre'}</h2><p class="al4cur">${esc(MEALN(UI.m))} · añade lo que comiste</p>
-   <input class="fld al4nm" type="text" maxlength="40" placeholder="Nombre (ej. Pasta con atún)" value="${esc(F.n)}" data-al4n="1">
-   ${mys}
-   <div style="height:8px"></div>${rows||'<div class="note">Aún no has añadido nada. Busca un alimento o crea uno propio.</div>'}
+  const opt=F.items.length?`<div class="al4opt"><input class="fld al4nm" type="text" maxlength="40" placeholder="Nombre del plato (opcional)" value="${esc(F.n)}" data-al4n="1">${F.id?'':`<label class="al4chk"><input type="checkbox" data-al4chk="1"${F.saveMy?' checked':''}> ⭐ Guardar como mi receta para usarla otra vez</label>`}</div>`:'';
+  const mys2=(!F.items.length&&!UI.q)?mys:'';
+  o.innerHTML=`<div class="alsh al4fr"><div class="al4frh"><button class="alx" data-al4="fback">‹ Volver</button><h2>${F.id?'Editar comida libre':'Comida libre'}</h2><p class="al4cur">${esc(MEALN(UI.m))} · busca y toca lo que comiste</p></div>
+   ${rows?`<div class="al4rows">${rows}</div>`:''}${opt}${mys2}
    ${UI.pick==='+'?panelHTML():'<button class="al4add" data-al4="add">+ Añadir alimento</button>'}
-   <p class="al4mac${F._pulse?' pulse':''}">${F.items.length?`≈ <b>${Math.round(X.kc)}</b> kcal · P ${Math.round(X.P)} g · C ${Math.round(X.C)} g · G ${Math.round(X.F)} g`:'Sin alimentos todavía'}</p>
-   ${F.id?'':`<label class="al4chk"><input type="checkbox" data-al4chk="1"${F.saveMy?' checked':''}> ⭐ Guardar como mi receta para usarla otra vez</label>`}
-   <button class="aleat on" data-al4="fsave">${F.id?'Guardar cambios':'Registrar en '+esc(MEALN(UI.m))}</button>
-   ${F.id?'<button class="al4rm" data-al4="fdel">Eliminar esta comida</button>':''}</div>`;F._pulse=0;}
+   ${F.id?'<button class="al4rm" data-al4="fdel">Eliminar esta comida</button>':''}
+   <div class="al4bar"><div class="al4bt${F._pulse?' pulse':''}">${F.items.length?`<b>≈ ${Math.round(X.kc)} kcal</b><small>P ${Math.round(X.P)} · C ${Math.round(X.C)} · G ${Math.round(X.F)} g</small>`:`<b>Sin alimentos</b><small>Toca uno de la lista</small>`}</div>
+   <button class="aleat${F.items.length?' on':''}" data-al4="fsave">${F.id?'Guardar cambios':'Registrar'}</button></div></div>`;F._pulse=0;}
 function openFree(m,entry){let o=document.getElementById('almodal');if(!o){o=document.createElement('div');o.id='almodal';document.body.appendChild(o);document.body.style.overflow='hidden';}
   UI.m=m;UI.i=-1;UI.pick=null;UI.q='';UI.qs=null;UI.added={};UI.cf=null;o.dataset.m=m;o.dataset.i='-1';o.dataset.sw='';
-  UI.fr=entry?{id:entry.id,n:entry.n||'',items:JSON.parse(JSON.stringify(entry.items||[])),saveMy:false}:{id:null,n:'',items:[],saveMy:false};renderFree(o);}
+  UI.fr=entry?{id:entry.id,n:entry.n||'',items:JSON.parse(JSON.stringify(entry.items||[])),saveMy:false}:{id:null,n:'',items:[],saveMy:false};if(!entry)UI.pick='+';renderFree(o);}
 alModal=function(m,i){let o=document.getElementById('almodal');
   if(m==null){if(o)o.remove();document.body.style.overflow='';UI.pick=null;UI.q='';UI.qs=null;UI.added={};UI.fr=null;UI.cf=null;return;}
   m=String(m);i=+i;UI.fr=null;if(!o){o=document.createElement('div');o.id='almodal';document.body.appendChild(o);document.body.style.overflow='hidden';}
@@ -8240,6 +8239,9 @@ const st0=document.createElement('style');st0.textContent=`
 .al4nm{width:100%;margin:2px 0 6px}.al4chk{display:flex;gap:8px;align-items:center;margin:6px 0 10px;font:600 13px Archivo,sans-serif;color:var(--ink,var(--ink,#1C1B19))}.al4chk input{width:20px;height:20px}
 .al4mk{display:block;width:100%;text-align:left;background:none;border:1.5px dashed #3C7FA6;color:#3C7FA6;border-radius:12px;padding:10px 12px;margin:0 0 8px;font:700 13px Archivo,sans-serif}
 .al4cf2{display:flex;flex-direction:column;gap:8px}.al4cf2>b{font:700 15px Archivo,sans-serif;color:var(--ink,var(--ink,#1C1B19))}.al4cf2>small{color:var(--gray,var(--gray,#5A554E));font:500 12px Archivo,sans-serif}.al4cfl{display:flex;align-items:center;gap:8px}.al4cfl span{flex:0 0 118px;font:600 13px Archivo,sans-serif;color:var(--ink,var(--ink,#1C1B19))}.al4cfl .fld{flex:1;min-width:0}.al4cfl em{font:500 12px Archivo,sans-serif;font-style:normal;color:var(--gray,var(--gray,#5A554E));width:30px}.al4cfb{display:flex;gap:8px;margin-top:4px}.al4cfb .al4c{flex:0 0 auto}.al4cfb .aleat{flex:1}
+.al4frh h2{font:700 24px Archivo,sans-serif;text-transform:uppercase;margin:0 0 2px}.al4frh .al4cur{margin:0 0 10px}.al4rows{margin-bottom:6px}.al4opt{margin:8px 0}
+.al4bar{position:sticky;bottom:-24px;margin:12px -18px -24px;padding:10px 18px 26px;background:var(--paper,#EFEDE8);border-top:1px solid rgba(0,0,0,.1);display:flex;align-items:center;gap:12px;z-index:5}.al4bt{flex:1;min-width:0}.al4bt b{display:block;font:700 17px Archivo,sans-serif}.al4bt small{display:block;color:var(--gray,var(--gray,#5A554E));font:600 12px Archivo,sans-serif}.al4bt.pulse b{display:inline-block;animation:al4bump .5s}.al4bar .aleat{flex:0 0 46%;margin:0;background:#8A857D}.al4bar .aleat.on{background:#1F8F53}
+#al4t{bottom:auto;top:max(14px,env(safe-area-inset-top));transform:translate(-50%,-180%)}
 @media (prefers-reduced-motion:reduce){.al4r.pop,.al4cc,.al4ck circle,.al4ck path,.al4mac.pulse b{animation:none}.al4ck circle,.al4ck path{stroke-dashoffset:0}}`;
  document.head.appendChild(st0);
 /* sincronizar con el coach + resumen en su ficha */
@@ -8424,7 +8426,7 @@ const st=document.createElement('style');st.textContent=`.xm5{display:flex;align
 /* ===== "Tu semana": sueño + peso, y sugerencia de modo suave por promedio bajo ===== */
 (function(){
 const DL=['D','L','M','M','J','V','S'];
-const days7=end=>{const a=[];for(let i=6;i>=0;i--)a.push(addD(end,-i));return a;};
+const days7=end=>{const a=[];if(window.WK_MON){for(let i=0;i<7;i++)a.push(addD(window.WK_MON,i));return a;}for(let i=6;i>=0;i--)a.push(addD(end,-i));return a;};
 function sleepAvg(n,end){let s=0,c=0;for(let i=0;i<n;i++){const e=(S.sleep||{})[addD(end,-i)];if(e&&e.h!=null){s+=e.h;c++;}}return {avg:c?s/c:null,n:c};}
 function lowAvg(end){const r=sleepAvg(4,end||S.sel);return r.n>=3&&r.avg<6?r:null;}
 window.AVG_LOW=lowAvg;
@@ -8437,13 +8439,13 @@ function sleepBlock(end){
   const ds=days7(end),rs=ds.map(d=>(S.sleep||{})[d]),hs=rs.filter(e=>e&&e.h!=null).map(e=>e.h),qs=rs.filter(e=>e&&e.q).map(e=>({mala:1,regular:2,buena:3,excelente:4})[e.q]);
   const avg=hs.length?hs.reduce((a,b)=>a+b,0)/hs.length:null,qa=qs.length?qs.reduce((a,b)=>a+b,0)/qs.length:null;
   const ql=qa==null?'—':qa<1.5?'Mala':qa<2.5?'Regular':qa<3.5?'Buena':'Excelente';
-  const bars=ds.map((d,i)=>{const e=rs[i],h=e&&e.h!=null?e.h:null;return `<div class="wk7b"><div class="wk7t">${h!=null?`<i style="height:${Math.round(Math.min(100,Math.max(8,h/10*100)))}%;background:${slHC(h)}"></i>`:'<i class="no"></i>'}</div><small${d===end?' class="on"':''}>${DL[pd(d).getDay()]}</small></div>`;}).join('');
+  const bars=ds.map((d,i)=>{const e=rs[i],h=e&&e.h!=null?e.h:null;return `<div class="wk7b"><div class="wk7t">${h!=null?`<i style="height:${Math.round(Math.min(100,Math.max(8,h/10*100)))}%;background:${slHC(h)}"></i>`:'<i class="no"></i>'}</div><small${(d===end&&!window.WK_MON)||(window.WK_MON&&d===today())?' class="on"':''}>${DL[pd(d).getDay()]}</small></div>`;}).join('');
   let msg='';
   if(hs.length<3)msg='Registra al menos 3 noches para ver tu promedio de la semana.';
   else if(avg<6)msg='Dormiste poco esta semana. Hoy prioriza descansar; si entrenas, mejor en modo suave.';
   else if(avg<7)msg='Vas justo. Intenta acostarte 30 minutos antes para llegar a 7 horas.';
   else if(avg<=9)msg='Buen descanso. Así se recupera y crece el músculo.';
-  else msg='Dormiste bastante. Si aun así te sientes cansado, cuéntaselo a tu coach.';
+  else msg=isC()?'Dormiste bastante. Si aun así te sientes cansado, cuéntaselo a tu coach.':'Dormiste bastante. Si aun así te sientes cansado, revisa tu estrés y tu carga de entrenamiento.';
   return `<div class="wk7s"><div class="wk7h"><span>☾ Sueño</span><em>${hs.length} de 7 noches</em></div>
    <div class="wk7m"><div><b style="color:${avg!=null?slHC(avg):'inherit'}">${avg!=null?fmtHM(avg):'—'}</b><small>promedio</small></div><div><b>${ql}</b><small>calidad</small></div></div>
    <div class="wk7bars">${bars}</div><p class="wk7p">${msg}</p></div>`;}
@@ -8451,7 +8453,7 @@ function weightBlock(end){
   const ds=days7(end),pts=ds.map((d,i)=>({i,w:(S.weights||{})[d]})).filter(p=>p.w!=null),st=weightStats(end),cur=st&&st.cur;
   let svg='';
   if(pts.length>=1){const mn=Math.min(...pts.map(p=>p.w)),mx=Math.max(...pts.map(p=>p.w)),rg=Math.max(0.4,mx-mn),X=i=>10+i*(180/6),Y=w=>46-((w-mn)/rg)*36;
-    svg=`<svg viewBox="0 0 200 56" class="wk7g">${pts.length>1?`<polyline fill="none" stroke="#5B4B9A" stroke-width="2.2" stroke-linejoin="round" points="${pts.map(p=>X(p.i).toFixed(1)+','+Y(p.w).toFixed(1)).join(' ')}"/>`:''}${pts.map(p=>`<circle cx="${X(p.i).toFixed(1)}" cy="${Y(p.w).toFixed(1)}" r="3.6" fill="#5B4B9A"/>`).join('')}</svg><div class="wk7dl">${ds.map(d=>`<small${d===end?' class="on"':''}>${DL[pd(d).getDay()]}</small>`).join('')}</div>`;}
+    svg=`<svg viewBox="0 0 200 56" class="wk7g">${pts.length>1?`<polyline fill="none" stroke="#5B4B9A" stroke-width="2.2" stroke-linejoin="round" points="${pts.map(p=>X(p.i).toFixed(1)+','+Y(p.w).toFixed(1)).join(' ')}"/>`:''}${pts.map(p=>`<circle cx="${X(p.i).toFixed(1)}" cy="${Y(p.w).toFixed(1)}" r="3.6" fill="#5B4B9A"/>`).join('')}</svg><div class="wk7dl">${ds.map(d=>`<small${(d===end&&!window.WK_MON)||(window.WK_MON&&d===today())?' class="on"':''}>${DL[pd(d).getDay()]}</small>`).join('')}</div>`;}
   let msg='',dl='';
   if(!cur||cur.n<1)msg='Aún no tienes pesajes esta semana.';
   else if(!st.delta&&st.delta!==0||cur.n<2)msg='Pésate al menos 2 veces por semana para ver tu tendencia.';
@@ -8480,7 +8482,7 @@ const st=document.createElement('style');st.textContent=`.wk7{margin:6px 0 16px}
 
 /* ===== Tu semana: vista de mes (con navegación a meses anteriores) ===== */
 (function(){
-const WK={m:'w',off:0};window.WKV=WK;
+const WK={m:'w',off:0,w:0};window.WKV=WK;
 const DL=['D','L','M','M','J','V','S'];
 const mStart=off=>{const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-off);return toISO(d);};
 const mDays=off=>{const s=mStart(off),d=pd(s),n=new Date(d.getFullYear(),d.getMonth()+1,0).getDate(),a=[];for(let i=0;i<n;i++)a.push(addD(s,i));return a;};
@@ -8510,14 +8512,55 @@ function weightMonth(off){
    <div class="wk7m"><div><b>${avg!=null?fk(avg)+' kg':'—'}</b><small>promedio del mes</small></div><div><b>${ch}</b><small>inicio a fin del mes</small></div></div>${svg}<p class="wk7p">${msg}</p></div>`;}
 window.progCard=function(){
   const head=`<div class="wk7hd"><h2 class="h2" style="margin:0">Tu ${WK.m==='w'?'semana':'mes'}</h2><div class="wk7tg"><button data-wk="w" class="${WK.m==='w'?'on':''}">Semana</button><button data-wk="m" class="${WK.m==='m'?'on':''}">Mes</button></div></div>`;
-  if(WK.m==='w')return `<section class="wk7">${head}${weekCard(today()).replace(/^<section class="wk7"><h2[^>]*>.*?<\/h2>/,'').replace(/<\/section>$/,'')}</section>`;
+  if(WK.m==='w'){const mon=addD(monOf(today()),-7*WK.w);window.WK_MON=mon;let body='';try{body=weekCard(addD(mon,6)).replace(/^<section class="wk7"><h2[^>]*>.*?<\/h2>/,'').replace(/<\/section>$/,'');}finally{window.WK_MON=null;}
+    const lb=WK.w===0?'Esta semana':pd(mon).toLocaleDateString('es-CO',{day:'numeric',month:'short'})+' – '+pd(addD(mon,6)).toLocaleDateString('es-CO',{day:'numeric',month:'short'});
+    return `<section class="wk7">${head}<div class="wk7nv"><button data-wk="prev" aria-label="Semana anterior">‹</button><b>${lb}</b><button data-wk="next" ${WK.w===0?'disabled':''} aria-label="Semana siguiente">›</button></div>${body}</section>`;}
   const nav=`<div class="wk7nv"><button data-wk="prev" aria-label="Mes anterior">‹</button><b>${mLabel(WK.off)}</b><button data-wk="next" ${WK.off===0?'disabled':''} aria-label="Mes siguiente">›</button></div>`;
   return `<section class="wk7">${head}${nav}${sleepMonth(WK.off)}${weightMonth(WK.off)}</section>`;};
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-wk]');if(!b||b.disabled)return;e.stopPropagation();const v=b.dataset.wk;
-  if(v==='w'||v==='m'){WK.m=v;WK.off=0;}else if(v==='prev')WK.off++;else if(v==='next'&&WK.off>0)WK.off--;render();},true);
+  if(v==='w'||v==='m'){WK.m=v;WK.off=0;WK.w=0;}else if(v==='prev'){if(WK.m==='w')WK.w++;else WK.off++;}else if(v==='next'){if(WK.m==='w'){if(WK.w>0)WK.w--;}else if(WK.off>0)WK.off--;}render();},true);
 const st=document.createElement('style');st.textContent=`.wk7hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.wk7tg{display:flex;background:rgba(128,128,128,.14);border-radius:99px;padding:3px}.wk7tg button{border:0;background:none;color:var(--gray);font:600 13px Archivo,sans-serif;padding:6px 14px;border-radius:99px}.wk7tg button.on{background:var(--card,#fff);color:var(--ink,var(--ink,#1C1B19));box-shadow:0 1px 3px rgba(0,0,0,.18)}
 .wk7nv{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}.wk7nv b{font:700 16px Archivo,sans-serif}.wk7nv button{width:38px;height:34px;border-radius:12px;border:1px solid var(--line);background:var(--card,#fff);color:inherit;font-size:20px}.wk7nv button:disabled{opacity:.3}
 .wk7mbars{gap:2px}.wk7mb .wk7t{height:64px;border-radius:4px}.wk7mb small{font-size:9px;height:11px}.wk7mt i{border-radius:3px 3px 0 0}.wk7mm{padding:0 3px}.wk7mm small{width:auto}`;document.head.appendChild(st);
+})();
+
+
+/* ===== Textos de "tu coach" según el plan: Basic no tiene coach asignado ===== */
+(function(){
+const MAP=[
+ [/Tu coach est[aá] preparando tus opciones\./g,'Estamos preparando tus opciones.'],
+ [/Tu coach a[uú]n no ha subido el video de este ejercicio\./g,'Aún no hay video de este ejercicio.'],
+ [/Tu coach a[uú]n no tiene videos de calentamiento cargados\./g,'Aún no hay videos de calentamiento cargados.'],
+ [/Tu coach no agreg[oó] ejercicios de calentamiento con video para este d[ií]a\./g,'No hay ejercicios de calentamiento con video para este día.'],
+ [/Recomendado por tu coach/g,'Recomendado'],
+ [/Tu coach define la meta contigo\./g,'Apunta a entre 7 y 9 horas.'],
+ [/Tu coach puede marcar cu[aá]les son prioridad alta o baja\./g,'Aún no has marcado prioridades.'],
+ [/Tu coach lo eligi[oó] para hoy/g,'Sugerido para hoy'],
+ [/escr[ií]bele a tu coach o activa un plan/g,'escríbenos o activa un plan'],
+ [/Los coordinas directamente con tu coach\./g,'Los gestionas por soporte.'],
+ [/Tu coach te escribi[oó]/g,'Tienes un mensaje'],
+ [/Avisos de tu coach/g,'Avisos'],
+ [/cuando tu coach te escriba o cambie tu plan,? y/g,'cuando cambie tu plan y'],
+ [/ y (av[ií]sale|cu[eé]ntaselo|com[eé]ntalo) a tu coach/gi,' y consulta con un profesional de salud'],
+ [/(av[ií]sale|cu[eé]ntaselo|cu[eé]ntale|consulta) a tu coach/gi,'consulta con un profesional de salud'],
+ [/(Com[eé]ntalo|com[eé]ntalo) con tu coach\./g,'Mantén el esfuerzo bajo control.'],
+ [/Primero conf[ií]rmalo con tu coach\./g,'Ve poco a poco.'],
+ [/habla con tu coach antes de retomar/g,'habla con tu médico/a antes de retomar'],
+ [/\(tu coach te dir[aá] cu[aá]ndo\)/g,'(cuando llegues al tope en todas las series)'],
+ [/[Úú]salo cuando tu coach lo indique o lo hayas hecho t[uú]\./g,'Úsalo cuando ya domines el ejercicio.'],
+ [/([Ss])olo (si|porque) tu coach lo (indica|indic[oó])/g,(m,c)=>c+'olo si ya tienes buena base'],
+ [/Solo con visto bueno de tu coach/g,'Solo con buena base y sin molestias'],
+ [/ ?[Tt]u coach (lo|la) ajusta (contigo|a ti)\.?/g,''],
+ [/Tu coach/g,'ERRE'],[/tu coach/g,'ERRE']
+];
+const on=()=>{try{return typeof ME!=='undefined'&&ME&&S.role!=='coach'&&!(typeof PROFILE!=='undefined'&&PROFILE&&PROFILE.role==='coach')&&typeof isC==='function'&&!isC()&&!(typeof CP!=='undefined'&&CP&&CP.on);}catch(e){return false;}};
+function fix(root){if(!root)return;
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,null);let n;const L=[];while(n=w.nextNode())if(/tu coach/i.test(n.nodeValue))L.push(n);
+  L.forEach(t=>{let v=t.nodeValue;MAP.forEach(m=>{v=v.replace(m[0],m[1]);});if(v!==t.nodeValue)t.nodeValue=v;});
+  if(root.querySelectorAll)root.querySelectorAll('[placeholder*="coach"]').forEach(e=>{e.placeholder=e.placeholder.replace(/tu coach/gi,'ERRE');});}
+let tm=null;const obs=new MutationObserver(()=>{if(tm)return;tm=setTimeout(()=>{tm=null;if(on())fix(document.body);},60);});
+obs.observe(document.body,{childList:true,subtree:true,characterData:true});
+window.coachFix=fix;
 })();
 
 /* ================= ERRE · Rutinas del coach: editor + plantillas + biblioteca ================= */
