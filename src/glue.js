@@ -1508,7 +1508,7 @@ document.addEventListener('click',e=>{
   else if(a==='sldel'){if(S.sleep)delete S.sleep[S.sel];save();closeSheet();render();toast('Registro de sueño borrado');}
   else if(a==='slsave'){
     const note=SL.note.trim();if(SL.h==null&&!SL.q&&!SL.e&&!SL.tags.length&&!note){toast('Agrega al menos un dato');return;}
-    S.sleep=S.sleep||{};S.sleep[S.sel]={h:SL.h,q:SL.q,e:SL.e,tags:SL.tags.slice(),note};save();closeSheet();render();toast('Sueño guardado ✓');try{if(lowSleepLow()&&!(S.lowE||{})[S.sel]&&lowCard())setTimeout(lowOpen,700);}catch(x){}}
+    S.sleep=S.sleep||{};S.sleep[S.sel]={h:SL.h,q:SL.q,e:SL.e,tags:SL.tags.slice(),note};save();closeSheet();render();toast('Sueño guardado ✓');}
 },true);
 
 /* ---- Fidelidad: antigüedad con ERRE (hitos de 1 mes a 3 años) ---- */
@@ -6316,4 +6316,61 @@ function snow(){if(document.getElementById('xm5s')||!on()||matchMedia('(prefers-
   o.innerHTML=h;document.body.appendChild(o);}
 snow();
 const st=document.createElement('style');st.textContent=`.xm5{display:flex;align-items:center;gap:12px;background:#F5E4E0;border:1px solid #E7C9C3;border-radius:14px;padding:10px 14px;margin:0 0 12px}.xm5 span{font-size:26px}.xm5 b{display:block;font:700 14px Archivo,sans-serif;color:#96271B}.xm5 small{display:block;color:#5A554E;font-size:12.5px;margin-top:1px}#xm5s{position:fixed;inset:0;pointer-events:none;z-index:40;overflow:hidden}#xm5s i{position:absolute;top:-10px;border-radius:50%;background:#C7D9E6;opacity:.85;animation:xm5f linear infinite}@keyframes xm5f{to{transform:translate(var(--dx),110vh)}}`;document.head.appendChild(st);
+})();
+
+/* ===== "Tu semana": sueño + peso, y sugerencia de modo suave por promedio bajo ===== */
+(function(){
+const DL=['D','L','M','M','J','V','S'];
+const days7=end=>{const a=[];for(let i=6;i>=0;i--)a.push(addD(end,-i));return a;};
+function sleepAvg(n,end){let s=0,c=0;for(let i=0;i<n;i++){const e=(S.sleep||{})[addD(end,-i)];if(e&&e.h!=null){s+=e.h;c++;}}return {avg:c?s/c:null,n:c};}
+function lowAvg(end){const r=sleepAvg(4,end||S.sel);return r.n>=3&&r.avg<6?r:null;}
+window.AVG_LOW=lowAvg;
+const _lsl=lowSleepLow;lowSleepLow=function(){return _lsl.apply(this,arguments)||!!lowAvg(S.sel);};
+const _lc=lowCard;lowCard=function(){let h=_lc.apply(this,arguments);if(!h)return h;
+  try{const m=(S.lowE||{})[S.sel],sl=(S.sleep||{})[S.sel],lowToday=sl&&(sl.e==='baja'||(sl.h!=null&&sl.h<6)),r=lowAvg(S.sel);
+    if(!m&&r&&!lowToday)h=h.replace('Tu sueño o energía va bajo hoy. ¿Entrenas en modo suave?','Llevas '+fmtHM(r.avg)+' de sueño en promedio estos días. ¿Entrenas en modo suave hoy?');}catch(e){}
+  return h;};
+function sleepBlock(end){
+  const ds=days7(end),rs=ds.map(d=>(S.sleep||{})[d]),hs=rs.filter(e=>e&&e.h!=null).map(e=>e.h),qs=rs.filter(e=>e&&e.q).map(e=>({mala:1,regular:2,buena:3,excelente:4})[e.q]);
+  const avg=hs.length?hs.reduce((a,b)=>a+b,0)/hs.length:null,qa=qs.length?qs.reduce((a,b)=>a+b,0)/qs.length:null;
+  const ql=qa==null?'—':qa<1.5?'Mala':qa<2.5?'Regular':qa<3.5?'Buena':'Excelente';
+  const bars=ds.map((d,i)=>{const e=rs[i],h=e&&e.h!=null?e.h:null;return `<div class="wk7b"><div class="wk7t">${h!=null?`<i style="height:${Math.round(Math.min(100,Math.max(8,h/10*100)))}%;background:${slHC(h)}"></i>`:'<i class="no"></i>'}</div><small${d===end?' class="on"':''}>${DL[pd(d).getDay()]}</small></div>`;}).join('');
+  let msg='';
+  if(hs.length<3)msg='Registra al menos 3 noches para ver tu promedio de la semana.';
+  else if(avg<6)msg='Dormiste poco esta semana. Hoy prioriza descansar; si entrenas, mejor en modo suave.';
+  else if(avg<7)msg='Vas justo. Intenta acostarte 30 minutos antes para llegar a 7 horas.';
+  else if(avg<=9)msg='Buen descanso. Así se recupera y crece el músculo.';
+  else msg='Dormiste bastante. Si aun así te sientes cansado, cuéntaselo a tu coach.';
+  return `<div class="wk7s"><div class="wk7h"><span>☾ Sueño</span><em>${hs.length} de 7 noches</em></div>
+   <div class="wk7m"><div><b style="color:${avg!=null?slHC(avg):'inherit'}">${avg!=null?fmtHM(avg):'—'}</b><small>promedio</small></div><div><b>${ql}</b><small>calidad</small></div></div>
+   <div class="wk7bars">${bars}</div><p class="wk7p">${msg}</p></div>`;}
+function weightBlock(end){
+  const ds=days7(end),pts=ds.map((d,i)=>({i,w:(S.weights||{})[d]})).filter(p=>p.w!=null),st=weightStats(end),cur=st&&st.cur;
+  let svg='';
+  if(pts.length>=1){const mn=Math.min(...pts.map(p=>p.w)),mx=Math.max(...pts.map(p=>p.w)),rg=Math.max(0.4,mx-mn),X=i=>10+i*(180/6),Y=w=>46-((w-mn)/rg)*36;
+    svg=`<svg viewBox="0 0 200 56" class="wk7g">${pts.length>1?`<polyline fill="none" stroke="#5B4B9A" stroke-width="2.2" stroke-linejoin="round" points="${pts.map(p=>X(p.i).toFixed(1)+','+Y(p.w).toFixed(1)).join(' ')}"/>`:''}${pts.map(p=>`<circle cx="${X(p.i).toFixed(1)}" cy="${Y(p.w).toFixed(1)}" r="3.6" fill="#5B4B9A"/>`).join('')}</svg><div class="wk7dl">${ds.map(d=>`<small${d===end?' class="on"':''}>${DL[pd(d).getDay()]}</small>`).join('')}</div>`;}
+  let msg='',dl='';
+  if(!cur||cur.n<1)msg='Aún no tienes pesajes esta semana.';
+  else if(!st.delta&&st.delta!==0||cur.n<2)msg='Pésate al menos 2 veces por semana para ver tu tendencia.';
+  else{const d=st.delta,g=(S.user&&S.user.main)||S.goal||'complete',ad=Math.abs(d);dl=(d>0?'+':d<0?'−':'')+ad.toFixed(1).replace('.',',')+' kg';
+    if(ad<0.2)msg='Tu peso está estable'+(g==='complete'?', justo lo que buscas.':'.');
+    else{const ok=(g==='bajar'&&d<0)||(g==='aumentar'&&d>0);msg=(d>0?'Subió ':'Bajó ')+ad.toFixed(1).replace('.',',')+' kg frente a la semana anterior'+(ok?', alineado con tu objetivo.':'. Una semana puede ser agua o glucógeno: mira la tendencia de 3 o 4 semanas.');}}
+  return `<div class="wk7s"><div class="wk7h"><span>⚖ Peso</span><em>${cur?cur.n:0} pesaje${cur&&cur.n===1?'':'s'}</em></div>
+   <div class="wk7m"><div><b>${cur?cur.avg.toFixed(1).replace('.',',')+' kg':'—'}</b><small>promedio</small></div><div><b>${dl||'—'}</b><small>vs semana anterior</small></div></div>${svg}<p class="wk7p">${msg}</p></div>`;}
+function weekCard(end,only){end=end||today();return `<section class="wk7"><h2 class="h2" style="margin:0 0 10px">Tu semana</h2>${only!=='w'?sleepBlock(end):''}${only!=='s'?weightBlock(end):''}</section>`;}
+window.weekCard=weekCard;
+const _pv=progresoView;progresoView=function(){const h=_pv.apply(this,arguments);try{if(S.prog&&S.prog.seg!=='resumen')return h;const i=h.indexOf('<div class="prof">');if(i<0)return h;return h.slice(0,i)+weekCard(today())+h.slice(i);}catch(e){return h;}};
+/* al registrar el sueño: resumen de la semana + sugerencia */
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-act="slsave"]');if(!b)return;
+  setTimeout(()=>{try{if(!(S.sleep||{})[S.sel])return;const end=S.sel,low=lowAvg(end),can=S.sel===today()&&(typeof lowCard==='function')&&(S.lowE||{})[S.sel]===undefined;
+    sheet(`<h3>Sueño guardado ✓</h3><div class="sub">${S.sel===today()?'Así va tu semana':'Semana hasta '+fmtL(S.sel)}</div>${weekCard(end,'s').replace(/<h2[^>]*>.*?<\/h2>/,'')}
+     ${low&&S.sel===today()?`<button class="btn solid" data-act="lowopen" style="width:100%;margin-top:8px;background:#5B4B9A;border-color:#5B4B9A">Entrenar hoy en modo suave</button>`:''}
+     <button class="btn" data-act="close" style="width:100%;margin-top:8px">Listo</button>`);}catch(x){console.warn(x);}},120);},true);
+const _owf=openWeightFeedback;openWeightFeedback=function(){_owf.apply(this,arguments);try{const sh=document.getElementById('sheet'),bt=sh&&sh.querySelector('button');const html=weightBlock(S.sel);if(bt)bt.insertAdjacentHTML('beforebegin',html);}catch(e){}};
+const st=document.createElement('style');st.textContent=`.wk7{margin:6px 0 16px}.wk7s{background:var(--card,#fff);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:10px}.wk7h{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:15px}.wk7h em{font-style:normal;font-weight:600;font-size:12px;color:var(--gray)}
+.wk7m{display:flex;gap:22px;margin:8px 0 10px}.wk7m b{display:block;font:700 22px Archivo,sans-serif}.wk7m small{color:var(--gray);font-size:12px}
+.wk7bars{display:flex;gap:7px;align-items:flex-end}.wk7b{flex:1;text-align:center}.wk7t{height:64px;display:flex;align-items:flex-end;justify-content:center;background:rgba(128,128,128,.1);border-radius:8px;overflow:hidden}.wk7t i{display:block;width:100%;border-radius:6px 6px 0 0;transform-origin:bottom;animation:wk7g .6s ease both}.wk7t i.no{height:3px;opacity:.25;background:var(--gray)}@keyframes wk7g{from{transform:scaleY(0)}to{transform:none}}
+.wk7b small,.wk7dl small{display:block;margin-top:4px;font-size:11px;color:var(--gray)}.wk7b small.on,.wk7dl small.on{color:var(--ink,#1C1B19);font-weight:700}
+.wk7g{width:100%;height:56px;display:block}.wk7dl{display:flex;justify-content:space-between;padding:0 3px}.wk7dl small{flex:none;width:20px;text-align:center;margin:0}
+.wk7p{margin:10px 0 0;font-size:13px;line-height:1.4;color:var(--gray)}`;document.head.appendChild(st);
 })();
