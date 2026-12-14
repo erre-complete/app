@@ -4105,10 +4105,10 @@ function calc(){const sh=SH(),por=AL_PORC[goal()],tot={};
       if(f[1]&&f[1][0]){const u=Math.max(1,Math.ceil(g/f[1][0]-0.01));txt=u+' '+(u>1?f[1][2]:f[1][1]);}
       else{const r=Math.max(50,Math.ceil(g/50)*50);txt=r>=1000?(r/1000).toString().replace('.',',')+' kg':r+' g';}
       return {key:k,food,txt,e:AL_FE[food]||(food==='Pechuga de pollo'?'🍗':'')};}).sort((a,b)=>a.food.localeCompare(b.food,'es'))})).filter(c=>c.rows.length);}
-const XT=()=>{const sh=SH();sh.extra=Array.isArray(sh.extra)?sh.extra:[];return sh.extra;};
+const XT=()=>{const sh=SH();sh.extra=Array.isArray(sh.extra)?sh.extra:[];sh.nostar=Array.isArray(sh.nostar)?sh.nostar:[];(window.__STAR||[]).forEach(f=>{const id='star-'+f.id;if(!sh.nostar.includes(id)&&!sh.extra.some(x=>x.id===id))sh.extra.push({id,n:f.n,q:f.buy,e:f.e});});return sh.extra;};
 function xHTML(){const sh=SH(),X=XT();return `<div class="alsl alsx" style="--c:#B8860B"><h4>⭐ Mis alimentos</h4>${X.map(x=>`<div class="alsxr"><button class="alsr${sh.chk['x|'+x.id]?' ok':''}" data-alshop="chk" data-k="${esc('x|'+x.id)}"><i>${sh.chk['x|'+x.id]?'✓':''}</i><span>${x.e||'🛒'} ${esc(x.n)}</span><b>${esc(x.q||'')}</b></button><button class="alsxd" data-alshop="delx" data-k="${esc(x.id)}" aria-label="Quitar">✕</button></div>`).join('')}<div class="alsxa"><input id="alsxin" type="text" placeholder="Añadir alimento (ej. Aguacates ×3)" maxlength="60" autocomplete="off"><button data-alshop="addx" aria-label="Añadir">＋</button></div></div>`;}
 window.alShopAdd=function(n,q,e,id){const X=XT();id=id||('u'+Date.now().toString(36));if(X.some(x=>x.id===id))return false;X.push({id,n,q:q||'',e:e||''});save();return true;};
-window.alShopHas=function(id){return XT().some(x=>x.id===id);};
+window.alShopHas=function(id){return XT().some(x=>x.id===id);};window.alShopRemoveStar=function(id){const sh=SH();XT();const i=sh.extra.findIndex(x=>x.id===id);if(i>=0)sh.extra.splice(i,1);if(!sh.nostar.includes(id))sh.nostar.push(id);save();};window.alShopReadd=function(id){const sh=SH();sh.nostar=(sh.nostar||[]).filter(x=>x!==id);save();return XT().some(x=>x.id===id);};
 function asText(){const sh=SH(),L=calc();return '🛒 Lista de compras · '+sh.days+' días · según mi plan\n\n'+L.map(c=>c.ic+' '+c.n+'\n'+c.rows.map(r=>'• '+r.food.replace(/ \(½\)/,'')+': '+r.txt).join('\n')).join('\n\n')+(XT().length?'\n\n⭐ Mis alimentos\n'+XT().map(x=>'• '+x.n+(x.q?': '+x.q:'')).join('\n'):'')+'\n\n(Cantidades aproximadas, en crudo. ERRE Complete)';}
 function view(){const sh=SH(),L=calc();
   const days=[3,5,7].map(d=>`<button class="${sh.days===d?'on':''}" data-alshop="days" data-v="${d}">${d} días</button>`).join('');
@@ -4143,7 +4143,7 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
   if(a==='auto'){const r=recent();AL_M.forEach(([k])=>sh.sel[k]=r[k].filter(nm=>AL_O[k].some(o=>o[0]===nm)));sh.chk={};save();show();return;}
   if(a==='clear'){sh.chk={};save();show();return;}
   if(a==='addx'){const inp=document.getElementById('alsxin'),v=inp?inp.value.trim():'';if(!v)return;const m=v.match(/^(.*?)\s*[×x]\s*(\d+[\w.,]*)$/i);window.alShopAdd(m?m[1].trim():v,m?m[2]:'','','u'+Date.now().toString(36));show();return;}
-  if(a==='delx'){const k=t.dataset.k,X=XT(),i=X.findIndex(x=>x.id===k);if(i>=0)X.splice(i,1);delete sh.chk['x|'+k];save();show();return;}
+  if(a==='delx'){const k=t.dataset.k,X=XT(),i=X.findIndex(x=>x.id===k);if(k.indexOf('star-')===0){window.alShopRemoveStar(k);}else if(i>=0)X.splice(i,1);delete sh.chk['x|'+k];save();show();return;}
   if(a==='copy'){const tx=asText();(navigator.clipboard?navigator.clipboard.writeText(tx):Promise.reject()).then(()=>{t.textContent='✓ Copiada';},()=>{const ta=document.createElement('textarea');ta.value=tx;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');t.textContent='✓ Copiada';}catch(x){}ta.remove();});return;}
   if(a==='share'){const tx=asText();if(navigator.share)navigator.share({text:tx}).catch(()=>{});else{try{navigator.clipboard.writeText(tx);t.textContent='✓ Copiada';}catch(x){}}return;}
 },true);
@@ -7273,9 +7273,15 @@ const STAR=[
 {id:'calabaza',e:'🎃',n:'Semillas de calabaza',fr:'Todos los días',po:'20–30 g (un puñado)',buy:'200 g',why:['Magnesio (alrededor del 35–40 % de lo que necesitas al día en una porción) y zinc.','Unos 8 g de proteína en 28 g.'],pre:['Son calóricas: ~160 kcal por 28 g.','Elígelas sin sal para no sumar sodio.']},
 {id:'miel',e:'🍯',n:'Miel de abejas',fr:'Ocasional, con medida',po:'1 cucharadita (7 g)',buy:'1 frasco pequeño',why:['Tiene antioxidantes y es algo mejor que el azúcar refinado, pero sigue siendo azúcar.','Útil como endulzante natural en avena, yogur o té.'],pre:['Cuenta como azúcar añadido: ~21 kcal por cucharadita.','Nunca a menores de 12 meses.']},
 {id:'linaza',e:'🌾',n:'Semillas de linaza',fr:'Todos los días',po:'1–2 cucharadas molidas (7–14 g)',buy:'100 g',why:['Omega-3 de origen vegetal (ALA), fibra y lignanos.','Molida se aprovecha mejor: entera suele pasar sin digerirse.'],pre:['Súbela de a poco y toma agua con ella para no hincharte.','Guárdala molida en nevera o congelador.','Embarazo: consúltalo con tu médico.']},
+{id:'salmon',e:'🐟',n:'Salmón y sardinas',fr:'2 veces por semana',po:'100–150 g cocido',buy:'300 g',why:['Pescado graso: omega-3 EPA y DHA, que el cuerpo usa directo.','La guía de la AHA sugiere 2 porciones de pescado a la semana, mejor si es graso.','También aportan proteína de calidad y vitamina D.'],pre:['Prefiere sardinas, salmón o caballa sobre pescados grandes (atún, pez espada), que acumulan más mercurio.','Embarazo: elige opciones bajas en mercurio y consulta a tu médico.']},
+{id:'lentejas',e:'🫘',n:'Lentejas',fr:'3–4 veces por semana',po:'½ taza cocida (~100 g)',buy:'250 g secas',why:['Proteína vegetal, fibra, hierro y folato por muy poco dinero.','Dan saciedad y se llevan bien con arroz o verduras.'],pre:['Súbelas de a poco si tu digestión es sensible.','El hierro vegetal se absorbe mejor con algo de vitamina C (limón, pimentón).']},
+{id:'yogurgriego',e:'🥣',n:'Yogur griego natural',fr:'Todos los días',po:'150–200 g, sin azúcar',buy:'1 kg',why:['Mucha proteína por porción y calcio.','Fácil de combinar con fruta, avena y semillas.'],pre:['Elige natural, sin azúcar añadida.','Si no toleras la lactosa, busca versión deslactosada.']},
+{id:'aguacate',e:'🥑',n:'Aguacate',fr:'3–5 veces por semana',po:'¼–½ unidad (50–100 g)',buy:'3 und',why:['Grasas monoinsaturadas, fibra y potasio.','Ayuda a sentirte lleno.'],pre:['Es calórico (~160 kcal por 100 g): cuenta como grasa de tu día.']},
+{id:'nueces',e:'🌰',n:'Nueces',fr:'Casi todos los días',po:'25–30 g (un puñado)',buy:'150 g',why:['Omega-3 vegetal (ALA), fibra y grasas saludables.','Un puñado pequeño al día es la porción habitual en estudios.'],pre:['Calóricas: ~185 kcal por 28 g.','Alergia a frutos secos: evítalas.']},
+{id:'espinaca',e:'🥬',n:'Espinaca',fr:'Varias veces por semana',po:'1–2 puñados (50–100 g)',buy:'300 g',why:['Hierro, folato, magnesio y vitamina K.','Cabe en huevos, batidos, sopas y ensaladas.'],pre:['Contiene oxalatos: si tienes antecedentes de cálculos renales de oxalato, modera la cantidad.','Si tomas anticoagulantes, mantén una cantidad constante (vitamina K) y consulta a tu médico.']},
 {id:'chia',e:'🌱',n:'Semillas de chía',fr:'Todos los días',po:'1–2 cucharadas (15–30 g)',buy:'150 g',why:['Mucha fibra (~10 g en 28 g) y omega-3 ALA, más calcio y magnesio.','Forma gel: te da saciedad.'],pre:['Remójala 10–15 minutos y toma agua; seca puede caer pesada.','Empieza con 1 cucharada si no estás acostumbrado/a a tanta fibra.']}
 ];
-const SRC='Fuentes: Harvard Health, American Heart Association, NHS, Mayo Clinic, Cleveland Clinic, ConsumerLab y USDA. Información general: no reemplaza a tu médico o nutricionista.';
+window.__STAR=STAR;const SRC='Fuentes: Harvard Health, American Heart Association, NHS, Mayo Clinic, Cleveland Clinic, ConsumerLab y USDA. Información general: no reemplaza a tu médico o nutricionista.';
 function starDetail(id){const f=STAR.find(x=>x.id===id);if(!f)return;const has=window.alShopHas&&window.alShopHas('star-'+id);
   nmOpen('nmstar',`${f.e} ${esc(f.n)}`,`<div class="stchips"><span><small>Frecuencia</small><b>${f.fr}</b></span><span><small>Porción</small><b>${f.po}</b></span></div>
    <div class="stl">Por qué es estrella</div><ul class="stu">${f.why.map(x=>`<li>${x}</li>`).join('')}</ul>
@@ -7283,7 +7289,7 @@ function starDetail(id){const f=STAR.find(x=>x.id===id);if(!f)return;const has=w
    <button class="stadd${has?' ok':''}" data-star="add" data-id="${f.id}">${has?'✓ En tu lista de compras':'🛒 Añadir a mi lista de compras'}</button><p class="stsrc">${SRC}</p>`,'tall');}
 function starAll(){nmOpen('nmstar','⭐ Alimentos estrella',`<p class="stsub">Pocos alimentos, mucho valor. Toca uno para ver cuánto y cada cuánto.</p><div class="stgrid">${STAR.map(f=>`<button data-star="open" data-id="${f.id}"><i>${f.e}</i><b>${esc(f.n)}</b><small>${f.fr}</small></button>`).join('')}</div>`,'tall');}
 function starRow(){const d=document.createElement('div');d.className='afs';d.innerHTML=`<div class="afsh"><b>⭐ Alimentos estrella</b><button data-star="all">Ver todos</button></div><div class="afsc">${STAR.map(f=>`<button class="afsk" data-star="open" data-id="${f.id}"><i>${f.e}</i><b>${esc(f.n)}</b><small>${f.fr}</small></button>`).join('')}</div>`;return d;}
-function alimStar(){if(S.tab!=='alim'||S.role==='coach')return;const app=document.getElementById('app');if(!app||app.querySelector('.afs'))return;const ald=[...app.children].filter(e=>e.classList.contains('ald')).pop();if(ald)ald.after(starRow());}
+function alimStar(){if(S.tab!=='alim'||S.role==='coach')return;const app=document.getElementById('app');if(!app||app.querySelector('.afs'))return;const rg=app.querySelector(':scope > .ahrs')||[...app.children].find(e=>e.classList.contains('dcbtn'));if(rg)rg.after(starRow());}
 /* --- Progreso: pestañas Sueño/Peso/Comida y chips de Hitos --- */
 function spTabs(){const c=document.querySelector('#pgxov .pgxc');if(!c||S.pgx!=='sp'||c.querySelector('.pgxtb'))return;const w=c.querySelector('.wk7');if(!w)return;
   const kids=[...w.children],g=e=>/Sueño|☾/.test(e.textContent.slice(0,14))?'sl':/Peso|⚖/.test(e.textContent.slice(0,12))?'pe':/Alimentaci|🍽/.test(e.textContent.slice(0,16))?'co':'';
@@ -7315,7 +7321,7 @@ render=function(){if(!S.profile)S.pfx=null;const p0=document.getElementById('pfx
 document.addEventListener('click',e=>{const T=e.target;if(!T||!T.closest)return;
   if(T.classList&&T.classList.contains('nmov')){e.stopPropagation();if(T.id==='pfxov'){S.pfx=null;}nmClose(T.id);return;}
   let t=T.closest('[data-nm]');if(t){e.stopPropagation();if(t.dataset.id==='pfxov')S.pfx=null;nmClose(t.dataset.id);return;}
-  t=T.closest('[data-star]');if(t){e.stopPropagation();const a=t.dataset.star;if(a==='open')starDetail(t.dataset.id);else if(a==='all')starAll();else if(a==='add'){const f=STAR.find(x=>x.id===t.dataset.id);if(f&&window.alShopAdd){const ok=window.alShopAdd(f.n,f.buy,f.e,'star-'+f.id);t.classList.add('ok');t.textContent=ok?'✓ Añadido a tu lista de compras':'✓ Ya está en tu lista';try{toast(ok?'Añadido a tu lista 🛒':'Ya estaba en tu lista');}catch(x){}}}return;}
+  t=T.closest('[data-star]');if(t){e.stopPropagation();const a=t.dataset.star;if(a==='open')starDetail(t.dataset.id);else if(a==='all')starAll();else if(a==='add'){const f=STAR.find(x=>x.id===t.dataset.id);if(f&&window.alShopAdd){const ok=!window.alShopHas('star-'+f.id)?(window.alShopReadd('star-'+f.id),true):false;t.classList.add('ok');t.textContent=ok?'✓ Añadido a tu lista de compras':'✓ Ya está en tu lista';try{toast(ok?'Añadido a tu lista 🛒':'Ya estaba en tu lista');}catch(x){}}}return;}
   t=T.closest('[data-pgxt]');if(t){e.stopPropagation();window.__pgxt=t.dataset.pgxt;const c=document.querySelector('#pgxov .pgxc');if(c){c.dataset.t=window.__pgxt;c.querySelectorAll('[data-pgxt]').forEach(b=>b.classList.toggle('on',b===t));}return;}
   t=T.closest('[data-pgxh]');if(t){e.stopPropagation();window.__pgxhi=+t.dataset.pgxh;render();return;}
   t=T.closest('[data-pfx]');if(t){e.stopPropagation();S.pfx=t.dataset.pfx;render();return;}},true);
@@ -7335,7 +7341,7 @@ const st=document.createElement('style');st.textContent=`
 .stgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.stgrid button{background:var(--card,#fff);border:1px solid var(--line,#DCD6CC);border-radius:14px;padding:10px 6px;color:inherit;display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center}.stgrid i{font-style:normal;font-size:26px}.stgrid b{font-size:12.5px}.stgrid small{font-size:10.5px;color:var(--gray,#6B665E);line-height:1.2}
 .afs{margin:0 0 12px}.afsh{display:flex;justify-content:space-between;align-items:center;margin:0 2px 6px}.afsh b{font:700 15px Archivo,sans-serif}.afsh button{border:0;background:none;color:var(--gray,#6B665E);font-size:13px;font-weight:600}
 .afsc{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 6px;-webkit-overflow-scrolling:touch}.afsc::-webkit-scrollbar{display:none}
-.afsk{flex:0 0 112px;scroll-snap-align:start;background:var(--card,#fff);border:1px solid var(--line,#DCD6CC);border-radius:16px;padding:10px 8px;color:inherit;display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center}.afsk i{font-style:normal;font-size:28px}.afsk b{font-size:13px}.afsk small{font-size:10.5px;color:var(--gray,#6B665E);line-height:1.2}
+.afsk{flex:0 0 auto;scroll-snap-align:start;background:var(--card,#fff);border:1px solid var(--line,#DCD6CC);border-radius:99px;padding:7px 13px 7px 9px;color:inherit;display:flex;flex-direction:row;align-items:center;gap:6px;white-space:nowrap}.afsk i{font-style:normal;font-size:19px}.afsk b{font-size:13px}.afsk small{display:none}.afs{margin:0 0 8px}.afsh{margin:0 2px 4px}.afsh b{font-size:13px}
 .al6car{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 0 6px}.al6car::-webkit-scrollbar{display:none}.al6car .alc{flex:0 0 156px;width:156px;scroll-snap-align:start}
 .al6sh.all .al6car{display:grid;grid-template-columns:1fr 1fr;overflow:visible}.al6sh.all .al6car .alc{flex:none;width:auto}.al6sh.all{max-height:80vh}
 .al6all{width:100%;margin-top:6px;border:1.5px solid var(--line,#CFC9BF);background:none;border-radius:12px;padding:11px;color:inherit;font:700 14px Archivo,sans-serif}
@@ -7374,3 +7380,58 @@ document.addEventListener('click',e=>{const T=e.target;if(!T||!T.closest)return;
   if(T.id==='nmtg'||(T.closest('[data-nm="close"]')&&T.closest('#nmtg'))){e.stopPropagation();S.tg=null;S.pv=null;save();window.nmClose('nmtg');render();}},true);
 const st=document.createElement('style');st.textContent=`.sheet-bg.on{background:rgba(8,8,10,.45)!important;-webkit-backdrop-filter:blur(10px)!important;backdrop-filter:blur(10px)!important}#sheet{border-radius:24px 24px 0 0!important;max-height:74vh!important;padding-top:8px!important}#sheet::before{content:'';display:block;width:40px;height:5px;border-radius:3px;background:var(--line,#CFC9BF);margin:0 auto 12px}#nmtg{z-index:60}.nmsh.xl{max-height:82vh}#nmtg .nmc .progress{margin:0 0 10px}#nmtg .lblbtn{display:none}`;document.head.appendChild(st);
 })();
+
+/* ===== Hábitos y Respiración: hoja con blur, tarjetas visuales y carruseles automáticos ===== */
+(function(){
+const r1=render;
+const CIR=(p,c,sz,sw,inner)=>{const R=(sz-sw)/2,C=2*Math.PI*R,q=Math.max(0,Math.min(1,p||0));return `<svg width="${sz}" height="${sz}" viewBox="0 0 ${sz} ${sz}" class="hbxs"><circle cx="${sz/2}" cy="${sz/2}" r="${R}" fill="none" stroke="var(--line)" stroke-width="${sw}"/><circle cx="${sz/2}" cy="${sz/2}" r="${R}" fill="none" stroke="${c}" stroke-width="${sw}" stroke-linecap="round" stroke-dasharray="${(C*q).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 ${sz/2} ${sz/2})"/></svg>`;};
+function sheetify(app){
+  const cards=[...app.querySelectorAll('.hbc')];let pick=null;
+  for(const c of cards){const t=c.querySelector('[data-hb],[data-rb]');if(!t)continue;const key=t.dataset.hb?'hb.'+t.dataset.hb:'rb.'+t.dataset.rb;if((S.exp||{})[key]&&c.children.length>1){pick={c,key};break;}}
+  if(!pick)return;const {c,key}=pick,nm=c.querySelector('.hbn b'),ic=c.querySelector('.hbi');
+  if(c.parentNode===app){const cl=c.cloneNode(true);[...cl.children].forEach(ch=>{if(!ch.classList.contains('hbr'))ch.remove();});c.replaceWith(cl);}else c.remove();
+  const o=window.nmOpen('nmhb',(ic?ic.textContent+' ':'')+esc(nm?nm.textContent:'Hábito'),'','tall');o.dataset.key=key;o.querySelector('.nmc').appendChild(c);
+  if(window.__hbs)o.querySelector('.nmsh').scrollTop=window.__hbs;}
+function visual(app){
+  if(S.tab!=='habitos'||app.querySelector('.hbx2'))return;const hero=app.querySelector(':scope > .hbhero'),cards=[...app.querySelectorAll(':scope > .hbc')];if(!hero||!cards.length)return;
+  const m=hero.textContent.match(/(\d+)\s*de\s*(\d+)/)||[0,0,1],dn=+m[1],tot=Math.max(1,+m[2]),p=dn/tot,col=getComputedStyle(hero).getPropertyValue('--c')||'#C0392B';
+  const msg=dn===0?'Empieza con uno pequeño':dn>=tot?'¡Día completo! 🔥':p>=.5?'Vas muy bien, sigue':'Buen comienzo';
+  const h=document.createElement('div');h.className='hbx2';h.innerHTML=`<div class="hbxr">${CIR(p,'#E0584B',74,8)}<b>${Math.round(p*100)}%</b></div><div class="hbxt"><small>Hoy</small><b>${dn} de ${tot} hábitos</b><span>${msg}</span></div>`;hero.replaceWith(h);
+  const g=document.createElement('div');g.className='hbg';
+  cards.forEach(c=>{const k=c.querySelector('.chk2'),o=c.querySelector('[data-hb]'),n=c.querySelector('.hbn b'),d=c.querySelector('.hbn small'),i=c.querySelector('.hbi'),done=k&&k.classList.contains('on');
+    const t=document.createElement('div');t.className='hbt'+(done?' done':'');t.style.cssText=c.getAttribute('style')||'';
+    t.innerHTML=`<button class="hbtk chk2${done?' on':''}" data-act="task" data-k="${k?k.dataset.k:''}" aria-label="Marcar">✓</button><button class="hbto" data-hb="${o?o.dataset.hb:''}"><span class="hbtc">${CIR(done?1:0,'var(--c)',60,5)}<em>${i?i.textContent:''}</em></span><b>${n?esc(n.textContent):''}</b><small>${d?esc(d.textContent):''}</small></button>`;
+    g.appendChild(t);});
+  cards[0].before(g);cards.forEach(c=>c.remove());}
+render=function(){
+  const old=document.getElementById('nmhb');if(old){const sh=old.querySelector('.nmsh');window.__hbs=sh?sh.scrollTop:0;old.remove();}
+  const x=r1.apply(this,arguments);
+  try{if((S.tab==='habitos'||S.tab==='recovery')&&!S.profile&&S.role!=='coach'&&window.nmOpen){const app=document.getElementById('app');if(app){sheetify(app);visual(app);}}else window.__hbs=0;}catch(e){console.warn('hbx',e);}
+  return x;};
+document.addEventListener('click',e=>{const T=e.target;if(!T||!T.closest)return;const o=T.id==='nmhb'?T:(T.closest('[data-nm="close"]')&&T.closest('#nmhb'));if(!o)return;
+  e.stopPropagation();const ov=document.getElementById('nmhb'),k=ov&&ov.dataset.key;if(k){S.exp=S.exp||{};S.exp[k]=false;save();}window.nmClose('nmhb');render();},true);
+/* carruseles automáticos: pasan solos cada 5 s y se pausan al tocarlos */
+let pause=0;['touchstart','pointerdown','wheel'].forEach(ev=>document.addEventListener(ev,e=>{if(e.target&&e.target.closest&&e.target.closest('.ihmbs,.afsc'))pause=Date.now()+9000;},{passive:true,capture:true}));
+function step(el,card){if(!el||!el.offsetParent||el.scrollWidth<=el.clientWidth+4)return;const kids=[...el.children];if(kids.length<2)return;
+  const nxt=el.scrollLeft+el.clientWidth>=el.scrollWidth-4?0:Math.min(el.scrollWidth-el.clientWidth,el.scrollLeft+(card?kids[0].getBoundingClientRect().width*2+16:el.clientWidth+8));
+  if(card)el.scrollTo({left:nxt,behavior:'smooth'});else{const w=kids[0].getBoundingClientRect().width+8,i=Math.round(el.scrollLeft/w),n=(i+1)%kids.length;el.scrollTo({left:n*w,behavior:'smooth'});}}
+setInterval(()=>{if(Date.now()<pause||document.hidden||document.body.style.overflow==='hidden')return;try{step(document.querySelector('.ihmbs'),false);step(document.querySelector('.afsc'),true);}catch(e){}},5000);
+const st=document.createElement('style');st.textContent=`
+#nmhb .chev{display:none}#nmhb .hbo{pointer-events:none}#nmhb .hbc{margin:0;border:0;background:none}
+.hbx2{display:flex;align-items:center;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px 16px;margin:0 0 12px}
+.hbxr{position:relative;width:74px;height:74px;flex:none}.hbxr svg{display:block}.hbxr b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 17px Archivo,sans-serif}
+.hbxt small{display:block;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--gray)}.hbxt b{display:block;font:700 20px Archivo,sans-serif;margin:1px 0}.hbxt span{font-size:13px;color:var(--gray)}
+.hbg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 12px}
+.hbt{position:relative;background:var(--card);border:1px solid var(--line);border-radius:20px;overflow:hidden}.hbt::before{content:'';position:absolute;left:0;right:0;top:0;height:4px;background:var(--c)}
+.hbt.done{background:color-mix(in srgb,var(--c) 16%,var(--card));border-color:var(--c)}
+.hbto{display:flex;flex-direction:column;align-items:center;gap:3px;width:100%;padding:18px 10px 14px;background:none;border:0;color:inherit;text-align:center}
+.hbtc{position:relative;width:60px;height:60px;margin-bottom:4px}.hbtc svg{position:absolute;inset:0}.hbtc em{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:28px}
+.hbto b{font:700 13.5px Archivo,sans-serif;line-height:1.2}.hbto small{font-size:11.5px;color:var(--gray)}
+.hbt .hbtk{position:absolute;top:8px;right:8px;width:30px;height:30px;min-width:30px;min-height:30px;font-size:14px}
+`;document.head.appendChild(st);
+})();
+
+/* ===== Hoja genérica (#sheet): se cierra tocando el blur o la ✕ ===== */
+(function(){const s0=sheet;sheet=function(h){s0.apply(this,arguments);try{const e=document.getElementById('sheet');if(e&&!e.querySelector('.shx'))e.insertAdjacentHTML('afterbegin','<button class="shx" data-shx="1" aria-label="Cerrar">✕</button>');e.scrollTop=0;}catch(x){}};
+document.addEventListener('click',e=>{const T=e.target;if(!T||!T.closest)return;if(T.id==='bg'||T.closest('[data-shx]')){e.stopPropagation();closeSheet();}},true);
+const st=document.createElement('style');st.textContent='#sheet .shx{position:sticky;top:0;float:right;z-index:2;width:34px;height:34px;border-radius:50%;border:0;background:var(--line,#DCD6CC);color:inherit;font-size:15px;margin:0 0 -34px 8px}';document.head.appendChild(st);})();
