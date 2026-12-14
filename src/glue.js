@@ -143,13 +143,14 @@ function realDB(){
     async coachAct(){return await sb.from('coach_activity').select('client_id,kind,text,created_at').order('created_at',{ascending:false}).limit(25).then(ok).catch(()=>[]);},
     async homeData(){
       const since=new Date(Date.now()-14*864e5).toISOString().slice(0,10),sf=p=>p.then(ok).catch(()=>[]);
-      const [fb,hi,cd,ca,act]=await Promise.all([
+      const [fb,hi,cd,ca,act,wt]=await Promise.all([
         sf(sb.from('session_feedback').select('client_id,log_date,grp,intensity,feel,note,duration_min,skip_reason').gte('log_date',since).order('log_date',{ascending:false}).limit(150)),
         sf(sb.from('chat_messages').select('client_id,body,created_at').eq('kind','hito').order('created_at',{ascending:false}).limit(40)),
         sf(sb.from('client_data').select('client_id,key,value').in('key',['prefs','excom','logs','sore'])),
         sf(sb.from('calls').select('client_id,starts_at').gte('starts_at',new Date().toISOString())),
-        DB.coachAct()]);
-      return {fb,hi,cd,ca,act};
+        DB.coachAct(),
+        sf(sb.from('weights').select('client_id,log_date,kg').gte('log_date',new Date(Date.now()-28*864e5).toISOString().slice(0,10)).limit(3000))]);
+      return {fb,hi,cd,ca,act,wt};
     },
     async lessons(){return ok(await sb.from('lessons').select('id,title,body,tag,active,created_at').order('created_at'));},
     async saveLesson(o,uid){const row={title:o.title,body:o.body,tag:o.tag,active:o.active!==false};if(o.id)ok(await sb.from('lessons').update(row).eq('id',o.id));else ok(await sb.from('lessons').insert(Object.assign({created_by:uid},row)));},
@@ -459,6 +460,7 @@ function cpHomeData(){
   (H.hi||[]).forEach(h=>{if(!nm[h.client_id])return;feed.push({d:bogota(h.created_at).date,cid:h.client_id,k:'hito',t:(h.body||'').replace(/^Hito logrado:\s*/,'desbloqueó: ')});});
   const prefs={},calls={},lgs={};(H.cd||[]).forEach(r=>{if(r.key==='logs')lgs[r.client_id]=r.value||{};if(r.key==='prefs')prefs[r.client_id]=r.value||{};else if(r.key==='excom'){const since=addD(tdy,-14);Object.keys(r.value||{}).forEach(id=>(r.value[id]||[]).forEach(c=>{if(nm[r.client_id]&&c.d>=since)feed.push({d:c.d,cid:r.client_id,k:'com',t:'comentó en '+((E[id]||{}).n||id),q:c.t});}));}});
   (H.ca||[]).forEach(c=>calls[c.client_id]=c.starts_at);
+  const WTM={};(H.wt||[]).forEach(r=>{(WTM[r.client_id]=WTM[r.client_id]||{})[r.log_date]=+r.kg;});
   const sores={};(H.cd||[]).forEach(r=>{if(r.key!=='sore'||!nm[r.client_id])return;sores[r.client_id]=r.value||{};const since=addD(tdy,-14);Object.keys(r.value||{}).forEach(d=>{const x=r.value[d];if(!x||!x.g||(x.at||d)<since)return;const ks=Object.keys(x.g).filter(g=>x.g[g]>0).sort((a,b)=>x.g[b]-x.g[a]);feed.push({d:x.at||d,cid:r.client_id,k:'sore',t:ks.length?'marcó agujetas: '+ks.slice(0,3).map(g=>g.toLowerCase()+' '+x.g[g]).join(', '):'marcó: sin agujetas'});});});
   feed.sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:0);
   C.forEach(c=>{
@@ -472,6 +474,7 @@ function cpHomeData(){
     (H.fb||[]).filter(f=>f.client_id===c.id&&f.feel==='molestia'&&f.log_date>=addD(tdy,-7)).slice(0,1).forEach(f=>al.push({s:0,k:c.id+'|mol|'+f.log_date,cid:c.id,t:'Reportó una molestia',q:fdate(f.log_date)+(f.note?' · “'+f.note+'”':'')+' Revisa y ajusta la rutina.'}));
     if(coachP&&has&&pf.start){const P=PERIOD[planOf(c)],raw=Math.floor(diffD(monOf(tdy),pf.start)/7)+1;if(raw>=1){const wk=((raw-1)%P.weeks)+1;if(wk===P.weeks)al.push({s:1,k:c.id+'|meso|'+monOf(tdy),cid:c.id,t:'Última semana del mesociclo',q:'Programa el siguiente antes del domingo.'});}}
     try{const sv=sores[c.id]||{},ds=Object.keys(sv).filter(d=>sv[d]&&sv[d].g&&d>=addD(tdy,-4)).sort().reverse()[0];if(ds&&coachP){const hi=Object.keys(sv[ds].g).filter(g=>sv[ds].g[g]>=8);if(hi.length)al.push({s:1,k:c.id+'|sore|'+ds,cid:c.id,t:'Agujetas muy fuertes: '+hi.map(g=>g.toLowerCase()+' '+sv[ds].g[g]).join(', '),q:'Quedó muy molido. Considera bajar volumen o carga en esa zona.'});}}catch(x){}
+    try{const wa=window.wtAnalyze&&coachP?window.wtAnalyze(WTM[c.id]||{},c.goal,tdy):null;if(wa&&!wa.stale&&wa.sig&&wa.sig.coach&&wa.sig.tone==='warn')al.push({s:1,k:c.id+'|wt|'+wa.sig.id+'|'+wa.last,cid:c.id,t:'Peso: '+wa.sig.title.toLowerCase(),q:wa.sig.coach+' Míralo en su ficha.'});}catch(x){}
     try{const pg=progSlots(lgs[c.id]||{});if(pg.length){const sig=pg.map(x=>x.last).sort().pop();al.push({s:1,k:c.id+'|prog|'+sig,cid:c.id,t:'Listo para subir peso en '+pg.length+' ejercicio'+(pg.length>1?'s':''),q:'Lleva varias sesiones con el mismo peso y con margen. Abre su ficha para ver cuáles.'});}}catch(x){}
     if(coachP&&!calls[c.id])al.push({s:2,k:c.id+'|call',cid:c.id,t:'Sin llamada 1:1 agendada',q:'Agéndala en su ficha, pestaña Hoy.'});
   });
@@ -559,7 +562,7 @@ function coachRender(keepInput){
        <section class="sec"><div class="sec-h"><b>Archivar o eliminar</b></div>${p.status==='archived'?'<div class="note" style="margin-bottom:8px">Cuenta archivada: no puede entrar a la app y no recibe avisos. Conservas todo su historial.</div><button class="btn solid" data-act="cparch" data-on="0" style="width:100%">Restaurar cliente</button>':'<div class="note" style="margin-bottom:8px">Archivar: deja de entrar a la app y sale de tu lista, pero conservas todo su historial y puedes restaurarlo cuando quieras.</div><button class="btn" data-act="cparch" data-on="1" style="width:100%">Archivar cliente</button>'}<div class="note" style="margin:14px 0 8px">Eliminar: borra la cuenta y TODOS sus datos para siempre (rutinas, registros, chat, fotos). Antes se guarda una copia de seguridad automática. No cancela su pago en Whop.</div><button class="btn" data-act="cpdelacc" style="width:100%;border-color:#B3261E;color:#B3261E">Eliminar cuenta y datos</button></section>
        ${(()=>{const bl=(CP.d.blobs||[]).find(x=>x.key==='freeOk'),on=!!(bl&&bl.value===true);return `<section class="sec"><div class="sec-h"><b>Entreno libre</b><em>${on?'Activado':'Desactivado'}</em></div><div class="note" style="margin-bottom:8px">Si lo activas, esta persona ve en Entrenar el botón "Crear mi entreno" y usa el mismo editor que tú para armar sesiones extra. No cambia su programa. Tú ves lo que arma en su calendario.</div><button class="btn${on?'':' solid'}" data-act="cpfreeok" style="width:100%">${on?'Desactivar entreno libre':'Activar entreno libre'}</button></section>`;})()}
        ${accSec()}
-       ${prioSec()}${typeof soreSec==="function"?soreSec():""}${typeof recSec==="function"?recSec():""}${typeof cycSec==="function"?cycSec():""}${cpMedSec()}
+       ${prioSec()}${typeof soreSec==="function"?soreSec():""}${typeof recSec==="function"?recSec():""}${typeof wtSec==="function"?wtSec():""}${typeof cycSec==="function"?cycSec():""}${cpMedSec()}
        ${cpGripsSec(d)}
        <section class="sec"><div class="sec-h"><b>Hitos celebrados</b></div><div class="note" style="margin-bottom:8px">Reinicia la celebración de un hito para que el cliente la vuelva a ver (y pueda compartirla). No borra sus registros.</div>
         ${(()=>{const bl=(CP.d.blobs||[]).find(x=>x.key==='msSeen'),L=Array.isArray(bl&&bl.value)?bl.value:[];return L.length?`<div class="chips">${L.map(t=>`<button class="chip" data-act="cphreset" data-t="${esc(t)}">↺ ${esc(t)}</button>`).join('')}</div>`:'<div class="note">Aún no tiene hitos celebrados.</div>';})()}
@@ -6966,3 +6969,80 @@ const st=document.createElement('style');st.textContent=`
 
 /* flechas ‹ › del resumen: zona de toque cómoda */
 (function(){const st=document.createElement('style');st.textContent=`.wk7nv2 button{min-width:40px;min-height:40px}`;document.head.appendChild(st);})();
+
+/* ===== Tendencia de peso: promedio 7 días, saltos de un día y señales (grasa, músculo, agua) ===== */
+(function(){
+const f1=v=>String(Math.round(v*10)/10).replace('.',',');
+const sg=v=>(v>0?'+':v<0?'−':'')+f1(Math.abs(v));
+const TN={good:'#4FB36A',info:'#3C8FC7',watch:'#F0A030',warn:'#D9453B'};
+function avgR(L,a,b){const x=L.filter(p=>p.d>=a&&p.d<=b);return x.length?{avg:x.reduce((s,p)=>s+p.w,0)/x.length,n:x.length}:null;}
+function wtAnalyze(W,goal,upTo){
+  upTo=upTo||today();const L=Object.keys(W||{}).filter(d=>d<=upTo&&W[d]>=20&&W[d]<=400).sort().map(d=>({d,w:+W[d]}));if(!L.length)return null;
+  const g=['bajar','aumentar'].includes(goal)?goal:'complete',last=L[L.length-1],lastD=last.d,w=last.w;
+  const cur=avgR(L,addD(lastD,-6),lastD),pre=avgR(L,addD(lastD,-13),addD(lastD,-7)),ref=avgR(L,addD(lastD,-7),addD(lastD,-1)),base=avgR(L.filter(p=>p.d<=addD(lastD,-3)),addD(lastD,-13),addD(lastD,-3));
+  const stale=diffD(upTo,lastD)>3,ready=cur.n>=4,avg=cur.avg,band=Math.max(0.6,avg*0.01),big=Math.max(0.8,avg*0.011);
+  const pct=(cur.n>=3&&pre&&pre.n>=3)?(cur.avg-pre.avg)/pre.avg*100:null,delta=pct!=null?cur.avg-pre.avg:null;
+  const jump=ref&&ref.n>=3?w-ref.avg:null,dev=w-avg;
+  let run=0,dir=0;if(base&&base.n>=3){const thr=Math.max(0.5,base.avg*0.007);const s=w-base.avg>=thr?1:w-base.avg<=-thr?-1:0;if(s){dir=s;for(let i=L.length-1;i>=0&&run<5;i--){if(diffD(lastD,L[i].d)>6)break;const t=(L[i].w-base.avg)*s;if(t>=thr)run++;else break;}}}
+  const a={L,last:lastD,w,avg:ready?avg:null,n:cur.n,ready,stale,band,big,pct,delta,jump,dev,run,dir,goal:g,base:base?base.avg:null,ref:ref?ref.avg:null};
+  const S={};
+  if(!ready){S.id='warm';S.tone='info';S.icon='⏳';S.title='Calculando tu promedio';S.lines=['Con 4 registros en 7 días empezamos a calcular tu promedio y tu tendencia. Llevas '+cur.n+' de 4.'];S.coach='';a.sig=S;return a;}
+  const rate=pct!=null?(sg(pct)+' %'):'';
+  const sustDown=run>=3&&dir<0&&Math.abs(w-base.avg)>=Math.max(0.9,base.avg*0.013),sustUp=run>=3&&dir>0,rateDown=pct!=null&&pct<=(g==='bajar'?-1:-0.5),rateUp=pct!=null&&pct>=0.5;
+  if(sustDown||rateDown){
+    if(g==='aumentar'){S.id='down_gain';S.tone='warn';S.icon='⚠️';S.title='Estás bajando y tu meta es subir';S.lines=['Tu promedio va hacia abajo'+(pct!=null?' ('+sg(delta)+' kg, '+rate+' en la semana)':'')+'. Si buscas ganar, probablemente estás comiendo menos de lo que necesitas. Sube un poco las comidas y cuéntaselo a tu coach.'];S.coach='Quiere aumentar y su promedio baja.';}
+    else{S.id='muscle';S.tone='warn';S.icon='💪';S.title='Bajando muy rápido';S.lines=['Tu promedio'+(pct!=null?' bajó '+f1(Math.abs(delta))+' kg ('+f1(Math.abs(pct))+' % en la semana)':' va bajando varios días seguidos')+'. Cuando el peso cae muy rápido aumenta el riesgo de perder músculo, no solo grasa. La guía general es bajar entre 0,5 y 1 % de tu peso por semana.','Sube un poco las comidas (sobre todo la proteína), cuida el sueño y mantén tu fuerza en el gimnasio.'];S.coach='Su promedio baja muy rápido: riesgo de perder músculo.';}
+  }else if(sustUp&&g!=='aumentar'){
+    S.id='fat';S.tone='warn';S.icon='🧈';S.title='Posible subida de grasa';S.lines=['Llevas '+run+' días seguidos por encima de tu promedio'+(pct!=null&&pct>0?' y tu semana sube '+f1(delta)+' kg':'')+'. Una subida que se sostiene ya no es solo agua: puede ser grasa extra.','Revisa porciones, comidas libres y fines de semana. Líquidos y hormonas (incluido el ciclo) también mueven el peso; si coincide con un día de carga de carbos, es normal.'];S.coach='Lleva '+run+' días por encima de su promedio.';
+  }else if(rateUp&&g!=='aumentar'&&run>=2){
+    S.id='fat';S.tone='watch';S.icon='🧈';S.title='Tu promedio sube';S.lines=['Tu promedio semanal subió '+f1(delta)+' kg ('+f1(pct)+' %). Si sigue 2 semanas, revisa porciones y comidas libres. Ojo con el agua y la sal.'];S.coach='Promedio semanal al alza.';
+  }else if(g==='aumentar'&&pct!=null&&pct>0.5){
+    S.id='fast_gain';S.tone='watch';S.icon='🧈';S.title='Subiendo algo rápido';S.lines=['Tu promedio sube '+f1(delta)+' kg ('+f1(pct)+' % en la semana). Una parte puede ser grasa extra: para ganar músculo con poca grasa lo ideal es subir entre 0,25 y 0,5 % por semana.'];S.coach='Sube más rápido de lo ideal.';
+  }else if(run===2&&dir>0&&g!=='aumentar'){
+    S.id='watch_up';S.tone='watch';S.icon='👀';S.title='Dos días por encima de tu promedio';S.lines=['Todavía puede ser agua, sal o glucógeno. Si mañana sigue arriba, ya lo miramos como tendencia.'];S.coach='';
+  }else if(jump!=null&&Math.abs(jump)>=big){
+    const up=jump>0,jv=Math.abs(dev);S.id=up?'water_up':'water_down';S.tone='info';S.icon='💧';S.title=up?'Salto de un día: casi seguro agua':'Bajada de un día: casi seguro agua';
+    S.lines=[up?'Estás '+f1(jv)+' kg sobre tu promedio. En un solo día casi nunca es grasa: subir 1 kg de grasa pide unas 7.700 kcal de más. Lo más probable es agua y glucógeno (carbos), sal, comida sin digerir, poco sueño o el ciclo.':'Estás '+f1(jv)+' kg bajo tu promedio. En un día es agua y glucógeno (menos carbos o sal, sudor, intestino vacío), no grasa. No lo celebres ni te asustes.','Mañana suele acomodarse. Lo que cuenta es el promedio.'];S.coach='';
+  }else{
+    if(g==='bajar'){if(pct==null){S.id='ok';S.tone='good';S.icon='✅';S.title='Todo dentro de tu rango';S.lines=['Hoy estás dentro de tu rango normal.'];}else if(pct<=-0.25){S.id='good';S.tone='good';S.icon='✅';S.title='Ritmo ideal para bajar';S.lines=['Tu promedio bajó '+f1(Math.abs(delta))+' kg ('+f1(Math.abs(pct))+' % en la semana). Es un ritmo sostenible: sigue así.'];}else if(pct<0.25){S.id='stable';S.tone='info';S.icon='➖';S.title='Peso estable';S.lines=['Tu promedio se mantiene. Mira la tendencia de 2 a 3 semanas, tus medidas y cómo te ves.'];}else{S.id='up_loss';S.tone='watch';S.icon='👀';S.title='Tu promedio sube un poco';S.lines=['Sube '+f1(delta)+' kg en la semana. Puede ser agua; si sigue, revisa porciones.'];}}
+    else if(g==='aumentar'){if(pct==null||pct>=0.1){S.id='good';S.tone='good';S.icon='✅';S.title='Ritmo ideal para ganar';S.lines=[pct==null?'Hoy estás dentro de tu rango normal.':'Tu promedio sube '+f1(delta)+' kg ('+f1(pct)+' % en la semana). Buen ritmo.'];}else{S.id='slow';S.tone='watch';S.icon='👀';S.title='Casi no sube';S.lines=['Tu promedio casi no se mueve. Si quieres subir, probablemente necesitas comer un poco más.'];}}
+    else{S.id='good';S.tone='good';S.icon='✅';S.title='Peso estable';S.lines=['Justo lo que buscamos para mantener y recomponer. Mira también tu fuerza, tus medidas y cómo te sientes.'];}
+    S.coach='';
+  }
+  a.sig=S;return a;}
+window.wtAnalyze=wtAnalyze;
+function gauge(a){if(!a.ready)return '';const R=Math.max(a.big*2,Math.abs(a.dev)*1.3,1.6),x=v=>160+Math.max(-R,Math.min(R,v))/R*136,c=TN[a.sig.tone];
+  return `<svg class="wtxg" viewBox="0 0 320 78"><rect x="24" y="38" width="272" height="10" rx="5" fill="rgba(128,128,128,.22)"/><rect x="${x(-a.band)}" y="38" width="${x(a.band)-x(-a.band)}" height="10" rx="5" fill="#4FB36A" opacity=".55"/><line x1="160" y1="30" x2="160" y2="56" stroke="currentColor" stroke-width="2" opacity=".7"/><text x="160" y="72" text-anchor="middle" font-size="11" fill="currentColor" opacity=".7">promedio 7 días · ${f1(a.avg)}</text><g><line x1="${x(a.dev)}" y1="43" x2="${x(a.dev)}" y2="26" stroke="${c}" stroke-width="2"/><circle cx="${x(a.dev)}" cy="43" r="9" fill="${c}" stroke="#fff" stroke-width="2.5"/><text x="${Math.max(44,Math.min(276,x(a.dev)))}" y="18" text-anchor="middle" font-size="13" font-weight="800" fill="${c}">${f1(a.w)} kg · ${sg(a.dev)}</text></g></svg>`;}
+function trend(a){const last=a.last,P=a.L.filter(p=>p.d>=addD(last,-20));if(P.length<2)return '';const from=P[0].d,SP=Math.max(6,diffD(last,from));
+  const rows=P.map(p=>{const m=avgR(a.L,addD(p.d,-6),p.d);return {d:p.d,w:p.w,m:m&&m.n>=2?m.avg:null};}),vals=rows.flatMap(r=>[r.w].concat(r.m!=null?[r.m-a.band,r.m+a.band]:[]));
+  const mn=Math.min(...vals),mx=Math.max(...vals),pad=(mx-mn)*0.12||0.5,lo=mn-pad,hi=mx+pad,W=320,H=130,X=d=>14+diffD(d,from)/SP*(W-28),Y=v=>10+(1-(v-lo)/(hi-lo))*(H-34);
+  const A=rows.filter(r=>r.m!=null),poly=A.length>1?`<polygon points="${A.map(r=>X(r.d).toFixed(1)+','+Y(r.m+a.band).toFixed(1)).join(' ')} ${A.slice().reverse().map(r=>X(r.d).toFixed(1)+','+Y(r.m-a.band).toFixed(1)).join(' ')}" fill="#4FB36A" opacity=".16"/><polyline fill="none" stroke="#C0392B" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="${A.map(r=>X(r.d).toFixed(1)+','+Y(r.m).toFixed(1)).join(' ')}"/>`:'',c=TN[a.sig.tone],lr=rows[rows.length-1];
+  return `<svg class="wtxt" viewBox="0 0 ${W} ${H}">${poly}${rows.map((r,i)=>`<circle cx="${X(r.d).toFixed(1)}" cy="${Y(r.w).toFixed(1)}" r="${i===rows.length-1?6:3}" fill="${i===rows.length-1?c:'currentColor'}" ${i===rows.length-1?'stroke="#fff" stroke-width="2"':'opacity=".45"'}/>`).join('')}<text x="14" y="${H-8}" font-size="10" fill="currentColor" opacity=".6">${fdate?fdate(from):from}</text><text x="${W-14}" y="${H-8}" text-anchor="end" font-size="10" fill="currentColor" opacity=".6">${fdate?fdate(last):last}</text></svg><div class="wtxl"><span><i style="background:#C0392B"></i>Promedio 7 días</span><span><i style="background:rgba(128,128,128,.5)"></i>Cada registro</span><span><i style="background:#4FB36A;opacity:.5"></i>Tu rango normal</span></div>`;}
+function card(a,opt){opt=opt||{};if(!a)return '';const s=a.sig,c=TN[s.tone];
+  const wk=a.pct!=null?`<div class="wtxw"><b>${a.delta>0.04?'↗':a.delta<-0.04?'↘':'→'} ${sg(a.delta)} kg</b><span>promedio vs la semana pasada · ${sg(a.pct)} %</span></div>`:'';
+  return `<div class="wtx"><div class="wtxs" style="--c:${c}"><span class="wtxi">${s.icon}</span><div><b>${s.title}</b>${a.ready?`<small>Promedio 7 días: ${f1(a.avg)} kg</small>`:''}</div></div>${gauge(a)}<div class="wtxp">${s.lines.map(t=>`<p>${t}</p>`).join('')}</div>${wk}${opt.noChart?'':trend(a)}<p class="wtxn">Orientación general: no es un diagnóstico. El peso cambia por agua, sal, comidas y ciclo; mira siempre la tendencia, no un día.</p></div>`;}
+window.wtCard=card;
+function mine(){return wtAnalyze(S.weights,S.goal,today());}
+/* 1) al registrar el peso */
+const owf=openWeightFeedback;openWeightFeedback=function(){owf.apply(this,arguments);try{const sh=document.getElementById('sheet');if(!sh)return;const a=wtAnalyze(S.weights,S.goal,S.sel);if(!a)return;
+  const notes=[...sh.querySelectorAll('.note')],box=document.createElement('div');box.innerHTML=card(a);const first=notes[0];if(first)first.parentNode.insertBefore(box.firstChild,first);
+  if(notes.length){const d=document.createElement('details');d.className='wtxd';d.innerHTML='<summary>Más sobre tu semana y tu objetivo</summary>';notes[0].parentNode.insertBefore(d,notes[0]);notes.forEach(n=>d.appendChild(n));const sb=[...sh.querySelectorAll('.sub')].find(x=>/Orientación general/.test(x.textContent));if(sb)d.appendChild(sb);}}catch(e){console.warn('wt',e);}};
+/* 2) Progreso → Peso */
+const pgv=progresoView;progresoView=function(){const h=pgv.apply(this,arguments);try{if(S.prog&&S.prog.seg==='peso'){const a=mine();if(a){const i=h.indexOf('</div>');return h.slice(0,i+6)+'<h2 class="h2" style="margin:14px 0 8px">Tu tendencia</h2>'+card(a)+h.slice(i+6);}}}catch(e){}return h;};
+/* 3) Inicio: chip */
+const hvt=homeView;homeView=function(){const h=hvt.apply(this,arguments);try{if(S.tab!=='inicio'||S.sel!==today())return h;const a=mine();if(!a||!a.ready||a.stale)return h;const s=a.sig;
+  return `<button class="wtxc" data-act="wtopen" style="--c:${TN[s.tone]}"><span class="wtxi">${s.icon}</span><span class="wtxt2"><b>${s.title}</b><small>Promedio 7 días ${f1(a.avg)} kg${a.delta!=null?' · '+sg(a.delta)+' kg vs semana pasada':''}</small></span><span class="wtxch">›</span></button>`+h;}catch(e){return h;}};
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-act="wtopen"]');if(!t)return;e.stopPropagation();const a=mine();if(!a)return;sheet('<h3>Tu tendencia de peso</h3>'+card(a)+'<button class="btn solid" data-act="prog" style="width:100%;margin:10px 0 6px">Ver progreso</button><button class="btn" data-act="close" style="width:100%">Cerrar</button>');},true);
+/* 4) ficha del coach */
+window.wtSec=function(){try{const ws=(CP.d.weights||[]),W={};ws.forEach(r=>W[r.log_date]=+r.kg);const a=wtAnalyze(W,(CP.d.profile||{}).goal,today());if(!a)return '';return `<section class="sec"><div class="sec-h"><b>Tendencia de peso</b></div><div class="note" style="margin-bottom:6px">Así lo ve el cliente (meta: ${esc(((CP.d.profile||{}).goal)||'complete')}).</div>${card(a)}</section>`;}catch(e){return '';}};
+const st=document.createElement('style');st.textContent=`
+.wtx{border:1px solid var(--line);border-radius:18px;padding:12px;margin:8px 0;background:var(--card,#fff);color:inherit}
+.wtxs{display:flex;align-items:center;gap:10px;border-radius:14px;padding:10px 12px;background:color-mix(in srgb,var(--c) 18%,transparent);outline:1.5px solid var(--c)}.wtxs b{display:block;font-size:15px}.wtxs small{display:block;font-size:12px;color:var(--gray)}
+.wtxi{font-size:26px;flex:none}.wtxg{width:100%;display:block;margin:6px 0 0;color:inherit}.wtxt{width:100%;display:block;margin-top:8px;color:inherit}
+.wtxp p{margin:8px 2px 0;font-size:13.5px;line-height:1.45}.wtxw{display:flex;align-items:baseline;gap:8px;margin:10px 2px 0;flex-wrap:wrap}.wtxw b{font-size:16px}.wtxw span{font-size:12px;color:var(--gray)}
+.wtxl{display:flex;gap:12px;flex-wrap:wrap;margin:4px 2px 0}.wtxl span{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--gray)}.wtxl i{width:12px;height:8px;border-radius:3px;display:inline-block}
+.wtxn{font-size:11.5px;color:var(--gray);margin:10px 2px 0;line-height:1.35}
+.wtxd{margin:8px 0}.wtxd summary{font-weight:700;font-size:13px;padding:8px 2px;cursor:pointer}
+.wtxc{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:1px solid var(--line);border-left:5px solid var(--c);border-radius:16px;padding:11px 12px;margin:0 0 10px;background:var(--card,#fff);color:inherit}.wtxt2{flex:1;min-width:0}.wtxt2 b{display:block;font-size:14px}.wtxt2 small{display:block;font-size:12px;color:var(--gray)}.wtxch{font-size:18px;color:var(--gray)}
+`;document.head.appendChild(st);
+})();
