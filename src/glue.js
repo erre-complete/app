@@ -1874,7 +1874,7 @@ document.addEventListener('input',e=>{
 },true);
 /* ---- ejecución ---- */
 let CR=null,CAU=null,CIRA=null;
-const cirMus=()=>S.cirMusic!==false;
+const cirMus=()=>S.cirMusic===true;
 function cirAS(){try{if(navigator.audioSession)navigator.audioSession.type=cirMus()?'ambient':'playback';}catch(e){}}
 cirAS();
 function cirBeep(f,d,v){if(S.cirMute)return;try{CAU=CAU||new (window.AudioContext||window.webkitAudioContext)();
@@ -1933,7 +1933,7 @@ function cirDraw(){
   const el=document.getElementById('cirrun');if(!el||!CR)return;const s=CR.st[CR.i],col=CIRC[s.t],lab={prep:'PREPÁRATE',work:'TRABAJO',rest:'DESCANSO',cool:'COOLDOWN'}[s.t];
   const works=CR.st.filter(x=>x.t==='work').length,wi=CR.st.slice(0,CR.i+1).filter(x=>x.t==='work').length;
   el.style.background=col;{const h=String(col).replace('#',''),r=parseInt(h.slice(0,2),16),gg=parseInt(h.slice(2,4),16),bb=parseInt(h.slice(4,6),16),L=(0.299*r+0.587*gg+0.114*bb)/255;el.style.color=L>0.62?'#1C1B19':'#fff';el.classList.toggle('cirlight',L>0.62);}
-  el.innerHTML=`<button class="cirmute cirmus${cirMus()?'':' off'}" data-act="cirmusic" aria-label="Mi música" title="Mi música">🎧</button><button class="cirmute" data-act="cirmute" aria-label="Sonido">${S.cirMute?'🔇':'🔊'}</button><button class="cirmute cirvoice${S.cirVoice===false?' off':''}" data-act="cirvoice" aria-label="Voz">🗣</button><div class="cirtop"><b>${esc(CR.c.name||'Circuito')}</b><span>${s.R>1&&s.r?`Vuelta ${s.r}/${s.R} · `:''}${s.t==='work'?`Ejercicio ${wi}/${works}`:''}</span></div>
+  el.innerHTML=`<button class="cirmute" data-act="cirmute" aria-label="Sonido">${S.cirMute?'🔇':'🔊'}</button><button class="cirmute cirvoice${S.cirVoice===false?' off':''}" data-act="cirvoice" aria-label="Voz">🗣</button><button class="cirmode${cirMus()?'':' fi'}" data-act="cirmusic">${cirMus()?'🎧 Mi música · sin voz':'🔊 Sonido fiable · con voz'}<small>Toca para cambiar</small></button><div class="cirtop"><b>${esc(CR.c.name||'Circuito')}</b><span>${s.R>1&&s.r?`Vuelta ${s.r}/${s.R} · `:''}${s.t==='work'?`Ejercicio ${wi}/${works}`:''}</span></div>
    <div class="cirlab">${lab}</div><div class="cirbig" id="cirT">${cirFmt(Math.ceil(Math.max(0,(CR.paused?CR.left:CR.end-Date.now())/1000)))}</div>
    <div class="cirnm">${s.t==='work'?esc(s.n):esc(s.n)}</div>
    ${s.nx?`<div class="cirnx">Sigue: <b>${esc(s.nx)}</b></div>`:'<div class="cirnx">Último paso</div>'}
@@ -1961,7 +1961,7 @@ document.addEventListener('click',async e=>{
   else if(a==='cirpause'&&CR){if(CR.paused){CR.paused=false;CR.end=Date.now()+CR.left;}else{CR.paused=true;CR.left=Math.max(0,CR.end-Date.now());}cirDraw();}
   else if(a==='circlr'){if(t.dataset.k==='reset')S.cirColors={};else{S.cirColors=S.cirColors||{};S.cirColors[t.dataset.k]=t.dataset.c;}save();cirHome();}
   else if(a==='cirvoice'){S.cirVoice=S.cirVoice===false?true:false;save();t.classList.toggle('off',S.cirVoice===false);try{if(S.cirVoice===false)speechSynthesis.cancel();else cirSay('Voz activada');}catch(x){}}
-  else if(a==='cirmusic'){S.cirMusic=!cirMus();save();cirAS();t.classList.toggle('off',!cirMus());try{if(cirMus()){speechSynthesis.cancel();if(CIRA)CIRA.pause();}else if(CR&&!CR.paused){if(!CIRA){CIRA=new Audio('data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAESsAACJWAAACABAAZGF0YQAAAAA=');CIRA.loop=true;CIRA.setAttribute('playsinline','');}CIRA.play().catch(()=>{});}}catch(x){}toast(cirMus()?'Tu música sigue sonando (sin voz)':'Modo con voz activado: puede pausar tu música');}
+  else if(a==='cirmusic'){S.cirMusic=!cirMus();save();cirAS();t.classList.toggle('off',!cirMus());try{const m=document.querySelector('#cirrun .cirmode');if(m){m.classList.toggle('fi',!cirMus());m.firstChild.nodeValue=cirMus()?'🎧 Mi música · sin voz':'🔊 Sonido fiable · con voz';}}catch(x){}try{if(cirMus()){speechSynthesis.cancel();if(CIRA)CIRA.pause();}else if(CR&&!CR.paused){if(!CIRA){CIRA=new Audio('data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAESsAACJWAAACABAAZGF0YQAAAAA=');CIRA.loop=true;CIRA.setAttribute('playsinline','');}CIRA.play().catch(()=>{});}}catch(x){}toast(cirMus()?'Mi música: suena con tu Spotify. Si el iPhone está en silencio, no oirás beeps':'Sonido fiable: suena aunque el iPhone esté en silencio y puede pausar tu música');}
   else if(a==='cirmute'){S.cirMute=!S.cirMute;save();t.textContent=S.cirMute?'🔇':'🔊';}
   else if(a==='cirnext'&&CR){cirGo(CR.i+1);}
   else if(a==='cirprev'&&CR){cirGo(CR.i-1);}
