@@ -6954,3 +6954,12 @@ const st=document.createElement('style');st.textContent=`
 .rcxok{border-radius:20px;padding:22px 16px;text-align:center;color:#fff;margin-bottom:12px}.rcxok span{display:block;font-size:48px}.rcxok b{display:block;font-size:20px;margin-top:4px}.rcxok small{font-size:13px;opacity:.95}
 `;document.head.appendChild(st);
 })();
+
+/* --- Panel coach en el celular: los ajustes (tema, tamaño, avisos, cuenta) quedan plegados --- */
+(function(){
+  var OPEN=false;
+  const st=document.createElement('style');st.textContent=`@media(max-width:999px){.cpfoot .cpft{display:flex;align-items:center;gap:8px;width:100%;border:1px solid var(--line);border-radius:14px;padding:11px 14px;background:var(--card,#fff);color:inherit;font-weight:700;font-size:14px;min-height:44px;margin:0}.cpfoot .cpft span{flex:1;text-align:left}.cpfoot:not(.cpfo)>*:not(.cpft){display:none!important}}@media(min-width:1000px){.cpfoot .cpft{display:none}}`;document.head.appendChild(st);
+  let raf=0;const fix=()=>{raf=0;try{document.querySelectorAll('.cpfoot').forEach(f=>{if(!f.querySelector('.cpft')){const b=document.createElement('button');b.className='cpft';b.setAttribute('data-act','cpftog');b.innerHTML='<span>⚙︎ Ajustes y cuenta</span><i>'+(OPEN?'⌃':'⌄')+'</i>';f.insertBefore(b,f.firstChild);}f.classList.toggle('cpfo',OPEN);const i=f.querySelector('.cpft i');if(i)i.textContent=OPEN?'⌃':'⌄';});}catch(e){}};
+  new MutationObserver(()=>{if(!raf)raf=requestAnimationFrame(fix);}).observe(document.body,{childList:true,subtree:true});
+  document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-act="cpftog"]');if(!t)return;e.stopPropagation();OPEN=!OPEN;fix();},true);
+})();
