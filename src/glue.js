@@ -6692,3 +6692,74 @@ try{if(screen.orientation&&screen.orientation.lock)screen.orientation.lock('port
 const d=document.createElement('div');d.id='erreRot';d.innerHTML='<div><div style="font-size:42px">📱</div><b>Gira tu celular</b><small>ERRE se usa en vertical</small></div>';document.body.appendChild(d);
 const st=document.createElement('style');st.textContent=`#erreRot{display:none;position:fixed;inset:0;z-index:2147483000;background:#1C1B19;color:#fff;align-items:center;justify-content:center;text-align:center;font-family:Archivo,sans-serif}#erreRot b{display:block;font-size:20px;margin:8px 0 4px}#erreRot small{opacity:.7;font-size:13px}@media (orientation:landscape) and (max-height:500px) and (pointer:coarse){#erreRot{display:flex}}`;document.head.appendChild(st);
 })();
+
+/* ===== Cuéntame qué comiste (texto o dictado → comidas del día, sin IA) ===== */
+(function(){
+const nz=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9.,\s]/g,' ');
+const stem=t=>t.length>4?t.replace(/(es|s)$/,''):t.replace(/s$/,'');
+const NUMW={un:1,uno:1,una:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6,siete:7,ocho:8,nueve:9,diez:10,medio:.5,media:.5,par:2,mitad:.5};
+const UN=/^(porcion|porciones|pedazo|pedazos|trozo|trozos|tajada|tajadas|rebanada|rebanadas|cucharada|cucharadas|cucharadita|taza|tazas|vaso|vasos|plato|platos|unidad|unidades|scoop|scoops|gramos?|gr|g|kg|ml)$/;
+const STOP=new Set('no eso esto ese esa de del la el los las un una unos unas en mi como comi tome me hoy fue bueno bro entonces digamos eso ya con y mas tambien luego desayune almorce meriende cene comida pues que fueron era mas o a al le lo se'.split(' '));
+const ALIAS=[[/hojuelas de avena|avena en hojuelas|avena/,'Avena'],[/espagueti|spaghetti|pasta|fideo|macarron/,'Pasta'],[/carne de cerdo|cerdo|cochino/,'Cerdo magro'],[/higado/,'Hígado de res'],[/chia/,'Semillas (chía, girasol)'],[/tortilla/,'Tortilla de maíz'],[/pollo|pechuga/,'Pechuga de pollo'],[/^carne( de res)?$/,'Carne magra'],[/^pan$/,'Pan integral'],[/yogur/,'Yogurt griego']];
+let IDX=null;
+function idx(){if(IDX&&IDX.n===Object.keys(AL_FD).length)return IDX;const L=Object.keys(AL_FD).map(n=>{const u=AL_FD[n][1];const toks=nz(n).split(/\s+/).filter(t=>t&&!STOP.has(t)).map(stem);if(u){nz(u[1]+' '+u[2]).split(/\s+/).forEach(t=>t&&toks.push(stem(t)));}return {n,toks:Array.from(new Set(toks)),nt:nz(n).split(/\s+/).filter(t=>t&&!STOP.has(t)).length};});IDX={n:L.length,L};return IDX;}
+function findFood(words,raw){const txt=raw;for(const [re,nm] of ALIAS){if(re.test(txt)&&AL_FD[nm])return nm;}
+  const ct=words.map(stem);if(!ct.length)return null;let best=null,bs=0;
+  idx().L.forEach(f=>{const m=ct.filter(t=>f.toks.includes(t)).length;if(!m)return;const cov=m/ct.length,prec=m/Math.max(1,f.nt);const sc=cov*2+prec-(f.nt>m?0.01*(f.nt-m):0);if(cov>=.5&&sc>bs){bs=sc;best=f.n;}});return best;}
+function parseChunk(ch){const raw=nz(ch).replace(/\s+/g,' ').trim();if(!raw)return null;
+  const toks=raw.split(' ');let qty=null,unit=null,grams=null;const words=[];
+  for(let i=0;i<toks.length;i++){const t=toks[i];
+    if(/^\d+([.,]\d+)?$/.test(t)&&qty==null){qty=parseFloat(t.replace(',','.'));const nx=toks[i+1];if(nx&&/^(g|gr|gramos?|kg|ml)$/.test(nx)){unit=nx;i++;}continue;}
+    if(NUMW[t]!=null&&qty==null&&!(t==='una'&&0)){qty=NUMW[t];continue;}
+    if(UN.test(t)){unit=unit||t;continue;}
+    if(STOP.has(t))continue;words.push(t);}
+  if(!words.length)return null;
+  const nm=findFood(words,raw);if(!nm)return {miss:ch.trim()};
+  const f=AL_FD[nm],base=f[0],u=f[1];let q=qty==null?1:qty,g;
+  if(unit&&/^(g|gr|gramos?)$/.test(unit))g=qty==null?base:qty;else if(unit==='kg')g=q*1000;else if(unit==='ml')g=q;
+  else if(/^cucharad/.test(unit||''))g=q*15;else if(/^taza/.test(unit||''))g=q*150;else if(/^vaso/.test(unit||''))g=q*(/jugo|leche|batido|bebida/i.test(nm)?240:200);
+  else if(/^(pedazo|trozo|tajada|rebanada)/.test(unit||''))g=q*(u?u[0]:base*.5);
+  else if(/^plato/.test(unit||''))g=q*base*1.5;
+  else if(/^(porcion)/.test(unit||''))g=q*base;
+  else g=q*(u?u[0]:base);
+  return {n:nm,g:Math.max(1,Math.round(g))};}
+function parseAll(text){
+  const t=nz(text).replace(/\s+/g,' ');const re=/\b(desayun\w*|almor[cz]\w*|almuerz\w*|merend\w*|merienda\w*|onces|cen[ae]\w*)\b/g;const marks=[];let m;
+  while((m=re.exec(t))){const w=m[1],k=/^desayun/.test(w)?'d':/^(almor|almuerz)/.test(w)?'a':/^(merend|merienda|onces)/.test(w)?'m':'c';marks.push({k,i:m.index,e:m.index+w.length});}
+  const segs=[];if(!marks.length){const h=new Date().getHours();segs.push({k:h<10?'d':h<14?'a':h<17?'m':'c',txt:t});}
+  else marks.forEach((x,i)=>segs.push({k:x.k,txt:t.slice(x.e,i+1<marks.length?marks[i+1].i:t.length)}));
+  const out={},miss=[];
+  segs.forEach(s=>{s.txt.split(/,|;|\.\s|\sy\s|\scon\s|\smas\s|\stambien\s|\sluego\s|\sademas\s/).forEach(c=>{const r=parseChunk(c);if(!r)return;if(r.miss){if(r.miss.replace(/[.,]/g,"").trim().length>4)miss.push(r.miss);return;}
+    const L=out[s.k]=out[s.k]||[];const ex=L.find(x=>x.n===r.n);if(ex)ex.g+=r.g;else L.push(r);});});
+  return {out,miss};}
+window.dcParse=parseAll;
+var DC={text:'',res:null};
+const ML={d:['Desayuno','🌅'],a:['Almuerzo','☀️'],m:['Merienda','🍎'],c:['Cena','🌙']};
+const mk=it=>{try{return alFreeMacros([it]);}catch(e){return {kc:0,P:0};}};
+function prevHTML(){const R=DC.res;if(!R)return '';const ks=['d','a','m','c'].filter(k=>R.out[k]&&R.out[k].length);
+  if(!ks.length)return `<div class="dcm">No pude reconocer alimentos. Prueba con frases como "desayuné 4 huevos y un banano". Lo que no reconozca lo puedes añadir con el + de cada comida.</div>`;
+  let tk=0,tp=0;ks.forEach(k=>R.out[k].forEach(it=>{const x=mk(it);tk+=x.kc;tp+=x.P;}));
+  return ks.map(k=>{const L=R.out[k];let kc=0;L.forEach(it=>kc+=mk(it).kc);return `<div class="dcb"><div class="dch"><b>${ML[k][1]} ${ML[k][0]}</b><span>${Math.round(kc)} kcal</span></div>${L.map((it,i)=>{const x=mk(it);return `<div class="dci"><span class="dcn">${esc(it.n)}<small>${Math.round(x.kc)} kcal · ${Math.round(x.P)} g prot</small></span><span class="dcg"><input type="number" inputmode="numeric" value="${it.g}" data-act="dcg" data-k="${k}" data-i="${i}"><em>g</em></span><button class="dcx" data-act="dcx" data-k="${k}" data-i="${i}" aria-label="Quitar">✕</button></div>`;}).join('')}</div>`;}).join('')
+   +(R.miss.length?`<div class="dcm">No reconocí: ${R.miss.map(esc).join(', ')}. Añádelo a mano con el + de la comida.</div>`:'')
+   +`<div class="dct">Total: <b>${Math.round(tk)} kcal</b> · ${Math.round(tp)} g proteína</div><button class="btn solid" data-act="dcsave" style="width:100%;margin-top:10px">Registrar en mi día</button>`;}
+function dcHTML(){return `<h3>Cuéntame qué comiste</h3><div class="sub">Escribe o dicta con el micrófono del teclado. Puedes decir varias comidas de una vez.</div>
+  <textarea id="dctxt" class="fld" rows="5" placeholder="Ej: Desayuné 4 huevos con avena y un banano. En la merienda una papaya con chía. Almorcé arroz con espagueti y 2 porciones de cerdo.">${esc(DC.text)}</textarea>
+  <button class="btn solid" data-act="dcgo" style="width:100%;margin-top:8px">Entender</button><div id="dcprev">${prevHTML()}</div>`;}
+function dcOpen(){DC={text:'',res:null};sheet(dcHTML());}
+const gv=(id)=>{const e=document.getElementById(id);return e?e.value:'';};
+function dcSave(){const R=DC.res;if(!R)return;const st=alSt();let n=0,kc=0;
+  ['d','a','m','c'].forEach(k=>{const L=(R.out[k]||[]).filter(x=>x.g>0);if(!L.length)return;const s=st[k]=st[k]||{};s.free=s.free||[];
+    const nm=L.slice(0,2).map(x=>x.n.split(' ')[0]).join(' y ')+(L.length>2?'…':'');
+    s.free.push({id:Date.now().toString(36)+k,n:nm,items:L.map(x=>({n:x.n,g:x.g}))});n+=L.length;L.forEach(x=>kc+=mk(x).kc);});
+  if(!n){toast('No hay nada para registrar');return;}
+  save();closeSheet();render();toast('Registré '+n+' alimentos · ~'+Math.round(kc)+' kcal ✓');}
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-act^="dc"]');if(!t)return;const a=t.dataset.act;
+  if(a==='dcopen'){e.stopPropagation();dcOpen();return;}
+  if(a==='dcgo'){e.stopPropagation();DC.text=gv('dctxt');DC.res=parseAll(DC.text);const p=document.getElementById('dcprev');if(p)p.innerHTML=prevHTML();return;}
+  if(a==='dcx'){e.stopPropagation();const L=DC.res.out[t.dataset.k];L.splice(+t.dataset.i,1);const p=document.getElementById('dcprev');if(p)p.innerHTML=prevHTML();return;}
+  if(a==='dcsave'){e.stopPropagation();dcSave();return;}},true);
+document.addEventListener('change',e=>{const t=e.target;if(!t||!t.matches||!t.matches('input[data-act="dcg"]'))return;const it=DC.res&&DC.res.out[t.dataset.k]&&DC.res.out[t.dataset.k][+t.dataset.i];if(!it)return;it.g=Math.max(0,Math.round(+t.value||0));const p=document.getElementById('dcprev');if(p)p.innerHTML=prevHTML();},true);
+const av=alView;alView=function(){const h=av.apply(this,arguments);try{const i=h.indexOf('</div>')+6;return h.slice(0,i)+`<button class="dcbtn" data-act="dcopen"><span>🎙️</span><span class="dcbt"><b>Cuéntame qué comiste</b><small>Escribe o dicta y yo lo organizo por comidas</small></span><span class="dcg2">›</span></button>`+h.slice(i);}catch(e){return h;}};
+const st=document.createElement('style');st.textContent=`.dcbtn{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:1.5px dashed var(--line);border-radius:18px;padding:12px 14px;margin:0 0 12px;background:var(--card,#fff);color:inherit;font-size:24px}.dcbt{flex:1}.dcbt b{display:block;font-size:15px}.dcbt small{display:block;font-size:12px;opacity:.7;margin-top:2px}.dcg2{opacity:.5}
+.dcb{background:rgba(128,128,128,.08);border-radius:16px;padding:10px 12px;margin:10px 0}.dch{display:flex;justify-content:space-between;font-size:14px;margin-bottom:6px}.dch span{opacity:.7;font-size:12px}.dci{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid rgba(128,128,128,.15)}.dcn{flex:1;font-size:14px}.dcn small{display:block;font-size:11px;opacity:.65}.dcg{display:flex;align-items:center;gap:3px}.dcg input{width:60px;text-align:right;border:1px solid var(--line);border-radius:8px;padding:5px;background:transparent;color:inherit;font-size:14px}.dcg em{font-style:normal;font-size:12px;opacity:.7}.dcx{border:0;background:none;color:inherit;opacity:.5;font-size:16px;padding:4px 6px}.dcm{font-size:12px;opacity:.75;margin:10px 0}.dct{text-align:center;font-size:14px;margin-top:8px}`;document.head.appendChild(st);
+})();
