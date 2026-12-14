@@ -2226,7 +2226,7 @@ function realDB(){
         sb.from('chat_messages').select('id,sender_id,kind,body,created_at').eq('client_id',cid).order('created_at').then(ok),
         sb.from('calls').select('starts_at').eq('client_id',cid).gte('starts_at',new Date(Date.now()-36e5).toISOString()).order('starts_at').limit(1).then(ok),
         sb.from('progress_photos').select('month,angle,taken_at').eq('client_id',cid).then(ok)]);
-      let extra=[];try{extra=ok(await sb.from('client_data').select('key,value').eq('client_id',cid).in('key',['wnotes','sleep','excom','coachcom','logs','swaps','extras','cardio','cardioX','warmFA','fb','user','tasks','prefs','ctasks','freeOk','prio','alimplan','refw']));}catch(e){}
+      let extra=[];try{extra=ok(await sb.from('client_data').select('key,value').eq('client_id',cid).in('key',['wnotes','sleep','excom','coachcom','logs','swaps','extras','cardio','cardioX','warmFA','fb','user','tasks','prefs','ctasks','freeOk','prio','alimplan','sore','refw']));}catch(e){}
       const xv=k=>((extra.find(r=>r.key===k)||{}).value)||{};
       const data={};extra.forEach(r=>data[r.key]=r.value);
       return {profile,weights,steps,fb,chat,data,photos,call:calls[0]||null,wnotes:xv('wnotes'),sleep:xv('sleep'),excom:xv('excom')};
@@ -2269,7 +2269,7 @@ if(DB.updateClient){const _uc=DB.updateClient.bind(DB);DB.updateClient=async(cid
 if(DB.saveRoutine){const _sr=DB.saveRoutine.bind(DB);DB.saveRoutine=async(cid,n,d,uid)=>{const r=await _sr(cid,n,d,uid);try{if(uid&&cid!==uid){pushPlan(cid);DB.logAct(cid,'prog','Actualizó el programa «'+(n||'Programa')+'» ('+(d||[]).length+' workouts)');}}catch(e){}return r;};}
 let ME=null,PROFILE=null,LG={step:'email',email:'',err:'',busy:false},CHATT=null;
 const APPURL=()=>{try{const u=location.origin+location.pathname.replace(/[^/]*$/,'');return /^https?:/.test(u)?u:undefined;}catch(e){return undefined;}};
-const SLICES=['logs','swaps','extras','cardio','cardioX','tasks','warmFA','fb','sum','user','msSeen','lvSeen','wnotes','sleep','fidSeen','excom','coachcom','ctasks','circuits','lowE','prs','grips','cirColors','freeOn','freeOk','tz','prio','alimplan','alim'];
+const SLICES=['logs','swaps','extras','cardio','cardioX','tasks','warmFA','fb','sum','user','msSeen','lvSeen','wnotes','sleep','fidSeen','excom','coachcom','ctasks','circuits','lowE','prs','grips','cirColors','freeOn','freeOk','tz','prio','alimplan','alim','sore'];
 let HYD=false;/* true solo cuando ya se descargó lo guardado en la nube */
 const LAST={weights:{},steps:{},slices:{},prefs:'',fb:{},profile:'',chatKey:{},photos:{},upl:{}};
 let needs=false,syncing=false,pend=false,tmr=null;
@@ -2660,7 +2660,7 @@ function coachRender(keepInput){
        <section class="sec"><div class="sec-h"><b>Archivar o eliminar</b></div>${p.status==='archived'?'<div class="note" style="margin-bottom:8px">Cuenta archivada: no puede entrar a la app y no recibe avisos. Conservas todo su historial.</div><button class="btn solid" data-act="cparch" data-on="0" style="width:100%">Restaurar cliente</button>':'<div class="note" style="margin-bottom:8px">Archivar: deja de entrar a la app y sale de tu lista, pero conservas todo su historial y puedes restaurarlo cuando quieras.</div><button class="btn" data-act="cparch" data-on="1" style="width:100%">Archivar cliente</button>'}<div class="note" style="margin:14px 0 8px">Eliminar: borra la cuenta y TODOS sus datos para siempre (rutinas, registros, chat, fotos). Antes se guarda una copia de seguridad automática. No cancela su pago en Whop.</div><button class="btn" data-act="cpdelacc" style="width:100%;border-color:#B3261E;color:#B3261E">Eliminar cuenta y datos</button></section>
        ${(()=>{const bl=(CP.d.blobs||[]).find(x=>x.key==='freeOk'),on=!!(bl&&bl.value===true);return `<section class="sec"><div class="sec-h"><b>Entreno libre</b><em>${on?'Activado':'Desactivado'}</em></div><div class="note" style="margin-bottom:8px">Si lo activas, esta persona ve en Entrenar el botón "Crear mi entreno" y usa el mismo editor que tú para armar sesiones extra. No cambia su programa. Tú ves lo que arma en su calendario.</div><button class="btn${on?'':' solid'}" data-act="cpfreeok" style="width:100%">${on?'Desactivar entreno libre':'Activar entreno libre'}</button></section>`;})()}
        ${accSec()}
-       ${prioSec()}${cpMedSec()}
+       ${prioSec()}${typeof soreSec==='function'?soreSec():''}${cpMedSec()}
        ${cpGripsSec(d)}
        <section class="sec"><div class="sec-h"><b>Hitos celebrados</b></div><div class="note" style="margin-bottom:8px">Reinicia la celebración de un hito para que el cliente la vuelva a ver (y pueda compartirla). No borra sus registros.</div>
         ${(()=>{const bl=(CP.d.blobs||[]).find(x=>x.key==='msSeen'),L=Array.isArray(bl&&bl.value)?bl.value:[];return L.length?`<div class="chips">${L.map(t=>`<button class="chip" data-act="cphreset" data-t="${esc(t)}">↺ ${esc(t)}</button>`).join('')}</div>`:'<div class="note">Aún no tiene hitos celebrados.</div>';})()}
@@ -3824,12 +3824,12 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-act]
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}
 
 /* ---------- aviso de versión nueva ---------- */
-const APP_VER='13dec-2059';
+const APP_VER='13dec-2104';
 let NEWV=false,_pcT=0,_away=0,_hidAt=0;document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')_hidAt=Date.now();else if(_hidAt){_away=Date.now()-_hidAt;_hidAt=0;setTimeout(()=>{_away=0;},8000);}});
 async function pwaHard(){try{const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)));}catch(e){}try{const r=await navigator.serviceWorker.getRegistration();if(r)await r.update();}catch(e){}location.replace(location.pathname+'?u='+Date.now());}
 try{if(/[?&]u=\d+/.test(location.search))history.replaceState(history.state,'',location.pathname+location.hash);}catch(e){}
 function pwaBanner(){if(document.getElementById('pwaUp'))return;const d=document.createElement('div');d.id='pwaUp';d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));width:calc(100% - 24px);max-width:456px;z-index:90;display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;background:var(--btn,var(--ink,#1C1B19));color:#fff;box-shadow:0 6px 20px rgba(0,0,0,.25)';d.innerHTML='<span style="flex:1;font-size:13px;line-height:1.35"><b style="display:block;font-size:14px">Hay una versión nueva</b>Actualiza para ver lo último.</span><button id="pwaUpB" style="border:0;border-radius:99px;padding:9px 14px;font-weight:700;background:var(--red,#C0392B);color:#fff;cursor:pointer">Actualizar</button><button id="pwaUpX" aria-label="Luego" style="border:0;background:transparent;color:#bbb;padding:6px;cursor:pointer">✕</button>';document.body.appendChild(d);document.getElementById('pwaUpB').onclick=()=>pwaHard();document.getElementById('pwaUpX').onclick=()=>d.remove();}
-async function pwaCheck(){try{if(!navigator.onLine||location.protocol==='file:')return;const r=await fetch('index.html?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text(),m=t.match(/const APP_VER='([^']+)'/);if(m&&m[1]!==APP_VER&&m[1]!=='13dec-2059'){if((performance.now()<25000||_away>=20000)&&!sessionStorage.getItem('erre_rl_'+m[1])){sessionStorage.setItem('erre_rl_'+m[1],'1');pwaHard();return;}NEWV=true;pwaBanner();}else if(m){NEWV=false;}}catch(e){}}
+async function pwaCheck(){try{if(!navigator.onLine||location.protocol==='file:')return;const r=await fetch('index.html?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text(),m=t.match(/const APP_VER='([^']+)'/);if(m&&m[1]!==APP_VER&&m[1]!=='13dec-2104'){if((performance.now()<25000||_away>=20000)&&!sessionStorage.getItem('erre_rl_'+m[1])){sessionStorage.setItem('erre_rl_'+m[1],'1');pwaHard();return;}NEWV=true;pwaBanner();}else if(m){NEWV=false;}}catch(e){}}
 const pwaCheckT=()=>{const n=Date.now();if(n-_pcT<5000)return;_pcT=n;pwaCheck();};
 setTimeout(pwaCheckT,1500);setInterval(pwaCheck,45*1000);['visibilitychange','focus','pageshow','online'].forEach(ev=>window.addEventListener(ev,()=>{if(document.visibilityState==='visible')pwaCheckT();}));
 setInterval(()=>{try{if(!NEWV)return;document.querySelectorAll('.top .who small, .top small').forEach(s=>{if(s.querySelector('.newv'))return;const b=document.createElement('button');b.className='newv';b.setAttribute('data-act','pwaup');b.textContent='● Nueva versión';s.appendChild(b);});}catch(e){}},800);
@@ -8603,6 +8603,102 @@ function fix(root){if(!root)return;
 let tm=null;const obs=new MutationObserver(()=>{if(tm)return;tm=setTimeout(()=>{tm=null;if(on())fix(document.body);},60);});
 obs.observe(document.body,{childList:true,subtree:true,characterData:true});
 window.coachFix=fix;
+})();
+
+/* ===== Mini encuesta de agujetas (cuánto quedó molido cada grupo) ===== */
+(function(){
+const SG=['Pecho','Espalda','Hombro','Brazos','Pierna','Glúteo','Core'];
+const SGI={Pecho:'Pecho',Espalda:'Espalda',Hombro:'Hombros',Brazos:'Brazos',Pierna:'Piernas',Glúteo:'Glúteos',Core:'Abdomen y core'};
+const SC=v=>v==null||v<=0?'#D8D5CF':v<=3?'#6FBF73':v<=5?'#C9D04B':v<=7?'#F0A030':'#D9453B';
+const SW=v=>v==null?'—':v<=0?'Nada':v<=2?'Casi nada':v<=4?'Leve':v<=6?'Moderada':v<=8?'Fuerte':'Muy fuerte';
+var SQ={d:null,v:'f',g:null,val:{},tr:{}};
+const sdate=d=>cap(pd(d).toLocaleDateString('es-CO',{weekday:'long'}));
+function soreTarget(){ // sesión reciente sin responder: ayer o hasta 3 días atrás
+  try{const {days}=(window.fzDataT||fzData)(),t=today();S.sore=S.sore||{};
+    for(let i=1;i<=3;i++){const d=addD(t,-i);if(days[d]&&Object.keys(days[d]).length){if(S.sore[d])return null;return {d,tr:days[d]};}}
+  }catch(e){}return null;}
+function bodyS(){
+  const z=(g,sh)=>{const v=SQ.val[g],on=SQ.g===g,tr=SQ.tr[g];return `<g class="sbz${on?' sel':''}${tr?' trn':''}" data-act="sorez" data-g="${g}" fill="${SC(v)}">${sh}</g>`;};
+  const F=`<g stroke="rgba(0,0,0,.18)" stroke-width="1.2" stroke-linejoin="round">
+   <circle cx="100" cy="30" r="19" fill="#EAE6DF"/><rect x="92" y="46" width="16" height="12" fill="#EAE6DF"/>
+   ${z('Hombro','<circle cx="58" cy="72" r="15"/><circle cx="142" cy="72" r="15"/>')}
+   ${z('Pecho','<path d="M72 66h27v36c-14 4-25-2-29-12z"/><path d="M101 66h27l2 24c-4 10-15 16-29 12z"/>')}
+   ${z('Core','<rect x="80" y="106" width="40" height="52" rx="12"/>')}
+   ${z('Brazos','<rect x="36" y="86" width="19" height="62" rx="9"/><rect x="145" y="86" width="19" height="62" rx="9"/><rect x="32" y="150" width="17" height="50" rx="8"/><rect x="151" y="150" width="17" height="50" rx="8"/>')}
+   ${z('Pierna','<path d="M74 164h25l-3 100-4 74H78l-6-74z"/><path d="M101 164h25l2 100-6 74h-14l-4-74z"/>')}
+  </g>`;
+  const B=`<g stroke="rgba(0,0,0,.18)" stroke-width="1.2" stroke-linejoin="round">
+   <circle cx="100" cy="30" r="19" fill="#EAE6DF"/><rect x="92" y="46" width="16" height="12" fill="#EAE6DF"/>
+   ${z('Hombro','<circle cx="58" cy="72" r="15"/><circle cx="142" cy="72" r="15"/>')}
+   ${z('Espalda','<path d="M72 62h56l4 34-12 62H80L68 96z"/>')}
+   ${z('Brazos','<rect x="36" y="86" width="19" height="62" rx="9"/><rect x="145" y="86" width="19" height="62" rx="9"/><rect x="32" y="150" width="17" height="50" rx="8"/><rect x="151" y="150" width="17" height="50" rx="8"/>')}
+   ${z('Glúteo','<path d="M76 160h48l3 36c-4 14-22 16-27 4-5 12-23 10-27-4z"/>')}
+   ${z('Pierna','<path d="M76 206l22-2-2 60-4 74H80l-6-74z"/><path d="M102 204l22 2 2 54-6 78h-12l-4-74z"/>')}
+  </g>`;
+  return `<svg viewBox="0 0 200 350" class="sbody">${SQ.v==='f'?F:B}</svg>`;}
+function sorePanel(){
+  const g=SQ.g;if(!g)return `<div class="sph">Toca una zona del cuerpo para ponerle nota. ${Object.keys(SQ.tr).length?'Las que tienen aro punteado son las que trabajaste.':''}</div>`;
+  const v=SQ.val[g]==null?0:SQ.val[g];
+  return `<div class="spp"><div class="spt"><b>${SGI[g]}</b><span style="background:${SC(v)}">${v} · ${SW(v)}</span></div>
+   <input type="range" class="spr" min="0" max="10" step="1" value="${v}" data-act="sorer" style="--c:${SC(v)}">
+   <div class="spl"><small>0 nada</small><small>5 moderada</small><small>10 no puedo moverlo</small></div></div>`;}
+function soreHTML(){
+  const trl=Object.keys(SQ.tr);
+  return `<h3>¿Cómo quedaste de agujetas?</h3><div class="sub">Entrenaste el ${sdate(SQ.d).toLowerCase()}${trl.length?': '+trl.map(g=>SGI[g].toLowerCase()).join(', '):''}. Marca qué tan molida quedó cada zona.</div>
+  <div class="sptab"><button class="${SQ.v==='f'?'sel':''}" data-act="sorev" data-v="f">Frente</button><button class="${SQ.v==='b'?'sel':''}" data-act="sorev" data-v="b">Espalda</button></div>
+  <div id="sbody">${bodyS()}</div>
+  <div class="spch">${SG.map(g=>`<button class="${SQ.val[g]!=null?'stt':''}${SQ.tr[g]?' trn':''}${SQ.g===g?' sel':''}" data-act="sorez" data-g="${g}"><i style="background:${SC(SQ.val[g])}!important"></i>${SGI[g]}${SQ.val[g]!=null?' '+SQ.val[g]:''}</button>`).join('')}</div>
+  <div id="spanel">${sorePanel()}</div>
+  <button class="btn solid" data-act="soresave" style="width:100%;margin-top:12px">Guardar</button>
+  <button class="btn" data-act="sorenone" style="width:100%;margin-top:8px">No siento agujetas en nada</button>
+  <button class="spskip" data-act="soreskip">Ahora no</button>`;}
+function soreOpen(d,tr){SQ={d,v:'f',g:null,val:{},tr:tr||{}};const x=(S.sore||{})[d];if(x&&x.g)SQ.val=Object.assign({},x.g);const k=Object.keys(SQ.tr)[0];if(k)SQ.v=['Espalda','Glúteo'].includes(k)?'b':'f';sheet(soreHTML());}
+window.soreOpen=soreOpen;
+function soreRef(){const sh=document.getElementById('sheet');if(!sh)return;const b=sh.querySelector('#sbody'),p=sh.querySelector('#spanel');if(b)b.innerHTML=bodyS();if(p)p.innerHTML=sorePanel();const ch=sh.querySelector('.spch');if(ch){const t=document.createElement('div');t.innerHTML=soreHTML();ch.innerHTML=t.querySelector('.spch').innerHTML;}const tb=sh.querySelector('.sptab');if(tb)tb.querySelectorAll('button').forEach(x=>x.classList.toggle('sel',x.dataset.v===SQ.v));}
+function soreMsg(mx,avg,top){
+  const gr=top?SGI[top].toLowerCase():'';
+  if(mx<=0)return {t:'Sin agujetas',e:'💚',m:'Está bien. No sentir agujetas no significa que el entreno no sirvió: con el tiempo el cuerpo se acostumbra y duelen menos.'};
+  if(mx<=3)return {t:'Agujetas leves',e:'🟢',m:'Recuperación muy buena. Puedes entrenar normal; esas zonas ya están listas.'};
+  if(mx<=6)return {t:'Agujetas moderadas',e:'🟡',m:'Es lo normal después de un buen entreno. Si hoy toca '+gr+', calienta bien y entrena; si cuesta moverlo, baja un poco la carga.'};
+  if(mx<=8)return {t:'Agujetas fuertes',e:'🟠',m:'Quedó muy molido ('+gr+'). Deja esa zona descansar hoy o baja series y carga. La próxima vez no hace falta llegar a tanto.'};
+  return {t:'Agujetas muy fuertes',e:'🔴',m:'Te pasaste de carga en '+gr+'. Descansa esa zona, camina suave y toma agua. Si hay dolor punzante, hinchazón, o la orina se ve oscura, consulta a un profesional.'};}
+function soreSaved(d){
+  const o=(S.sore[d]||{}).g||{},ks=Object.keys(o),mx=ks.length?Math.max(...ks.map(k=>o[k])):0,top=ks.sort((a,b)=>o[b]-o[a])[0],m=soreMsg(mx,0,top);
+  sheet(`<h3>${m.e} ${m.t}</h3><div class="sub">${m.m}</div>
+   <div class="spsm">${SG.filter(g=>o[g]!=null).map(g=>`<div><i style="background:${SC(o[g])}!important"></i><b>${SGI[g]}</b><span>${o[g]}/10</span></div>`).join('')||'<div><b>Todo en 0</b></div>'}</div>
+   <div class="spx"><b>Lo que dice la ciencia</b>
+    <p>• <b>Agujetas no es igual a crecer.</b> Pueden aparecer cuando el ejercicio es nuevo o cambió el movimiento, y no miden la calidad del entreno. Puedes crecer sin agujetas.</p>
+    <p>• <b>Rango útil:</b> hasta 5 o 6 es normal. De 7 en adelante ya estorba tu próximo entreno, y 8 o más es pasarse. No hay un "punto óptimo", pero más no es mejor.</p>
+    <p>• <b>Tiempo:</b> suelen subir las primeras 24 h, llegar al pico entre 24 y 72 h y bajar solas. Hay casos que llegan hasta 5 a 7 días, sobre todo con ejercicio nuevo, mucho trabajo excéntrico o tras una pausa larga.</p>
+    <p>• <b>Si dura más de 72 h</b> con nota 6 o más, recorta el volumen de esa zona la próxima vez.</p>
+    ${isC()?'<p>• Tu coach ve estas notas para ajustarte las cargas.</p>':''}</div>
+   <button class="btn solid" data-act="close" style="width:100%;margin-top:10px">Listo</button>`);}
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-act^="sore"]');if(!t)return;const a=t.dataset.act;
+  if(a==='sorecard'){e.stopPropagation();const x=soreTarget();if(x)soreOpen(x.d,x.tr);return;}
+  if(a==='sorez'){e.stopPropagation();SQ.g=t.dataset.g;if(['Espalda','Glúteo'].includes(SQ.g))SQ.v='b';else if(['Pecho','Core'].includes(SQ.g))SQ.v='f';if(SQ.val[SQ.g]==null)SQ.val[SQ.g]=0;soreRef();return;}
+  if(a==='sorev'){e.stopPropagation();SQ.v=t.dataset.v;soreRef();return;}
+  if(a==='sorenone'){e.stopPropagation();S.sore=S.sore||{};S.sore[SQ.d]={g:{},at:today()};save();soreSaved(SQ.d);render();return;}
+  if(a==='soresave'){e.stopPropagation();S.sore=S.sore||{};const g={};Object.keys(SQ.val).forEach(k=>{if(SQ.val[k]!=null)g[k]=SQ.val[k];});Object.keys(SQ.tr).forEach(k=>{if(g[k]==null)g[k]=0;});S.sore[SQ.d]={g,at:today()};save();soreSaved(SQ.d);render();return;}
+  if(a==='soreskip'){e.stopPropagation();S.sore=S.sore||{};S.sore[SQ.d]={skip:1,at:today()};save();closeSheet();render();return;}
+},true);
+document.addEventListener('input',e=>{const t=e.target;if(!t||!t.matches||!t.matches('input[data-act="sorer"]'))return;SQ.val[SQ.g]=+t.value;const sh=document.getElementById('sheet');if(!sh)return;
+  t.style.setProperty('--c',SC(+t.value));const tt=sh.querySelector('.spt span');if(tt){tt.style.background=SC(+t.value);tt.textContent=t.value+' · '+SW(+t.value);}
+  const b=sh.querySelector('#sbody');if(b)b.innerHTML=bodyS();const ch=sh.querySelector('.spch');if(ch){const x=document.createElement('div');x.innerHTML=soreHTML();ch.innerHTML=x.querySelector('.spch').innerHTML;}},true);
+const hvS=homeView;homeView=function(){const h=hvS.apply(this,arguments);try{const x=soreTarget();if(!x)return h;const k=Object.keys(x.tr);
+  const c=`<button class="sorecard" data-act="sorecard"><span class="sci">💪</span><span class="sct"><b>¿Cómo amaneciste de agujetas?</b><small>Entrenaste ${sdate(x.d).toLowerCase()}: ${k.map(g=>SGI[g].toLowerCase()).join(', ')}. 20 segundos.</small></span><span class="scg">›</span></button>`;return c+h;}catch(e){return h;}};
+/* Coach: agujetas recientes en la ficha */
+window.soreSec=function(){try{const bl=(CP.d.blobs||[]).find(x=>x.key==='sore'),v=(bl&&bl.value)||{},ds=Object.keys(v).filter(k=>v[k]&&v[k].g).sort().reverse().slice(0,6);
+  const rows=ds.length?ds.map(d=>{const o=v[d].g,ks=Object.keys(o);return `<div class="scr"><b>${sdate(d).slice(0,3)} ${pd(d).getDate()}</b><span>${ks.length?ks.map(g=>`<em style="background:${SC(o[g])}">${SGI[g]} ${o[g]}</em>`).join(''):'<em style="background:color-mix(in srgb,#D8D5CF var(--tm,100%),var(--card,#FBFAF8))">Sin agujetas</em>'}</span></div>`;}).join(''):'<div class="note">Aún no ha respondido la encuesta de agujetas.</div>';
+  return `<section class="sec"><div class="sec-h"><b>Agujetas (último entreno)</b></div>${rows}</section>`;}catch(e){return '';}};
+const st=document.createElement('style');st.textContent=`.sbody{height:250px;display:block;margin:8px auto 0}.sbz{cursor:pointer;transition:fill .25s}.sbz.trn path,.sbz.trn circle,.sbz.trn rect{stroke:var(--ink,#1C1B19);stroke-dasharray:4 3;stroke-width:2}.sbz.sel path,.sbz.sel circle,.sbz.sel rect{stroke:var(--ink,#1C1B19);stroke-width:3;stroke-dasharray:none}
+.sptab{display:flex;gap:6px;justify-content:center;margin:12px 0 0}.sptab button{border:1px solid var(--line);background:var(--card,#fff);border-radius:999px;padding:7px 18px;font-weight:700;font-size:13px;color:inherit}.sptab button.sel{background:var(--btn,var(--ink,#1C1B19));color:#fff;border-color:var(--ink,#1C1B19)}
+.spch{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.spch button{display:flex;align-items:center;gap:6px;border:1.5px solid var(--line);background:var(--card,#fff);border-radius:999px;padding:7px 11px;font-size:13px;font-weight:600;color:inherit}.spch button i{width:12px;height:12px;border-radius:50%;display:block}.spch button.trn{border-style:dashed;border-color:var(--ink,#1C1B19)}.spch button.sel{background:var(--btn,var(--ink,#1C1B19));color:#fff}
+.sph{font-size:13px;color:var(--gray);text-align:center;padding:8px 6px}.spp{background:rgba(128,128,128,.08);border-radius:16px;padding:12px 14px}.spt{display:flex;justify-content:space-between;align-items:center;font-size:16px}.spt span{color:var(--ink,#1C1B19);font-weight:800;font-size:13px;border-radius:999px;padding:4px 10px}
+.spr{width:100%;margin:12px 0 2px;accent-color:var(--c,#6FBF73);height:28px}.spl{display:flex;justify-content:space-between}.spl small{font-size:10px;color:var(--gray)}.spskip{display:block;margin:10px auto 0;background:none;border:0;color:var(--gray);text-decoration:underline;font-size:13px}
+.spsm{display:flex;flex-direction:column;gap:6px;margin:10px 0}.spsm div{display:flex;align-items:center;gap:8px;font-size:14px}.spsm i{width:14px;height:14px;border-radius:50%}.spsm span{margin-left:auto;font-weight:800}
+.spx{background:rgba(128,128,128,.08);border-radius:16px;padding:12px 14px;font-size:13px;line-height:1.45}.spx p{margin:7px 0 0}
+.sorecard{animation:none;opacity:1;display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;border-radius:18px;padding:14px;margin:0 0 12px;background:linear-gradient(135deg,#FCEBD8,#F6D3C8);color:var(--ink,#1C1B19)}.sorecard .sci{font-size:26px}.sorecard .sct{flex:1}.sorecard b{display:block;font-size:15px}.sorecard small{display:block;font-size:12px;opacity:.75;margin-top:2px}.sorecard .scg{font-size:24px;opacity:.5}
+.scr{display:flex;gap:10px;align-items:flex-start;padding:6px 0;font-size:13px}.scr b{width:44px;flex:none}.scr span{display:flex;flex-wrap:wrap;gap:4px}.scr em{font-style:normal;font-weight:700;font-size:11px;border-radius:999px;padding:3px 8px;color:var(--ink,#1C1B19)}`;document.head.appendChild(st);
 })();
 
 /* ================= ERRE · Rutinas del coach: editor + plantillas + biblioteca ================= */
