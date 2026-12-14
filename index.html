@@ -3826,12 +3826,12 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-act]
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}
 
 /* ---------- aviso de versión nueva ---------- */
-const APP_VER='13dec-2141';
+const APP_VER='13dec-2149';
 let NEWV=false,_pcT=0,_away=0,_hidAt=0;document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')_hidAt=Date.now();else if(_hidAt){_away=Date.now()-_hidAt;_hidAt=0;setTimeout(()=>{_away=0;},8000);}});
 async function pwaHard(){try{const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)));}catch(e){}try{const r=await navigator.serviceWorker.getRegistration();if(r)await r.update();}catch(e){}location.replace(location.pathname+'?u='+Date.now());}
 try{if(/[?&]u=\d+/.test(location.search))history.replaceState(history.state,'',location.pathname+location.hash);}catch(e){}
 function pwaBanner(){if(document.getElementById('pwaUp'))return;const d=document.createElement('div');d.id='pwaUp';d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));width:calc(100% - 24px);max-width:456px;z-index:90;display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;background:var(--btn,var(--ink,#1C1B19));color:#fff;box-shadow:0 6px 20px rgba(0,0,0,.25)';d.innerHTML='<span style="flex:1;font-size:13px;line-height:1.35"><b style="display:block;font-size:14px">Hay una versión nueva</b>Actualiza para ver lo último.</span><button id="pwaUpB" style="border:0;border-radius:99px;padding:9px 14px;font-weight:700;background:var(--red,#C0392B);color:#fff;cursor:pointer">Actualizar</button><button id="pwaUpX" aria-label="Luego" style="border:0;background:transparent;color:#bbb;padding:6px;cursor:pointer">✕</button>';document.body.appendChild(d);document.getElementById('pwaUpB').onclick=()=>pwaHard();document.getElementById('pwaUpX').onclick=()=>d.remove();}
-async function pwaCheck(){try{if(!navigator.onLine||location.protocol==='file:')return;const r=await fetch('index.html?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text(),m=t.match(/const APP_VER='([^']+)'/);if(m&&m[1]!==APP_VER&&m[1]!=='13dec-2141'){if((performance.now()<25000||_away>=20000)&&!sessionStorage.getItem('erre_rl_'+m[1])){sessionStorage.setItem('erre_rl_'+m[1],'1');pwaHard();return;}NEWV=true;pwaBanner();}else if(m){NEWV=false;}}catch(e){}}
+async function pwaCheck(){try{if(!navigator.onLine||location.protocol==='file:')return;const r=await fetch('index.html?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text(),m=t.match(/const APP_VER='([^']+)'/);if(m&&m[1]!==APP_VER&&m[1]!=='13dec-2149'){if((performance.now()<25000||_away>=20000)&&!sessionStorage.getItem('erre_rl_'+m[1])){sessionStorage.setItem('erre_rl_'+m[1],'1');pwaHard();return;}NEWV=true;pwaBanner();}else if(m){NEWV=false;}}catch(e){}}
 const pwaCheckT=()=>{const n=Date.now();if(n-_pcT<5000)return;_pcT=n;pwaCheck();};
 setTimeout(pwaCheckT,1500);setInterval(pwaCheck,45*1000);['visibilitychange','focus','pageshow','online'].forEach(ev=>window.addEventListener(ev,()=>{if(document.visibilityState==='visible')pwaCheckT();}));
 setInterval(()=>{try{if(!NEWV)return;document.querySelectorAll('.top .who small, .top small').forEach(s=>{if(s.querySelector('.newv'))return;const b=document.createElement('button');b.className='newv';b.setAttribute('data-act','pwaup');b.textContent='● Nueva versión';s.appendChild(b);});}catch(e){}},800);
@@ -8878,6 +8878,25 @@ document.addEventListener('change',e=>{const t=e.target;if(!t||!t.matches||!t.ma
 const av=alView;alView=function(){const h=av.apply(this,arguments);try{const i=h.indexOf('</div>')+6;return h.slice(0,i)+`<button class="dcbtn" data-act="dcopen"><span>🎙️</span><span class="dcbt"><b>Cuéntame qué comiste</b><small>Escribe o dicta y yo lo organizo por comidas</small></span><span class="dcg2">›</span></button>`+h.slice(i);}catch(e){return h;}};
 const st=document.createElement('style');st.textContent=`.dcmic{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:8px;border:1.5px solid #D9453B;border-radius:14px;padding:12px;background:transparent;color:#D9453B;font-weight:800;font-size:15px}.dcmic.on{background:#D9453B;color:#fff;animation:dcp 1.2s infinite}@keyframes dcp{50%{opacity:.7}}.dcmh{font-size:12px;opacity:.7;margin:6px 2px 0;line-height:1.35}.dcbtn{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:1.5px dashed var(--line);border-radius:18px;padding:12px 14px;margin:0 0 12px;background:var(--card,#fff);color:inherit;font-size:24px}.dcbt{flex:1}.dcbt b{display:block;font-size:15px}.dcbt small{display:block;font-size:12px;opacity:.7;margin-top:2px}.dcg2{opacity:.5}
 .dcb{background:rgba(128,128,128,.08);border-radius:16px;padding:10px 12px;margin:10px 0}.dch{display:flex;justify-content:space-between;font-size:14px;margin-bottom:6px}.dch span{opacity:.7;font-size:12px}.dci{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid rgba(128,128,128,.15)}.dcn{flex:1;font-size:14px}.dcn small{display:block;font-size:11px;opacity:.65}.dcg{display:flex;align-items:center;gap:3px}.dcg input{width:60px;text-align:right;border:1px solid var(--line);border-radius:8px;padding:5px;background:transparent;color:inherit;font-size:14px}.dcg em{font-style:normal;font-size:12px;opacity:.7}.dcx{border:0;background:none;color:inherit;opacity:.5;font-size:16px;padding:4px 6px}.dcm{font-size:12px;opacity:.75;margin:10px 0}.dct{text-align:center;font-size:14px;margin-top:8px}`;document.head.appendChild(st);
+})();
+
+/* --- Encabezados: nunca partir palabras; achicar la letra hasta que quepa --- */
+(function(){
+  const st=document.createElement('style');st.textContent=`header.top .who h1{overflow-wrap:normal!important;word-break:normal!important;hyphens:none!important;-webkit-line-clamp:3!important;letter-spacing:.01em!important}header.top .who{min-width:0}`;document.head.appendChild(st);
+  let raf=0;
+  function fit(){raf=0;try{document.querySelectorAll('header.top .who h1').forEach(h=>{
+    h.style.removeProperty('font-size');
+    const cs=getComputedStyle(h);let fs=parseFloat(cs.fontSize),W=h.clientWidth;if(!W)return;
+    const words=(h.textContent||'').trim().split(/\s+/);
+    const m=document.createElement('span');m.style.cssText='position:absolute;visibility:hidden;white-space:nowrap;font:'+cs.font+';letter-spacing:'+cs.letterSpacing+';text-transform:'+cs.textTransform+';font-stretch:'+cs.fontStretch;
+    document.body.appendChild(m);
+    let longest=0;for(const w of words){m.textContent=w;longest=Math.max(longest,m.getBoundingClientRect().width);}
+    m.remove();
+    if(longest>W){const nf=Math.max(9,Math.floor(fs*W/longest*10)/10-0.3);h.style.setProperty('font-size',nf+'px','important');}
+  });}catch(e){}}
+  const q=()=>{if(!raf)raf=requestAnimationFrame(fit);};
+  const go=()=>{const a=document.getElementById('app');if(!a){setTimeout(go,300);return;}new MutationObserver(q).observe(a,{childList:true});addEventListener('resize',q);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(q);q();};
+  go();window.fitHdr=fit;
 })();
 
 /* ================= ERRE · Rutinas del coach: editor + plantillas + biblioteca ================= */
