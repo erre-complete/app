@@ -3826,12 +3826,12 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-act]
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}
 
 /* ---------- aviso de versión nueva ---------- */
-const APP_VER='13dec-2154';
+const APP_VER='14dec-0607';
 let NEWV=false,_pcT=0,_away=0,_hidAt=0;document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')_hidAt=Date.now();else if(_hidAt){_away=Date.now()-_hidAt;_hidAt=0;setTimeout(()=>{_away=0;},8000);}});
 async function pwaHard(){try{const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)));}catch(e){}try{const r=await navigator.serviceWorker.getRegistration();if(r)await r.update();}catch(e){}location.replace(location.pathname+'?u='+Date.now());}
 try{if(/[?&]u=\d+/.test(location.search))history.replaceState(history.state,'',location.pathname+location.hash);}catch(e){}
 function pwaBanner(){if(document.getElementById('pwaUp'))return;const d=document.createElement('div');d.id='pwaUp';d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));width:calc(100% - 24px);max-width:456px;z-index:90;display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;background:var(--btn,var(--ink,#1C1B19));color:#fff;box-shadow:0 6px 20px rgba(0,0,0,.25)';d.innerHTML='<span style="flex:1;font-size:13px;line-height:1.35"><b style="display:block;font-size:14px">Hay una versión nueva</b>Actualiza para ver lo último.</span><button id="pwaUpB" style="border:0;border-radius:99px;padding:9px 14px;font-weight:700;background:var(--red,#C0392B);color:#fff;cursor:pointer">Actualizar</button><button id="pwaUpX" aria-label="Luego" style="border:0;background:transparent;color:#bbb;padding:6px;cursor:pointer">✕</button>';document.body.appendChild(d);document.getElementById('pwaUpB').onclick=()=>pwaHard();document.getElementById('pwaUpX').onclick=()=>d.remove();}
-async function pwaCheck(){try{if(!navigator.onLine||location.protocol==='file:')return;const r=await fetch('index.html?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text(),m=t.match(/const APP_VER='([^']+)'/);if(m&&m[1]!==APP_VER&&m[1]!=='13dec-2154'){if((performance.now()<25000||_away>=20000)&&!sessionStorage.getItem('erre_rl_'+m[1])){sessionStorage.setItem('erre_rl_'+m[1],'1');pwaHard();return;}NEWV=true;pwaBanner();}else if(m){NEWV=false;}}catch(e){}}
+async function pwaCheck(){try{if(!navigator.onLine||location.protocol==='file:')return;const r=await fetch('index.html?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text(),m=t.match(/const APP_VER='([^']+)'/);if(m&&m[1]!==APP_VER&&m[1]!=='14dec-0607'){if((performance.now()<25000||_away>=20000)&&!sessionStorage.getItem('erre_rl_'+m[1])){sessionStorage.setItem('erre_rl_'+m[1],'1');pwaHard();return;}NEWV=true;pwaBanner();}else if(m){NEWV=false;}}catch(e){}}
 const pwaCheckT=()=>{const n=Date.now();if(n-_pcT<5000)return;_pcT=n;pwaCheck();};
 setTimeout(pwaCheckT,1500);setInterval(pwaCheck,45*1000);['visibilitychange','focus','pageshow','online'].forEach(ev=>window.addEventListener(ev,()=>{if(document.visibilityState==='visible')pwaCheckT();}));
 setInterval(()=>{try{if(!NEWV)return;document.querySelectorAll('.top .who small, .top small').forEach(s=>{if(s.querySelector('.newv'))return;const b=document.createElement('button');b.className='newv';b.setAttribute('data-act','pwaup');b.textContent='● Nueva versión';s.appendChild(b);});}catch(e){}},800);
@@ -8609,8 +8609,12 @@ window.coachFix=fix;
 
 /* ===== Mini encuesta de agujetas (cuánto quedó molido cada grupo) ===== */
 (function(){
-const SG=['Pecho','Espalda','Hombro','Brazos','Pierna','Glúteo','Core'];
-const SGI={Pecho:'Pecho',Espalda:'Espalda',Hombro:'Hombros',Brazos:'Brazos',Pierna:'Piernas',Glúteo:'Glúteos',Core:'Abdomen y core'};
+const SG=['Pecho','Hombro','Bíceps','Tríceps','Antebrazo','Espalda','Lumbar','Core','Glúteo','Cuádriceps','Isquios','Aductores','Pantorrilla'];
+const SGL=['Brazos','Pierna'],SGA=SG.concat(SGL);
+const SGI={Pecho:'Pecho',Espalda:'Espalda alta',Lumbar:'Lumbar',Hombro:'Hombros',Bíceps:'Bíceps',Tríceps:'Tríceps',Antebrazo:'Antebrazos',Brazos:'Brazos',Pierna:'Piernas',Cuádriceps:'Cuádriceps',Isquios:'Isquios',Aductores:'Aductores',Pantorrilla:'Pantorrillas',Glúteo:'Glúteos',Core:'Abdomen y core'};
+const SEXP={Brazos:['Bíceps','Tríceps','Antebrazo'],Pierna:['Cuádriceps','Isquios','Aductores','Pantorrilla']};
+const SBACK=['Espalda','Lumbar','Glúteo','Tríceps','Isquios'],SFRONT=['Pecho','Core','Bíceps','Cuádriceps','Aductores'];
+function sExp(o){const r={};Object.keys(o||{}).forEach(k=>{if(SEXP[k])SEXP[k].forEach(x=>{if(r[x]==null)r[x]=o[k];});else r[k]=o[k];});return r;}
 const SC=v=>v==null||v<=0?'#D8D5CF':v<=3?'#6FBF73':v<=5?'#C9D04B':v<=7?'#F0A030':'#D9453B';
 const SW=v=>v==null?'—':v<=0?'Nada':v<=2?'Casi nada':v<=4?'Leve':v<=6?'Moderada':v<=8?'Fuerte':'Muy fuerte';
 var SQ={d:null,v:'f',g:null,val:{},tr:{}};
@@ -8622,10 +8626,11 @@ function soreTarget(){ // sesión reciente sin responder: ayer o hasta 3 días a
 function bodySvg(val,view,sel,tr,ro){
   const z=(g,sh)=>{const v=val[g];return `<g class="sbz${sel===g?' sel':''}${tr&&tr[g]?' trn':''}"${ro?' style="pointer-events:none"':' data-act="sorez" data-g="'+g+'"'} fill="${SC(v)}">${sh}</g>`;};
   const HD='<circle cx="100" cy="30" r="19" fill="#EAE6DF"/><rect x="92" y="46" width="16" height="12" fill="#EAE6DF"/>';
-  const AR='<rect x="36" y="86" width="19" height="62" rx="9"/><rect x="145" y="86" width="19" height="62" rx="9"/><rect x="32" y="150" width="17" height="50" rx="8"/><rect x="151" y="150" width="17" height="50" rx="8"/>';
+  const UA='<rect x="36" y="86" width="19" height="62" rx="9"/><rect x="145" y="86" width="19" height="62" rx="9"/>',FA='<rect x="32" y="150" width="17" height="50" rx="8"/><rect x="151" y="150" width="17" height="50" rx="8"/>';
   const HM='<circle cx="58" cy="72" r="15"/><circle cx="142" cy="72" r="15"/>';
-  const F=`<g stroke="rgba(0,0,0,.18)" stroke-width="1.2" stroke-linejoin="round">${HD}${z('Hombro',HM)}${z('Pecho','<path d="M72 66h27v36c-14 4-25-2-29-12z"/><path d="M101 66h27l2 24c-4 10-15 16-29 12z"/>')}${z('Core','<rect x="80" y="106" width="40" height="52" rx="12"/>')}${z('Brazos',AR)}${z('Pierna','<path d="M74 164h25l-3 100-4 74H78l-6-74z"/><path d="M101 164h25l2 100-6 74h-14l-4-74z"/>')}</g>`;
-  const B=`<g stroke="rgba(0,0,0,.18)" stroke-width="1.2" stroke-linejoin="round">${HD}${z('Hombro',HM)}${z('Espalda','<path d="M72 62h56l4 34-12 62H80L68 96z"/>')}${z('Brazos',AR)}${z('Glúteo','<path d="M76 160h48l3 36c-4 14-22 16-27 4-5 12-23 10-27-4z"/>')}${z('Pierna','<path d="M76 206l22-2-2 60-4 74H80l-6-74z"/><path d="M102 204l22 2 2 54-6 78h-12l-4-74z"/>')}</g>`;
+  const CAL='<path d="M72 267H96L92 338H78z"/><path d="M128 267H104L108 338H122z"/>';
+  const F=`<g stroke="rgba(0,0,0,.18)" stroke-width="1.2" stroke-linejoin="round">${HD}${z('Hombro',HM)}${z('Pecho','<path d="M72 66h27v36c-14 4-25-2-29-12z"/><path d="M101 66h27l2 24c-4 10-15 16-29 12z"/>')}${z('Core','<rect x="80" y="106" width="40" height="52" rx="12"/>')}${z('Bíceps',UA)}${z('Antebrazo',FA)}${z('Cuádriceps','<path d="M74 164L91 168Q88 214 90 258L72 262z"/><path d="M126 164L109 168Q112 214 110 258L128 262z"/>')}${z('Aductores','<path d="M91 168L99 164L96 262L90 258Q88 214 91 168z"/><path d="M109 168L101 164L104 262L110 258Q112 214 109 168z"/>')}${z('Pantorrilla',CAL)}</g>`;
+  const B=`<g stroke="rgba(0,0,0,.18)" stroke-width="1.2" stroke-linejoin="round">${HD}${z('Hombro',HM)}${z('Espalda','<path d="M72 62H128L132 96L129 112H71L68 96z"/>')}${z('Lumbar','<path d="M71 114H129L120 158H80z"/>')}${z('Tríceps',UA)}${z('Antebrazo',FA)}${z('Glúteo','<path d="M76 160h48l3 36c-4 14-22 16-27 4-5 12-23 10-27-4z"/>')}${z('Isquios','<path d="M76 206L98 204L96 262L74 262z"/><path d="M102 204L124 206L126 262L104 262z"/>')}${z('Pantorrilla',CAL)}</g>`;
   return `<svg viewBox="0 0 200 350" class="sbody${ro?' sro':''}">${view==='f'?F:B}</svg>`;}
 function bodyS(){return bodySvg(SQ.val,SQ.v,SQ.g,SQ.tr,false);}
 function sorePanel(){
@@ -8644,7 +8649,7 @@ function soreHTML(){
   <button class="btn solid" data-act="soresave" style="width:100%;margin-top:12px">Guardar</button>
   <button class="btn" data-act="sorenone" style="width:100%;margin-top:8px">No siento agujetas en nada</button>
   <button class="spskip" data-act="soreskip">Ahora no</button>`;}
-function soreOpen(d,tr){SQ={d,v:'f',g:null,val:{},tr:tr||{}};const x=(S.sore||{})[d];if(x&&x.g)SQ.val=Object.assign({},x.g);const k=Object.keys(SQ.tr)[0];if(k)SQ.v=['Espalda','Glúteo'].includes(k)?'b':'f';sheet(soreHTML());}
+function soreOpen(d,tr){SQ={d,v:'f',g:null,val:{},tr:sExp(tr||{})};const x=(S.sore||{})[d];if(x&&x.g)SQ.val=sExp(x.g);const k=Object.keys(SQ.tr)[0];if(k)SQ.v=SBACK.includes(k)?'b':'f';sheet(soreHTML());}
 window.soreOpen=soreOpen;
 function soreRef(){const sh=document.getElementById('sheet');if(!sh)return;const b=sh.querySelector('#sbody'),p=sh.querySelector('#spanel');if(b)b.innerHTML=bodyS();if(p)p.innerHTML=sorePanel();const ch=sh.querySelector('.spch');if(ch){const t=document.createElement('div');t.innerHTML=soreHTML();ch.innerHTML=t.querySelector('.spch').innerHTML;}const tb=sh.querySelector('.sptab');if(tb)tb.querySelectorAll('button').forEach(x=>x.classList.toggle('sel',x.dataset.v===SQ.v));}
 function soreMsg(mx,avg,top){
@@ -8657,7 +8662,7 @@ function soreMsg(mx,avg,top){
 function soreSaved(d){
   const o=(S.sore[d]||{}).g||{},ks=Object.keys(o),mx=ks.length?Math.max(...ks.map(k=>o[k])):0,top=ks.sort((a,b)=>o[b]-o[a])[0],m=soreMsg(mx,0,top);
   sheet(`<h3>${m.e} ${m.t}</h3><div class="sub">${m.m}</div>
-   <div class="spsm">${SG.filter(g=>o[g]!=null).map(g=>`<div><i style="background:${SC(o[g])}!important"></i><b>${SGI[g]}</b><span>${o[g]}/10</span></div>`).join('')||'<div><b>Todo en 0</b></div>'}</div>
+   <div class="spsm">${SGA.filter(g=>o[g]!=null).map(g=>`<div><i style="background:${SC(o[g])}!important"></i><b>${SGI[g]}</b><span>${o[g]}/10</span></div>`).join('')||'<div><b>Todo en 0</b></div>'}</div>
    <div class="spx"><b>Lo que dice la ciencia</b>
     <p>• <b>Agujetas no es igual a crecer.</b> Pueden aparecer cuando el ejercicio es nuevo o cambió el movimiento, y no miden la calidad del entreno. Puedes crecer sin agujetas.</p>
     <p>• <b>Rango útil:</b> hasta 5 o 6 es normal. De 7 en adelante ya estorba tu próximo entreno, y 8 o más es pasarse. No hay un "punto óptimo", pero más no es mejor.</p>
@@ -8667,7 +8672,7 @@ function soreSaved(d){
    <button class="btn solid" data-act="close" style="width:100%;margin-top:10px">Listo</button>`);}
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-act^="sore"]');if(!t)return;const a=t.dataset.act;
   if(a==='sorecard'){e.stopPropagation();const x=soreTarget();if(x)soreOpen(x.d,x.tr);return;}
-  if(a==='sorez'){e.stopPropagation();SQ.g=t.dataset.g;if(['Espalda','Glúteo'].includes(SQ.g))SQ.v='b';else if(['Pecho','Core'].includes(SQ.g))SQ.v='f';if(SQ.val[SQ.g]==null)SQ.val[SQ.g]=0;soreRef();return;}
+  if(a==='sorez'){e.stopPropagation();SQ.g=t.dataset.g;if(SBACK.includes(SQ.g))SQ.v='b';else if(SFRONT.includes(SQ.g))SQ.v='f';if(SQ.val[SQ.g]==null)SQ.val[SQ.g]=0;soreRef();return;}
   if(a==='sorev'){e.stopPropagation();SQ.v=t.dataset.v;soreRef();return;}
   if(a==='sorenone'){e.stopPropagation();S.sore=S.sore||{};S.sore[SQ.d]={g:{},at:today()};save();soreSaved(SQ.d);render();return;}
   if(a==='soresave'){e.stopPropagation();S.sore=S.sore||{};const g={};Object.keys(SQ.val).forEach(k=>{if(SQ.val[k]!=null)g[k]=SQ.val[k];});Object.keys(SQ.tr).forEach(k=>{if(g[k]==null)g[k]=0;});S.sore[SQ.d]={g,at:today()};save();soreSaved(SQ.d);render();return;}
@@ -8687,8 +8692,8 @@ function soreSummary(data,who){const K=SKS[who],R=soreRange(K);data=data||{};
   const nav=`<div class="wk7ctl"><div class="wk7tg"><button data-sk="m:${who}:w" class="${K.m==='w'?'on':''}">Semana</button><button data-sk="m:${who}:m" class="${K.m==='m'?'on':''}">Mes</button></div><div class="wk7nv2"><button data-sk="prev:${who}" aria-label="Anterior">‹</button><b>${R.lb}</b><button data-sk="next:${who}" ${R.dis?'disabled':''} aria-label="Siguiente">›</button></div></div>`;
   if(!es.length)return nav+`<div class="wk7s"><p class="wk7p" style="margin:0">${Object.keys(data).length?'No hay respuestas en este periodo.':'Aún no hay respuestas de agujetas. Aparece una tarjeta en Inicio al día siguiente de entrenar.'}</p></div>`;
   const agg={};es.forEach(d=>{const g=data[d].g;Object.keys(g).forEach(k=>{const a=agg[k]=agg[k]||{n:0,s:0,mx:0};a.n++;a.s+=g[k];a.mx=Math.max(a.mx,g[k]);});});
-  const ks=SG.filter(g=>agg[g]),avg={};ks.forEach(g=>avg[g]=agg[g].s/agg[g].n);
-  const rnd={};ks.forEach(g=>rnd[g]=Math.round(avg[g]));
+  const ks=SGA.filter(g=>agg[g]),avg={};ks.forEach(g=>avg[g]=agg[g].s/agg[g].n);
+  const rnd={};ks.forEach(g=>{if(!SEXP[g])rnd[g]=Math.round(avg[g]);});ks.forEach(g=>{if(SEXP[g])SEXP[g].forEach(x=>{if(rnd[x]==null)rnd[x]=Math.round(avg[g]);});});
   const top=ks.slice().sort((a,b)=>avg[b]-avg[a])[0],last=es[es.length-1];
   const rows=ks.map(g=>`<div class="sr"><span>${SGI[g]}</span><div class="srb"><i style="width:${Math.max(4,avg[g]*10)}%;background:${SC(avg[g])}!important"></i></div><b>${avg[g].toFixed(1).replace('.',',')}</b><small>máx ${agg[g].mx}</small></div>`).join('');
   const msg=avg[top]>=7?`${SGI[top]} promedia ${avg[top].toFixed(1).replace('.',',')}: queda muy molido. Conviene bajar un poco el volumen o la carga ahí.`:avg[top]>=5?`${SGI[top]} es la zona que más se siente (${avg[top].toFixed(1).replace('.',',')}). Es un nivel normal.`:'Recuperación muy buena: las agujetas se mantienen bajas.';
@@ -8702,7 +8707,7 @@ const pc0=window.progCard;window.progCard=function(){let h=pc0.apply(this,argume
 window.soreSec=function(){try{const bl=(CP.d.blobs||[]).find(x=>x.key==='sore');return `<section class="sec"><div class="sec-h"><b>Agujetas · recuperación</b></div>${soreSummary((bl&&bl.value)||{},'c')}</section>`;}catch(e){return '';}};
 const st=document.createElement('style');st.textContent=`.sbody{height:250px;display:block;margin:8px auto 0}.sbz{cursor:pointer;transition:fill .25s}.sbz.trn path,.sbz.trn circle,.sbz.trn rect{stroke:var(--ink,#1C1B19);stroke-dasharray:4 3;stroke-width:2}.sbz.sel path,.sbz.sel circle,.sbz.sel rect{stroke:var(--ink,#1C1B19);stroke-width:3;stroke-dasharray:none}
 .sptab{display:flex;gap:6px;justify-content:center;margin:12px 0 0}.sptab button{border:1px solid var(--line);background:var(--card,#fff);border-radius:999px;padding:7px 18px;font-weight:700;font-size:13px;color:inherit}.sptab button.sel{background:var(--btn,var(--ink,#1C1B19));color:#fff;border-color:var(--ink,#1C1B19)}
-.spch{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.spch button{display:flex;align-items:center;gap:6px;border:1.5px solid var(--line);background:var(--card,#fff);border-radius:999px;padding:7px 11px;font-size:13px;font-weight:600;color:inherit}.spch button i{width:12px;height:12px;border-radius:50%;display:block}.spch button.trn{border-style:dashed;border-color:var(--ink,#1C1B19)}.spch button.sel{background:var(--btn,var(--ink,#1C1B19));color:#fff}
+.spch{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.spch button{display:flex;align-items:center;gap:5px;border:1.5px solid var(--line);background:var(--card,#fff);border-radius:999px;padding:7px 10px;font-size:12.5px;font-weight:600;color:inherit}.spch button i{width:12px;height:12px;border-radius:50%;display:block}.spch button.trn{border-style:dashed;border-color:var(--ink,#1C1B19)}.spch button.sel{background:var(--btn,var(--ink,#1C1B19));color:#fff}
 .sph{font-size:13px;color:var(--gray);text-align:center;padding:8px 6px}.spp{background:rgba(128,128,128,.08);border-radius:16px;padding:12px 14px}.spt{display:flex;justify-content:space-between;align-items:center;font-size:16px}.spt span{color:var(--ink,#1C1B19);font-weight:800;font-size:13px;border-radius:999px;padding:4px 10px}
 .spr{width:100%;margin:12px 0 2px;accent-color:var(--c,#6FBF73);height:28px}.spl{display:flex;justify-content:space-between}.spl small{font-size:10px;color:var(--gray)}.spskip{display:block;margin:10px auto 0;background:none;border:0;color:var(--gray);text-decoration:underline;font-size:13px}
 .spsm{display:flex;flex-direction:column;gap:6px;margin:10px 0}.spsm div{display:flex;align-items:center;gap:8px;font-size:14px}.spsm i{width:14px;height:14px;border-radius:50%}.spsm span{margin-left:auto;font-weight:800}
