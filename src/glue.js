@@ -146,7 +146,7 @@ function realDB(){
       const [fb,hi,cd,ca,act]=await Promise.all([
         sf(sb.from('session_feedback').select('client_id,log_date,grp,intensity,feel,note,duration_min,skip_reason').gte('log_date',since).order('log_date',{ascending:false}).limit(150)),
         sf(sb.from('chat_messages').select('client_id,body,created_at').eq('kind','hito').order('created_at',{ascending:false}).limit(40)),
-        sf(sb.from('client_data').select('client_id,key,value').in('key',['prefs','excom','logs'])),
+        sf(sb.from('client_data').select('client_id,key,value').in('key',['prefs','excom','logs','sore'])),
         sf(sb.from('calls').select('client_id,starts_at').gte('starts_at',new Date().toISOString())),
         DB.coachAct()]);
       return {fb,hi,cd,ca,act};
@@ -459,6 +459,7 @@ function cpHomeData(){
   (H.hi||[]).forEach(h=>{if(!nm[h.client_id])return;feed.push({d:bogota(h.created_at).date,cid:h.client_id,k:'hito',t:(h.body||'').replace(/^Hito logrado:\s*/,'desbloqueó: ')});});
   const prefs={},calls={},lgs={};(H.cd||[]).forEach(r=>{if(r.key==='logs')lgs[r.client_id]=r.value||{};if(r.key==='prefs')prefs[r.client_id]=r.value||{};else if(r.key==='excom'){const since=addD(tdy,-14);Object.keys(r.value||{}).forEach(id=>(r.value[id]||[]).forEach(c=>{if(nm[r.client_id]&&c.d>=since)feed.push({d:c.d,cid:r.client_id,k:'com',t:'comentó en '+((E[id]||{}).n||id),q:c.t});}));}});
   (H.ca||[]).forEach(c=>calls[c.client_id]=c.starts_at);
+  const sores={};(H.cd||[]).forEach(r=>{if(r.key!=='sore'||!nm[r.client_id])return;sores[r.client_id]=r.value||{};const since=addD(tdy,-14);Object.keys(r.value||{}).forEach(d=>{const x=r.value[d];if(!x||!x.g||(x.at||d)<since)return;const ks=Object.keys(x.g).filter(g=>x.g[g]>0).sort((a,b)=>x.g[b]-x.g[a]);feed.push({d:x.at||d,cid:r.client_id,k:'sore',t:ks.length?'marcó agujetas: '+ks.slice(0,3).map(g=>g.toLowerCase()+' '+x.g[g]).join(', '):'marcó: sin agujetas'});});});
   feed.sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:0);
   C.forEach(c=>{
     if(c.status==='pending'){al.push({s:0,k:c.id+'|pend',cid:c.id,t:'Cuenta nueva por activar',q:'Se registró en la app. Ábrela, actívala y elige su plan.'});return;}
@@ -470,6 +471,7 @@ function cpHomeData(){
     }
     (H.fb||[]).filter(f=>f.client_id===c.id&&f.feel==='molestia'&&f.log_date>=addD(tdy,-7)).slice(0,1).forEach(f=>al.push({s:0,k:c.id+'|mol|'+f.log_date,cid:c.id,t:'Reportó una molestia',q:fdate(f.log_date)+(f.note?' · “'+f.note+'”':'')+' Revisa y ajusta la rutina.'}));
     if(coachP&&has&&pf.start){const P=PERIOD[planOf(c)],raw=Math.floor(diffD(monOf(tdy),pf.start)/7)+1;if(raw>=1){const wk=((raw-1)%P.weeks)+1;if(wk===P.weeks)al.push({s:1,k:c.id+'|meso|'+monOf(tdy),cid:c.id,t:'Última semana del mesociclo',q:'Programa el siguiente antes del domingo.'});}}
+    try{const sv=sores[c.id]||{},ds=Object.keys(sv).filter(d=>sv[d]&&sv[d].g&&d>=addD(tdy,-4)).sort().reverse()[0];if(ds&&coachP){const hi=Object.keys(sv[ds].g).filter(g=>sv[ds].g[g]>=8);if(hi.length)al.push({s:1,k:c.id+'|sore|'+ds,cid:c.id,t:'Agujetas muy fuertes: '+hi.map(g=>g.toLowerCase()+' '+sv[ds].g[g]).join(', '),q:'Quedó muy molido. Considera bajar volumen o carga en esa zona.'});}}catch(x){}
     try{const pg=progSlots(lgs[c.id]||{});if(pg.length){const sig=pg.map(x=>x.last).sort().pop();al.push({s:1,k:c.id+'|prog|'+sig,cid:c.id,t:'Listo para subir peso en '+pg.length+' ejercicio'+(pg.length>1?'s':''),q:'Lleva varias sesiones con el mismo peso y con margen. Abre su ficha para ver cuáles.'});}}catch(x){}
     if(coachP&&!calls[c.id])al.push({s:2,k:c.id+'|call',cid:c.id,t:'Sin llamada 1:1 agendada',q:'Agéndala en su ficha, pestaña Hoy.'});
   });
@@ -482,7 +484,7 @@ const CP_ACT_V={'Eliminó':'Eliminaste','Cambió':'Cambiaste','Activó':'Activas
 const cpActYou=t=>String(t||'').replace(/^\S+/,m=>CP_ACT_V[m]||m).replace(/ y asignó /,' y asignaste ').replace(/(\d{4})-(\d{2})-(\d{2})/,(m,y,mo,d)=>d+'/'+mo);
 function cpActMerge(L){const out=[];(L||[]).forEach(a=>{const q=out[out.length-1];if(q&&q.client_id===a.client_id&&q.text===a.text&&Math.abs(new Date(q.created_at)-new Date(a.created_at))<120000){q.n=(q.n||1)+1;}else out.push(Object.assign({n:1},a));});return out;}
 function cpHomePage(){
-  const {feed,al,nm,nh,hid}=cpHomeData(),K={ses:'Workout',hito:'Logro',com:'Comentario',mol:'Molestia',chk:'Chequeo'};
+  const {feed,al,nm,nh,hid}=cpHomeData(),K={ses:'Workout',hito:'Logro',com:'Comentario',mol:'Molestia',chk:'Chequeo',sore:'Agujetas'};
   const AK={prog:'Programa',task:'Tarea',call:'Llamada',cli:'Cliente'},act=cpActMerge((CP.home&&CP.home.act)||[]).slice(0,6);
   const ahist=act.length?act.map(a=>{const c=nm[a.client_id]||{},b=bogota(a.created_at),mine=!a.client_id,ini=cpIni(mine?(PROFILE&&PROFILE.full_name)||'Coach':c.full_name),who=mine?'':`<i class="cpfk" style="font-style:normal;background:#F1EEE8;color:var(--ink)">Para: ${esc(c.full_name||'un cliente')}</i>`,tag=`<i class="cpfk" style="font-style:normal;background:#EEF3FB;color:#2A5BA8">${AK[a.kind]||'Acción'}</i>`,inner=`<i class="cpav">${esc(ini)}</i><span><b>${esc(cpActYou(a.text))}${a.n>1?' <small style="display:inline">×'+a.n+'</small>':''}</b><small>${tag}${who}${cpRel(b.date)} · ${b.time}</small></span>`;return mine?`<div class="cpfi" style="cursor:default">${inner}</div>`:`<button class="cpfi" data-act="cpopen" data-id="${a.client_id}">${inner}</button>`;}).join(''):'<div class="note" style="padding:10px 4px">Aquí verás lo que vayas haciendo con tus clientes: programas, tareas, llamadas.</div>';
   const fh=feed.length?feed.map(f=>{const c=nm[f.cid]||{};return `<button class="cpfi" data-act="cpopen" data-id="${f.cid}"><i class="cpav">${esc(cpIni(c.full_name))}</i><span><b>${esc(c.full_name||'Cliente')} <small style="display:inline">${esc(f.t)}</small></b><small><i class="cpfk ${f.k}" style="font-style:normal">${K[f.k]}</i>${f.rpe?'Esfuerzo '+f.rpe+'/10 · ':''}${f.feel?esc(f.feel):''}</small>${f.q?`<span class="cpq">“${esc(f.q)}”</span>`:''}</span><em>${cpRel(f.d)}</em></button>`;}).join(''):'<div class="note">Aún no hay actividad en los últimos 14 días.</div>';
@@ -6514,25 +6516,15 @@ function soreTarget(){ // sesión reciente sin responder: ayer o hasta 3 días a
   try{const {days}=(window.fzDataT||fzData)(),t=today();S.sore=S.sore||{};
     for(let i=1;i<=3;i++){const d=addD(t,-i);if(days[d]&&Object.keys(days[d]).length){if(S.sore[d])return null;return {d,tr:days[d]};}}
   }catch(e){}return null;}
-function bodyS(){
-  const z=(g,sh)=>{const v=SQ.val[g],on=SQ.g===g,tr=SQ.tr[g];return `<g class="sbz${on?' sel':''}${tr?' trn':''}" data-act="sorez" data-g="${g}" fill="${SC(v)}">${sh}</g>`;};
-  const F=`<g stroke="rgba(0,0,0,.18)" stroke-width="1.2" stroke-linejoin="round">
-   <circle cx="100" cy="30" r="19" fill="#EAE6DF"/><rect x="92" y="46" width="16" height="12" fill="#EAE6DF"/>
-   ${z('Hombro','<circle cx="58" cy="72" r="15"/><circle cx="142" cy="72" r="15"/>')}
-   ${z('Pecho','<path d="M72 66h27v36c-14 4-25-2-29-12z"/><path d="M101 66h27l2 24c-4 10-15 16-29 12z"/>')}
-   ${z('Core','<rect x="80" y="106" width="40" height="52" rx="12"/>')}
-   ${z('Brazos','<rect x="36" y="86" width="19" height="62" rx="9"/><rect x="145" y="86" width="19" height="62" rx="9"/><rect x="32" y="150" width="17" height="50" rx="8"/><rect x="151" y="150" width="17" height="50" rx="8"/>')}
-   ${z('Pierna','<path d="M74 164h25l-3 100-4 74H78l-6-74z"/><path d="M101 164h25l2 100-6 74h-14l-4-74z"/>')}
-  </g>`;
-  const B=`<g stroke="rgba(0,0,0,.18)" stroke-width="1.2" stroke-linejoin="round">
-   <circle cx="100" cy="30" r="19" fill="#EAE6DF"/><rect x="92" y="46" width="16" height="12" fill="#EAE6DF"/>
-   ${z('Hombro','<circle cx="58" cy="72" r="15"/><circle cx="142" cy="72" r="15"/>')}
-   ${z('Espalda','<path d="M72 62h56l4 34-12 62H80L68 96z"/>')}
-   ${z('Brazos','<rect x="36" y="86" width="19" height="62" rx="9"/><rect x="145" y="86" width="19" height="62" rx="9"/><rect x="32" y="150" width="17" height="50" rx="8"/><rect x="151" y="150" width="17" height="50" rx="8"/>')}
-   ${z('Glúteo','<path d="M76 160h48l3 36c-4 14-22 16-27 4-5 12-23 10-27-4z"/>')}
-   ${z('Pierna','<path d="M76 206l22-2-2 60-4 74H80l-6-74z"/><path d="M102 204l22 2 2 54-6 78h-12l-4-74z"/>')}
-  </g>`;
-  return `<svg viewBox="0 0 200 350" class="sbody">${SQ.v==='f'?F:B}</svg>`;}
+function bodySvg(val,view,sel,tr,ro){
+  const z=(g,sh)=>{const v=val[g];return `<g class="sbz${sel===g?' sel':''}${tr&&tr[g]?' trn':''}"${ro?' style="pointer-events:none"':' data-act="sorez" data-g="'+g+'"'} fill="${SC(v)}">${sh}</g>`;};
+  const HD='<circle cx="100" cy="30" r="19" fill="#EAE6DF"/><rect x="92" y="46" width="16" height="12" fill="#EAE6DF"/>';
+  const AR='<rect x="36" y="86" width="19" height="62" rx="9"/><rect x="145" y="86" width="19" height="62" rx="9"/><rect x="32" y="150" width="17" height="50" rx="8"/><rect x="151" y="150" width="17" height="50" rx="8"/>';
+  const HM='<circle cx="58" cy="72" r="15"/><circle cx="142" cy="72" r="15"/>';
+  const F=`<g stroke="rgba(0,0,0,.18)" stroke-width="1.2" stroke-linejoin="round">${HD}${z('Hombro',HM)}${z('Pecho','<path d="M72 66h27v36c-14 4-25-2-29-12z"/><path d="M101 66h27l2 24c-4 10-15 16-29 12z"/>')}${z('Core','<rect x="80" y="106" width="40" height="52" rx="12"/>')}${z('Brazos',AR)}${z('Pierna','<path d="M74 164h25l-3 100-4 74H78l-6-74z"/><path d="M101 164h25l2 100-6 74h-14l-4-74z"/>')}</g>`;
+  const B=`<g stroke="rgba(0,0,0,.18)" stroke-width="1.2" stroke-linejoin="round">${HD}${z('Hombro',HM)}${z('Espalda','<path d="M72 62h56l4 34-12 62H80L68 96z"/>')}${z('Brazos',AR)}${z('Glúteo','<path d="M76 160h48l3 36c-4 14-22 16-27 4-5 12-23 10-27-4z"/>')}${z('Pierna','<path d="M76 206l22-2-2 60-4 74H80l-6-74z"/><path d="M102 204l22 2 2 54-6 78h-12l-4-74z"/>')}</g>`;
+  return `<svg viewBox="0 0 200 350" class="sbody${ro?' sro':''}">${view==='f'?F:B}</svg>`;}
+function bodyS(){return bodySvg(SQ.val,SQ.v,SQ.g,SQ.tr,false);}
 function sorePanel(){
   const g=SQ.g;if(!g)return `<div class="sph">Toca una zona del cuerpo para ponerle nota. ${Object.keys(SQ.tr).length?'Las que tienen aro punteado son las que trabajaste.':''}</div>`;
   const v=SQ.val[g]==null?0:SQ.val[g];
@@ -6583,10 +6575,28 @@ document.addEventListener('input',e=>{const t=e.target;if(!t||!t.matches||!t.mat
   const b=sh.querySelector('#sbody');if(b)b.innerHTML=bodyS();const ch=sh.querySelector('.spch');if(ch){const x=document.createElement('div');x.innerHTML=soreHTML();ch.innerHTML=x.querySelector('.spch').innerHTML;}},true);
 const hvS=homeView;homeView=function(){const h=hvS.apply(this,arguments);try{const x=soreTarget();if(!x)return h;const k=Object.keys(x.tr);
   const c=`<button class="sorecard" data-act="sorecard"><span class="sci">💪</span><span class="sct"><b>¿Cómo amaneciste de agujetas?</b><small>Entrenaste ${sdate(x.d).toLowerCase()}: ${k.map(g=>SGI[g].toLowerCase()).join(', ')}. 20 segundos.</small></span><span class="scg">›</span></button>`;return c+h;}catch(e){return h;}};
-/* Coach: agujetas recientes en la ficha */
-window.soreSec=function(){try{const bl=(CP.d.blobs||[]).find(x=>x.key==='sore'),v=(bl&&bl.value)||{},ds=Object.keys(v).filter(k=>v[k]&&v[k].g).sort().reverse().slice(0,6);
-  const rows=ds.length?ds.map(d=>{const o=v[d].g,ks=Object.keys(o);return `<div class="scr"><b>${sdate(d).slice(0,3)} ${pd(d).getDate()}</b><span>${ks.length?ks.map(g=>`<em style="background:${SC(o[g])}">${SGI[g]} ${o[g]}</em>`).join(''):'<em style="background:#D8D5CF">Sin agujetas</em>'}</span></div>`;}).join(''):'<div class="note">Aún no ha respondido la encuesta de agujetas.</div>';
-  return `<section class="sec"><div class="sec-h"><b>Agujetas (último entreno)</b></div>${rows}</section>`;}catch(e){return '';}};
+/* ===== Resumen de agujetas (mismo para el alumno y el coach) ===== */
+const SKS={c:{m:'w',w:0,o:0},a:{m:'w',w:0,o:0}};
+function soreRange(K){if(K.m==='w'){const mon=addD(monOf(today()),-7*K.w),end=addD(mon,6);return {from:mon,to:end,lb:K.w===0?'Esta semana':pd(mon).toLocaleDateString('es-CO',{day:'numeric',month:'short'})+' – '+pd(end).toLocaleDateString('es-CO',{day:'numeric',month:'short'}),dis:K.w===0};}
+  const t=pd(today()),m=new Date(t.getFullYear(),t.getMonth()-K.o,1),e=new Date(m.getFullYear(),m.getMonth()+1,0),f=x=>toISO(x);return {from:f(m),to:f(e),lb:cap(m.toLocaleDateString('es-CO',{month:'long',year:'numeric'})),dis:K.o===0};}
+function soreSummary(data,who){const K=SKS[who],R=soreRange(K);data=data||{};
+  const es=Object.keys(data).filter(d=>data[d]&&data[d].g&&d>=R.from&&d<=R.to).sort();
+  const nav=`<div class="wk7ctl"><div class="wk7tg"><button data-sk="m:${who}:w" class="${K.m==='w'?'on':''}">Semana</button><button data-sk="m:${who}:m" class="${K.m==='m'?'on':''}">Mes</button></div><div class="wk7nv2"><button data-sk="prev:${who}" aria-label="Anterior">‹</button><b>${R.lb}</b><button data-sk="next:${who}" ${R.dis?'disabled':''} aria-label="Siguiente">›</button></div></div>`;
+  if(!es.length)return nav+`<div class="wk7s"><p class="wk7p" style="margin:0">${Object.keys(data).length?'No hay respuestas en este periodo.':'Aún no hay respuestas de agujetas. Aparece una tarjeta en Inicio al día siguiente de entrenar.'}</p></div>`;
+  const agg={};es.forEach(d=>{const g=data[d].g;Object.keys(g).forEach(k=>{const a=agg[k]=agg[k]||{n:0,s:0,mx:0};a.n++;a.s+=g[k];a.mx=Math.max(a.mx,g[k]);});});
+  const ks=SG.filter(g=>agg[g]),avg={};ks.forEach(g=>avg[g]=agg[g].s/agg[g].n);
+  const rnd={};ks.forEach(g=>rnd[g]=Math.round(avg[g]));
+  const top=ks.slice().sort((a,b)=>avg[b]-avg[a])[0],last=es[es.length-1];
+  const rows=ks.map(g=>`<div class="sr"><span>${SGI[g]}</span><div class="srb"><i style="width:${Math.max(4,avg[g]*10)}%;background:${SC(avg[g])}!important"></i></div><b>${avg[g].toFixed(1).replace('.',',')}</b><small>máx ${agg[g].mx}</small></div>`).join('');
+  const msg=avg[top]>=7?`${SGI[top]} promedia ${avg[top].toFixed(1).replace('.',',')}: queda muy molido. Conviene bajar un poco el volumen o la carga ahí.`:avg[top]>=5?`${SGI[top]} es la zona que más se siente (${avg[top].toFixed(1).replace('.',',')}). Es un nivel normal.`:'Recuperación muy buena: las agujetas se mantienen bajas.';
+  return nav+`<div class="wk7s"><div class="wk7h"><span>${es.length} respuesta${es.length>1?'s':''}</span><em>Último: ${fdate?fdate(last):last}</em></div>
+   <div class="sbo2">${bodySvg(rnd,'f',null,null,true)}${bodySvg(rnd,'b',null,null,true)}</div>
+   <div class="srs">${rows||'<div class="sr"><span>Todo en 0</span></div>'}</div><p class="wk7p">${msg}</p></div>`;}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-sk]');if(!b||b.disabled)return;e.stopPropagation();const p=b.dataset.sk.split(':'),a=p[0],K=SKS[p[1]];if(!K)return;
+  if(a==='m'){K.m=p[2];K.w=0;K.o=0;}else if(a==='prev'){if(K.m==='w')K.w++;else K.o++;}else if(a==='next'){if(K.m==='w'){if(K.w>0)K.w--;}else if(K.o>0)K.o--;}
+  if(p[1]==='c'&&typeof coachRender==='function')coachRender();else render();},true);
+const pc0=window.progCard;window.progCard=function(){let h=pc0.apply(this,arguments);try{return h+`<section class="wk7"><h2 class="h2" style="margin:14px 0 10px">Recuperación · agujetas</h2>${soreSummary(S.sore,'a')}</section>`;}catch(e){return h;}};
+window.soreSec=function(){try{const bl=(CP.d.blobs||[]).find(x=>x.key==='sore');return `<section class="sec"><div class="sec-h"><b>Agujetas · recuperación</b></div>${soreSummary((bl&&bl.value)||{},'c')}</section>`;}catch(e){return '';}};
 const st=document.createElement('style');st.textContent=`.sbody{height:250px;display:block;margin:8px auto 0}.sbz{cursor:pointer;transition:fill .25s}.sbz.trn path,.sbz.trn circle,.sbz.trn rect{stroke:#1C1B19;stroke-dasharray:4 3;stroke-width:2}.sbz.sel path,.sbz.sel circle,.sbz.sel rect{stroke:#1C1B19;stroke-width:3;stroke-dasharray:none}
 .sptab{display:flex;gap:6px;justify-content:center;margin:12px 0 0}.sptab button{border:1px solid var(--line);background:var(--card,#fff);border-radius:999px;padding:7px 18px;font-weight:700;font-size:13px;color:inherit}.sptab button.sel{background:#1C1B19;color:#fff;border-color:#1C1B19}
 .spch{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.spch button{display:flex;align-items:center;gap:6px;border:1.5px solid var(--line);background:var(--card,#fff);border-radius:999px;padding:7px 11px;font-size:13px;font-weight:600;color:inherit}.spch button i{width:12px;height:12px;border-radius:50%;display:block}.spch button.trn{border-style:dashed;border-color:#1C1B19}.spch button.sel{background:#1C1B19;color:#fff}
@@ -6595,5 +6605,35 @@ const st=document.createElement('style');st.textContent=`.sbody{height:250px;dis
 .spsm{display:flex;flex-direction:column;gap:6px;margin:10px 0}.spsm div{display:flex;align-items:center;gap:8px;font-size:14px}.spsm i{width:14px;height:14px;border-radius:50%}.spsm span{margin-left:auto;font-weight:800}
 .spx{background:rgba(128,128,128,.08);border-radius:16px;padding:12px 14px;font-size:13px;line-height:1.45}.spx p{margin:7px 0 0}
 .sorecard{animation:none;opacity:1;display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;border-radius:18px;padding:14px;margin:0 0 12px;background:linear-gradient(135deg,#FCEBD8,#F6D3C8);color:#1C1B19}.sorecard .sci{font-size:26px}.sorecard .sct{flex:1}.sorecard b{display:block;font-size:15px}.sorecard small{display:block;font-size:12px;opacity:.75;margin-top:2px}.sorecard .scg{font-size:24px;opacity:.5}
-.scr{display:flex;gap:10px;align-items:flex-start;padding:6px 0;font-size:13px}.scr b{width:44px;flex:none}.scr span{display:flex;flex-wrap:wrap;gap:4px}.scr em{font-style:normal;font-weight:700;font-size:11px;border-radius:999px;padding:3px 8px;color:#1C1B19}`;document.head.appendChild(st);
+.sbo2{display:flex;justify-content:center;gap:10px;margin:8px 0}.sbody.sro{height:150px}.srs{display:flex;flex-direction:column;gap:7px;margin-top:6px}.sr{display:flex;align-items:center;gap:8px;font-size:13px}.sr span{width:82px}.srb{flex:1;height:10px;border-radius:6px;background:rgba(128,128,128,.15);overflow:hidden}.srb i{display:block;height:100%;border-radius:6px}.sr b{width:30px;text-align:right}.sr small{width:44px;color:var(--gray);font-size:11px}.cpfk.sore{background:#FCEBD8;color:#1C1B19}.scr{display:flex;gap:10px;align-items:flex-start;padding:6px 0;font-size:13px}.scr b{width:44px;flex:none}.scr span{display:flex;flex-wrap:wrap;gap:4px}.scr em{font-style:normal;font-weight:700;font-size:11px;border-radius:999px;padding:3px 8px;color:#1C1B19}`;document.head.appendChild(st);
+})();
+
+/* ===== Inicio: en qué semana del mesociclo estás (se abre y muestra todas) ===== */
+(function(){
+const WT={complete:[
+ ['Base','Aprende los movimientos y encuentra tus cargas. Sin prisa.',2],
+ ['Subimos peso','Con la técnica clara, sube la carga en los básicos.',3],
+ ['Subimos peso','Más repeticiones (8-12) con carga al alza. Aquí se empieza a sentir.',4],
+ ['Pico de volumen','La semana con más trabajo: 3 series en básicos y accesorios. Mantén el peso y cuida sueño y comida.',5],
+ ['Consolidar','Mantienes el peso con menos series. Aprovecha para pulir técnica.',3],
+ ['Descarga','Menos series y repeticiones para soltar fatiga antes del siguiente mesociclo.',1]],
+basic:[
+ ['Base','Aprende los movimientos y encuentra tus cargas. Sin prisa.',2],
+ ['Subimos carga','Pasas a 3 series en los básicos. Sube peso si la técnica va firme.',3],
+ ['Más repeticiones','Rango de 8-12 repeticiones y 3 series en accesorios.',4],
+ ['Pico de volumen','La semana con más trabajo. Cuida sueño y comida.',5],
+ ['Descarga','Menos series para soltar fatiga antes del siguiente bloque.',1]]};
+const WC=['#6FBF73','#C9D04B','#F0A030','#E8703A','#D9453B'];
+function wkInfo(){try{const pr=S.program;if(!PERIOD[pr])return null;const P=PERIOD[pr];let wk=1;withDate(today(),()=>{wk=Math.min(S.week||1,P.weeks);});return {pr,P,wk};}catch(e){return null;}}
+const bars=n=>`<span class="wkb">${[1,2,3,4,5].map(i=>`<i style="${i<=n?'background:'+WC[n-1]+'!important':''}"></i>`).join('')}</span>`;
+function wkList(){const I=wkInfo();if(!I)return '';const T=WT[I.pr==='basic'?'basic':'complete'],P=I.P;
+  return `<h3>Tu mesociclo · ${P.weeks} semanas</h3><div class="sub">Estás en la semana ${I.wk}. Cada semana tiene su propósito: no todas son para empujar al máximo.</div><div class="wkl">${T.map((t,i)=>{const n=i+1,cur=n===I.wk;
+    return `<div class="wkr${cur?' cur':''}${n<I.wk?' past':''}"><div class="wkn">${n<I.wk?'✓':n}</div><div class="wkt"><b>${t[0]}${cur?' <em>Estás aquí</em>':''}</b><small>${t[1]}</small><small class="wkd">Básicos ${P.basic.sets[i]}×${P.basic.reps[i]} · Accesorios ${P.acc.sets[i]}×${P.acc.reps[i]}</small></div>${bars(t[2])}</div>`;}).join('')}</div>
+   <div class="wkleg"><small>Barras = carga de la semana (más barras, más exigente)</small></div><button class="btn solid" data-act="close" style="width:100%;margin-top:10px">Listo</button>`;}
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-act="wkopen"]');if(!t)return;e.stopPropagation();sheet(wkList());},true);
+const hvW=homeView;homeView=function(){const h=hvW.apply(this,arguments);try{const I=wkInfo();if(!I||S.tab!=='inicio')return h;const T=WT[I.pr==='basic'?'basic':'complete'][I.wk-1];if(!T)return h;
+  const c=`<button class="wkcard" data-act="wkopen"><span class="wkbig"><small>SEMANA</small><b>${I.wk}</b><small>de ${I.P.weeks}</small></span><span class="wkx"><b>${T[0]}</b><small>${T[1]}</small>${bars(T[2])}</span><span class="scg">›</span></button>`;return c+(S.sel===today()?h.replace(/<div class="meso">.*?<\/span><\/div>/,''):h);}catch(e){return h;}};
+const st=document.createElement('style');st.textContent=`.wkcard{display:flex;align-items:center;gap:14px;width:100%;text-align:left;border:1px solid var(--line);border-radius:18px;padding:12px 14px;margin:0 0 12px;background:var(--card,#fff);color:inherit}.wkbig{flex:none;width:58px;text-align:center;line-height:1}.wkbig small{display:block;font-size:9px;font-weight:700;letter-spacing:.08em;opacity:.6}.wkbig b{display:block;font:800 34px Archivo,sans-serif;margin:2px 0}.wkx{flex:1}.wkx b{display:block;font-size:16px}.wkx small{display:block;font-size:12px;opacity:.7;margin:2px 0 6px;line-height:1.3}.wkcard .scg{font-size:24px;opacity:.5}
+.wkb{display:inline-flex;gap:3px}.wkb i{width:16px;height:7px;border-radius:4px;background:rgba(128,128,128,.25);display:block}
+.wkl{display:flex;flex-direction:column;gap:8px;margin-top:10px}.wkr{display:flex;align-items:center;gap:10px;padding:10px;border-radius:14px;background:rgba(128,128,128,.07)}.wkr.cur{background:rgba(240,160,48,.16);outline:2px solid #F0A030}.wkr.past{opacity:.6}.wkn{flex:none;width:30px;height:30px;border-radius:50%;background:rgba(128,128,128,.22);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px}.wkr.cur .wkn{background:#F0A030;color:#1C1B19}.wkt{flex:1}.wkt b{font-size:14px}.wkt em{font-style:normal;font-size:10px;font-weight:800;background:#F0A030;color:#1C1B19;border-radius:99px;padding:2px 7px;margin-left:4px}.wkt small{display:block;font-size:11.5px;opacity:.75;line-height:1.3;margin-top:2px}.wkt .wkd{font-weight:700;opacity:.9}.wkleg{text-align:center;opacity:.6;margin-top:8px}`;document.head.appendChild(st);
 })();
