@@ -6963,3 +6963,6 @@ const st=document.createElement('style');st.textContent=`
   new MutationObserver(()=>{if(!raf)raf=requestAnimationFrame(fix);}).observe(document.body,{childList:true,subtree:true});
   document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-act="cpftog"]');if(!t)return;e.stopPropagation();OPEN=!OPEN;fix();},true);
 })();
+
+/* flechas ‹ › del resumen: zona de toque cómoda */
+(function(){const st=document.createElement('style');st.textContent=`.wk7nv2 button{min-width:40px;min-height:40px}`;document.head.appendChild(st);})();
