@@ -2280,7 +2280,7 @@ function plansTable(){try{const m=plansView0().match(/<table[\s\S]*<\/table>/);r
   const T=(k,p)=>`<button class="pht ${PLD[k].cls}" data-act="plgo" data-v="${k}">${cur===k?'<em>Tu plan</em>':''}<b>${PLD[k].n}</b><span>${p}</span></button>`;
   return hv0.apply(this,arguments)+`<div class="phsp"></div><details class="phm"${PHOPEN?' open':''}><summary><span><b>Planes ERRE</b><small>Tu plan: ${PLD[cur].n}</small></span><i>▾</i></summary><div class="sub2" style="margin-top:10px">Toca uno para ver qué incluye.</div><div class="phg">${T('basic','$29 / mes')}${T('complete','$500')}${T('elite','$1.000')}</div></details>`;};})();
 var PHOPEN=false;document.addEventListener('toggle',e=>{if(e.target&&e.target.classList&&e.target.classList.contains('phm'))PHOPEN=e.target.open;},true);
-document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-act="plgo"]');if(!t)return;e.stopPropagation();PLSEL=t.getAttribute('data-v');S.planFrom=(S.profile&&S.profile!=='plans')?S.profile:false;S.profile='plans';S.chatOpen=false;save();render();window.scrollTo(0,0);},true);
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-act="plgo"]');if(!t)return;e.stopPropagation();PLSEL=t.getAttribute('data-v');if(window.nmOpen&&typeof plansView==='function'){const o0=document.getElementById('nmplans');if(!o0||true){window.nmOpen('nmplans','Compara los planes',plansView().replace(/<button class="lblbtn"[\s\S]*?<\/button>/,''),'tall');}return;}S.planFrom=(S.profile&&S.profile!=='plans')?S.profile:false;S.profile='plans';S.chatOpen=false;save();render();window.scrollTo(0,0);},true);
 
 /* Planes en la pantalla de entrada (sin cuenta): mismo diseño que dentro de la app */
 var PLPUB='complete';
@@ -3020,7 +3020,7 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
     const o={days,multi:days.length>1,wk:m.wk,prog:m.prog,goal:m.goal,title:m.title,who:m.who,intro:m.intro.trim()};PDFM=null;pdfModal();pdfMake(o);}
 },true);
 (function(){const pv2=profileView;profileView=function(){let h=pv2.apply(this,arguments);
-  try{const sec=`<details class="sec acc" data-pk="Mi rutina en PDF"${S.pfOpen&&S.pfOpen['Mi rutina en PDF']?' open':''}><summary><span>Mi rutina en PDF<small>Descárgala con los links de video</small></span></summary><div class="accbody"><div class="note" style="margin-bottom:8px">Tu rutina en un PDF profesional, con la miniatura de cada ejercicio y el enlace a su video técnico.</div><button class="btn solid" data-act="pdfopen" data-v="me" style="width:100%">Descargar mi rutina en PDF</button></div></details>`;
+  try{if(S.role!=='coach')return h;const sec=`<details class="sec acc" data-pk="Mi rutina en PDF"${S.pfOpen&&S.pfOpen['Mi rutina en PDF']?' open':''}><summary><span>Mi rutina en PDF<small>Descárgala con los links de video</small></span></summary><div class="accbody"><div class="note" style="margin-bottom:8px">Tu rutina en un PDF profesional, con la miniatura de cada ejercicio y el enlace a su video técnico.</div><button class="btn solid" data-act="pdfopen" data-v="me" style="width:100%">Descargar mi rutina en PDF</button></div></details>`;
     return h.replace(/(<details class="sec acc" data-pk="Mi plan"[\s\S]*?<\/details>)/,m=>m+sec);}catch(e){return h;}};})();
 
 
@@ -7307,7 +7307,7 @@ function perfil(){if(!S.profile||S.profile==='plans'){S.pfx=null;return;}const a
   if(open){const o=nmOpen('pfxov',esc(open.t),'','pfx');const c=o.querySelector('.nmc');if(open.node.classList.contains('accbody')){[...open.node.childNodes].forEach(n=>c.appendChild(n));}else{c.appendChild(open.node);}
     if(window.__pfxs)o.querySelector('.nmsh').scrollTop=window.__pfxs;}
   const l=document.createElement('div');l.className='pfxl';l.innerHTML=items.map(x=>`<button class="pfxr" data-pfx="${esc(x.t)}"><span class="pfxi">${PI[x.t]||'•'}</span><span class="pfxn"><b>${esc(x.t)}</b><small>${esc(x.sub)}</small></span><i>›</i></button>`).join('');
-  items[0].el.before(l);items.forEach(x=>{if(x.el.parentNode)x.el.remove();});}
+  items[0].el.before(l);items.forEach(x=>{if(x.el.parentNode&&!(open&&x===open&&x.node===x.el))x.el.remove();});}
 render=function(){if(!S.profile)S.pfx=null;const p0=document.getElementById('pfxov');if(p0){const sh=p0.querySelector('.nmsh');window.__pfxs=sh?sh.scrollTop:0;p0.remove();}
   if(!S.pfx)window.__pfxs=0;
   const x=r0.apply(this,arguments);if(!S.pfx&&!document.querySelector('.nmov,#pgxov,#al6pick,#alshopm,#almodal')&&p0&&p0.dataset.lock)document.body.style.overflow='';
@@ -7350,4 +7350,27 @@ const st=document.createElement('style');st.textContent=`
 .pfxi{font-size:22px;width:34px;text-align:center}.pfxn{flex:1;min-width:0}.pfxn b{display:block;font-size:14.5px}.pfxn small{display:block;font-size:12px;color:var(--gray,#6B665E)}.pfxr i{font-style:normal;font-size:20px;color:var(--gray,#6B665E)}
 .nmc .sec{margin-top:0!important;border:0!important;box-shadow:none!important;background:none!important;padding:0!important}
 `;document.head.appendChild(st);
+})();
+
+/* ===== Red de seguridad: si no hay ninguna hoja abierta, el scroll nunca queda bloqueado ===== */
+(function(){const SEL='.nmov,#sheet.on,#pgxov,#al6pick,#alshopm,#almodal,#elmodal,#chkov,#qpv,#vlv,#cpdv,.cpdv,.msov,.modal,#dcov,.dcov';
+setInterval(()=>{try{if(document.body.style.overflow==='hidden'&&!document.querySelector(SEL)){document.body.style.overflow='';window.__pgxlock=0;}}catch(e){}},400);})();
+
+/* ===== Entrenar: fuerza, cardio y vuelta a la calma en hoja con blur ===== */
+(function(){
+const r1=render;
+render=function(){
+  const old=document.getElementById('nmtg'),sy=old?(old.querySelector('.nmsh')||{}).scrollTop||0:0;if(old)old.remove();
+  const x=r1.apply(this,arguments);
+  if(!(S.tab==='entrenar'&&!S.profile&&S.role!=='coach'&&window.nmOpen)){return x;}
+  const app=document.getElementById('app');if(!app)return x;
+  const det=S.tg||app.querySelector(':scope > .pv');if(!det)return x;
+  let nodes=[...app.children].filter(e=>e.tagName!=='HEADER'&&e.tagName!=='NAV'&&!e.classList.contains('tabbar'));
+  const h=nodes.find(e=>e.tagName==='H2')||nodes.find(e=>e.querySelector&&e.querySelector('h2'));let title=({g_fuerza:'Entrenamiento de fuerza',g_cardio:'Cardio de hoy',g_calm:'Vuelta a la calma'})[S.tg]||(h?(h.tagName==='H2'?h.textContent:h.querySelector('h2').textContent):'Entrenamiento de fuerza');
+  nodes.forEach(n=>{if(n.tagName==='H2'||n.classList.contains('sub2'))n.remove();else n.remove();});nodes=nodes.filter(n=>!(n.tagName==='H2'||n.classList.contains('sub2')));
+  const tg=S.tg,pv=S.pv;S.tg=null;S.pv=null;let y;try{y=r1.apply(this,arguments);}finally{S.tg=tg;S.pv=pv;}
+  const o=window.nmOpen('nmtg',esc(title),'','tall xl');const c=o.querySelector('.nmc');nodes.forEach(n=>c.appendChild(n));o.querySelector('.nmsh').scrollTop=sy;return y;};
+document.addEventListener('click',e=>{const T=e.target;if(!T||!T.closest)return;
+  if(T.id==='nmtg'||(T.closest('[data-nm="close"]')&&T.closest('#nmtg'))){e.stopPropagation();S.tg=null;S.pv=null;save();window.nmClose('nmtg');render();}},true);
+const st=document.createElement('style');st.textContent=`.sheet-bg.on{background:rgba(8,8,10,.45)!important;-webkit-backdrop-filter:blur(10px)!important;backdrop-filter:blur(10px)!important}#sheet{border-radius:24px 24px 0 0!important;max-height:74vh!important;padding-top:8px!important}#sheet::before{content:'';display:block;width:40px;height:5px;border-radius:3px;background:var(--line,#CFC9BF);margin:0 auto 12px}#nmtg{z-index:60}.nmsh.xl{max-height:82vh}#nmtg .nmc .progress{margin:0 0 10px}#nmtg .lblbtn{display:none}`;document.head.appendChild(st);
 })();
