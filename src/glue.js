@@ -2282,7 +2282,7 @@ function plansTable(){try{const m=plansView0().match(/<table[\s\S]*<\/table>/);r
   const T=(k,p)=>`<button class="pht ${PLD[k].cls}" data-act="plgo" data-v="${k}">${cur===k?'<em>Tu plan</em>':''}<b>${PLD[k].n}</b><span>${p}</span></button>`;
   return hv0.apply(this,arguments)+`<div class="phsp"></div><details class="phm"${PHOPEN?' open':''}><summary><span><b>Planes ERRE</b><small>Tu plan: ${PLD[cur].n}</small></span><i>▾</i></summary><div class="sub2" style="margin-top:10px">Toca uno para ver qué incluye.</div><div class="phg">${T('basic','$29 / mes')}${T('complete','$500')}${T('elite','$1.000')}</div></details>`;};})();
 var PHOPEN=false;document.addEventListener('toggle',e=>{if(e.target&&e.target.classList&&e.target.classList.contains('phm'))PHOPEN=e.target.open;},true);
-document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-act="plgo"]');if(!t)return;e.stopPropagation();PLSEL=t.getAttribute('data-v');if(window.nmOpen&&typeof plansView==='function'){const o0=document.getElementById('nmplans');if(!o0||true){window.nmOpen('nmplans','Compara los planes',plansView().replace(/<button class="lblbtn"[\s\S]*?<\/button>/,''),'tall');}return;}S.planFrom=(S.profile&&S.profile!=='plans')?S.profile:false;S.profile='plans';S.chatOpen=false;save();render();window.scrollTo(0,0);},true);
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-act="plgo"]');if(!t)return;e.stopPropagation();return;PLSEL=t.getAttribute('data-v');if(window.nmOpen&&typeof plansView==='function'){const o0=document.getElementById('nmplans');if(!o0||true){window.nmOpen('nmplans','Compara los planes',plansView().replace(/<button class="lblbtn"[\s\S]*?<\/button>/,''),'tall');}return;}S.planFrom=(S.profile&&S.profile!=='plans')?S.profile:false;S.profile='plans';S.chatOpen=false;save();render();window.scrollTo(0,0);},true);
 
 /* Planes en la pantalla de entrada (sin cuenta): mismo diseño que dentro de la app */
 var PLPUB='complete';
@@ -3408,7 +3408,7 @@ function pvHTML(){const {d,wk,P,rows,top}=pvData();
    ${top.length?`<div class="pvh" style="margin-top:12px"><b>Músculos objetivo</b></div><div class="pvm">${top.map(([n,p])=>`<div class="pvmc" style="--c:${PV_MC[n]||'#5A554E'}"><b>${n}</b><em>${p}%</em></div>`).join('')}</div>`:''}
    <div class="pvh"><b>${rows.length} ejercicios</b><button class="pvadd" data-act="add" data-b="acc" aria-label="Añadir ejercicio">+</button></div>
    ${rows.map(r=>`<div class="pvr">${typeof thumb==='function'?thumb(r.id):''}<span><b>${esc(r.n)}</b><small>${r.sets} series${r.reps&&r.reps!=='libre'?' • '+esc(String(r.reps))+' repeticiones':''}</small></span></div>`).join('')}
-   <div class="pvfoot"><button class="pvw" data-act="pvwarm">Ver calentamiento</button><button class="pvgo" data-act="pvstart">Comenzar entrenamiento</button></div></section>`;}
+   <div class="pvfoot"><button class="pvgo" data-act="pvstart">Comenzar entrenamiento</button></div></section>`;}
 (function(){const tv=trainView;trainView=function(){
   try{if(S.pv==='g_fuerza'&&S.raw>=1&&S.day>=0&&!(S.fb&&S.fb[fbKey('g_fuerza')])&&!(ipActive()&&S.tw==='g_fuerza'))return pvHTML()+(typeof trainZonesCard==='function'?trainZonesCard():'');}catch(e){console.warn(e);}
   const h=tv.apply(this,arguments);
@@ -7046,7 +7046,7 @@ const owf=openWeightFeedback;openWeightFeedback=function(){owf.apply(this,argume
   const notes=[...sh.querySelectorAll('.note')],box=document.createElement('div');box.innerHTML=card(a);const first=notes[0];if(first)first.parentNode.insertBefore(box.firstChild,first);
   if(notes.length){const d=document.createElement('details');d.className='wtxd';d.innerHTML='<summary>Más sobre tu semana y tu objetivo</summary>';notes[0].parentNode.insertBefore(d,notes[0]);notes.forEach(n=>d.appendChild(n));const sb=[...sh.querySelectorAll('.sub')].find(x=>/Orientación general/.test(x.textContent));if(sb)d.appendChild(sb);}}catch(e){console.warn('wt',e);}};
 /* 2) Progreso → Peso */
-const pgv=progresoView;progresoView=function(){const h=pgv.apply(this,arguments);try{if(S.prog&&S.prog.seg==='peso'){const a=mine();if(a){const i=h.indexOf('</div>');return h.slice(0,i+6)+'<h2 class="h2" style="margin:14px 0 8px">Tu tendencia</h2>'+card(a)+wtLearn()+h.slice(i+6);}}}catch(e){}return h;};
+const pgv=progresoView;progresoView=function(){const h=pgv.apply(this,arguments);try{if(S.prog&&S.prog.seg==='peso'){const a=mine();if(a){const c0=h.indexOf('chips seg'),i=h.indexOf('</div>',c0<0?0:c0);return h.slice(0,i+6)+'<h2 class="h2" style="margin:14px 0 8px">Tu tendencia</h2>'+card(a)+wtLearn()+h.slice(i+6);}}}catch(e){}return h;};
 /* 3) Inicio: chip */
 const hvt=homeView;homeView=function(){const h=hvt.apply(this,arguments);try{if(S.tab!=='inicio'||S.sel!==today())return h;const a=mine();if(!a||!a.ready||a.stale)return h;const s=a.sig;
   return `<button class="wtxc" data-act="wtopen" style="--c:${TN[s.tone]}"><span class="wtxi">${s.icon}</span><span class="wtxt2"><b>${s.title}</b><small>Promedio 7 días ${f1(a.avg)} kg${a.delta!=null?' · '+sg(a.delta)+' kg vs semana pasada':''}</small></span><span class="wtxch">›</span></button>`+h;}catch(e){return h;}};
@@ -7386,10 +7386,16 @@ render=function(){
   const h=nodes.find(e=>e.tagName==='H2')||nodes.find(e=>e.querySelector&&e.querySelector('h2'));let title=({g_fuerza:'Entrenamiento de fuerza',g_cardio:'Cardio de hoy',g_calm:'Vuelta a la calma'})[S.tg]||(h?(h.tagName==='H2'?h.textContent:h.querySelector('h2').textContent):'Entrenamiento de fuerza');
   nodes.forEach(n=>{if(n.tagName==='H2'||n.classList.contains('sub2'))n.remove();else n.remove();});nodes=nodes.filter(n=>!(n.tagName==='H2'||n.classList.contains('sub2')));
   const tg=S.tg,pv=S.pv;S.tg=null;S.pv=null;let y;try{y=r1.apply(this,arguments);}finally{S.tg=tg;S.pv=pv;}
-  const o=window.nmOpen('nmtg',esc(title),'','tall xl');const c=o.querySelector('.nmc');nodes.forEach(n=>c.appendChild(n));o.querySelector('.nmsh').scrollTop=sy;return y;};
+  const o=window.nmOpen('nmtg',esc(title),'',tg?'tall fs':'tall xl');const c=o.querySelector('.nmc');nodes.forEach(n=>c.appendChild(n));o.querySelector('.nmsh').scrollTop=sy;return y;};
 document.addEventListener('click',e=>{const T=e.target;if(!T||!T.closest)return;
   if(T.id==='nmtg'||(T.closest('[data-nm="close"]')&&T.closest('#nmtg'))){e.stopPropagation();S.tg=null;S.pv=null;save();window.nmClose('nmtg');render();}},true);
-const st=document.createElement('style');st.textContent=`.sheet-bg.on{background:rgba(8,8,10,.45)!important;-webkit-backdrop-filter:blur(10px)!important;backdrop-filter:blur(10px)!important}#sheet{border-radius:24px 24px 0 0!important;max-height:74vh!important;padding-top:8px!important}#sheet::before{content:'';display:block;width:40px;height:5px;border-radius:3px;background:var(--line,#CFC9BF);margin:0 auto 12px}#nmtg{z-index:60}.nmsh.xl{max-height:82vh}#nmtg .nmc .progress{margin:0 0 10px}#nmtg .lblbtn{display:none}`;document.head.appendChild(st);
+const st=document.createElement('style');st.textContent=`.sheet-bg.on{background:rgba(8,8,10,.45)!important;-webkit-backdrop-filter:blur(10px)!important;backdrop-filter:blur(10px)!important}#sheet{border-radius:24px 24px 0 0!important;max-height:74vh!important;padding-top:8px!important}#sheet::before{content:'';display:block;width:40px;height:5px;border-radius:3px;background:var(--line,#CFC9BF);margin:0 auto 12px}#nmtg{z-index:60}.nmsh.xl{max-height:82vh}#nmtg .nmc .progress{margin:0 0 10px}#nmtg .lblbtn{display:none}
+#nmtg:has(.nmsh.fs){background:rgba(8,8,10,.18)!important;-webkit-backdrop-filter:blur(2px)!important;backdrop-filter:blur(2px)!important}
+#nmtg .nmsh.fs{max-height:none;height:calc(100% - max(10px,env(safe-area-inset-top)));min-height:0;padding-top:0;border-radius:20px 20px 0 0}
+#nmtg .nmsh.fs .nmhd{display:none}
+#nmtg .nmsh.fs .nmgr{margin:8px auto 6px}
+#nmtg .pvfoot{position:sticky;bottom:0;margin:12px -16px 0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:var(--bg,#F7F6F3);border-top:1px solid var(--line,#DCD6CC);z-index:3}
+#nmtg .nmsh{padding-bottom:0}#nmtg .nmc{padding-bottom:0}`;document.head.appendChild(st);
 })();
 
 /* ===== Hábitos y Respiración: hoja con blur, tarjetas visuales y carruseles automáticos ===== */
@@ -7457,6 +7463,7 @@ profileView=function(){let h=pv.apply(this,arguments);try{
   const f1=x=>String(Math.round(x*10)/10).replace('.',',');
   let wk;if(g>0&&cur){const pr=st0&&st0!==g?Math.max(0,Math.min(1,(st0-cur)/(st0-g))):0;wk=`<div class="mgc"><div class="mgh"><span>⚖️</span><b>Meta de peso</b></div><div class="mgn"><div><small>Hoy</small><b>${f1(cur)}</b></div><i>→</i><div><small>Meta</small><b>${f1(g)}</b></div><div><small>Faltan</small><b>${f1(Math.abs(cur-g))}</b></div></div><div class="mgb"><i style="width:${Math.round(pr*100)}%"></i></div><small class="mgs">${Math.round(pr*100)} % del camino · kg</small>`;}
   else wk=`<div class="mgc"><div class="mgh"><span>⚖️</span><b>Meta de peso</b></div><small class="mgs">Pon un peso objetivo y verás tu avance en Progreso.</small>`;
+  if(cur>0){const opts=[['−3 kg',cur-3],['−5 kg',cur-5],['−8 kg',cur-8],['Mantener',cur],['+3 kg',cur+3]];wk+=`<div class="mgch">${opts.map(o=>{const v=Math.round(o[1]*10)/10;return `<button class="${g>0&&Math.abs(g-v)<0.05?'on':''}" data-pfset="goalW" data-v="${String(v).replace('.',',')}">${o[0]}</button>`;}).join('')}</div><small class="mgs">Los atajos se calculan desde tu peso de hoy (${f1(cur)} kg).</small>`;}
   wk+=`<input class="fld" inputmode="decimal" placeholder="Meta en kg (ej. 68)" data-pf="goalW" value="${g>0?String(g).replace('.',','):''}"></div>`;
   const sg=S.stepGoal||8000,steps=`<div class="mgc"><div class="mgh"><span>👟</span><b>Pasos diarios</b><em>${sg.toLocaleString('es')}</em></div><div class="mgch">${[6000,8000,10000,12000].map(v=>`<button class="${sg===v?'on':''}" data-pfset="stepGoal" data-v="${v}">${v/1000}k</button>`).join('')}</div><input class="fld" inputmode="numeric" data-pf="stepGoal" value="${sg}"></div>`;
   const est=typeof fcMax==='function'?fcMax():null,fm=u.fcmax||est,custom=!!u.fcmax,age=typeof ageOf==='function'?ageOf():null;
@@ -7475,3 +7482,6 @@ const st=document.createElement('style');st.textContent=`.mgw{display:flex;flex-
 .fidst{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 8px}.fidst div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 6px;text-align:center}.fidst b{display:block;font:700 22px Archivo,sans-serif}.fidst small{font-size:11px;color:var(--gray)}.fidnx{font-size:13px;margin:0 0 10px}.fidbar{height:8px;border-radius:4px;background:var(--line);margin-top:6px;overflow:hidden}.fidbar i{display:block;height:100%;border-radius:4px}`;document.head.appendChild(st);})();
 
 (function(){const st=document.createElement('style');st.textContent='.nmov,.sheet-bg{cursor:pointer}.nmsh{cursor:auto}';document.head.appendChild(st);})();
+
+/* Comparar planes: oculto para todos por ahora (14 dic) */
+(function(){const st=document.createElement('style');st.textContent='.phm,.phsp,.pmb{display:none!important}';document.head.appendChild(st);})();
