@@ -847,7 +847,7 @@ const icsD=d=>d.getUTCFullYear()+z2(d.getUTCMonth()+1)+z2(d.getUTCDate())+'T'+z2
 function calLinks(c){
   const a=calStamp(c),b=new Date(a.getTime()+45*60000),title='Llamada 1:1 · ERRE Academy';
   const g='https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(title)+'&dates='+icsD(a)+'/'+icsD(b)+'&details='+encodeURIComponent('Llamada 1:1 con tu coach para revisar objetivos y ajustes.');
-  const ics='BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//ERRE Academy//ES\r\nBEGIN:VEVENT\r\nUID:'+icsD(a)+'@erre\r\nDTSTAMP:'+icsD(new Date())+'\r\nDTSTART:'+icsD(a)+'\r\nDTEND:'+icsD(b)+'\r\nSUMMARY:'+title+'\r\nDESCRIPTION:Llamada 1:1 con tu coach\r\nBEGIN:VALARM\r\nTRIGGER:-PT30M\r\nACTION:DISPLAY\r\nDESCRIPTION:Llamada 1:1 en 30 minutos\r\nEND:VALARM\r\nEND:VEVENT\r\nEND:VCALENDAR';
+  const ics='BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//ERRE Complete//ES\r\nBEGIN:VEVENT\r\nUID:'+icsD(a)+'@erre\r\nDTSTAMP:'+icsD(new Date())+'\r\nDTSTART:'+icsD(a)+'\r\nDTEND:'+icsD(b)+'\r\nSUMMARY:'+title+'\r\nDESCRIPTION:Llamada 1:1 con tu coach\r\nBEGIN:VALARM\r\nTRIGGER:-PT30M\r\nACTION:DISPLAY\r\nDESCRIPTION:Llamada 1:1 en 30 minutos\r\nEND:VALARM\r\nEND:VEVENT\r\nEND:VCALENDAR';
   return {g,ics};
 }
 function openCal(){

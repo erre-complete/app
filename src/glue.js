@@ -2008,7 +2008,7 @@ function msCard(i,title,kick,name){
       lines.slice(0,3).forEach((l,q)=>x.fillText(l,W/2,1230+q*112));
       x.fillStyle='rgba(255,255,255,.75)';x.font='500 48px system-ui,-apple-system,Segoe UI,sans-serif';
       if(name)x.fillText(name,W/2,1230+Math.min(lines.length,3)*112+40);
-      x.fillStyle='#fff';x.font='800 44px system-ui,-apple-system,Segoe UI,sans-serif';x.fillText('ERRE ACADEMY',W/2,1740);
+      x.fillStyle='#fff';x.font='800 44px system-ui,-apple-system,Segoe UI,sans-serif';x.fillText('ERRE COMPLETE',W/2,1740);
       x.fillStyle='rgba(255,255,255,.6)';x.font='500 34px system-ui,-apple-system,Segoe UI,sans-serif';x.fillText('Método Complete · Entrena con sistema',W/2,1792);
       try{c.toBlob(b=>res(b),'image/png');}catch(e){res(null);}
     };
@@ -3112,7 +3112,7 @@ async function pdfMake(o){
     const page=()=>{if(!first)doc.addPage();first=false;
       if(logo){gs(0.07);doc.addImage(logo,'PNG',W/2-55,H/2-62,110,123);gs(1);
         doc.addImage(logo,'PNG',M,10,7.5,8.4);}
-      doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(90,85,78);doc.text('ERRE ACADEMY · MÉTODO COMPLETE',W-M,15,{align:'right'});
+      doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(90,85,78);doc.text('ERRE COMPLETE · MÉTODO COMPLETE',W-M,15,{align:'right'});
       doc.setDrawColor(220,214,204);doc.setLineWidth(.3);doc.line(M,21,W-M,21);y=28;};
     const need=h=>{if(y+h>H-16)page();};
     page();
@@ -6794,4 +6794,20 @@ const st=document.createElement('style');st.textContent=`.dcmic{display:flex;ali
   const q=()=>{if(!raf)raf=requestAnimationFrame(fit);};
   const go=()=>{const a=document.getElementById('app');if(!a){setTimeout(go,300);return;}new MutationObserver(q).observe(a,{childList:true});addEventListener('resize',q);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(q);q();};
   go();window.fitHdr=fit;
+})();
+
+/* --- Toques más cómodos y mejor contraste (auditoría 13 dic) --- */
+(function(){
+  const st=document.createElement('style');st.textContent=`
+header.top .pill,header.top .fl5{min-height:36px;display:inline-flex;align-items:center;justify-content:center}
+header.top .avatar{min-width:38px;min-height:38px}
+.pill.wk,.chip,.pwai{min-height:38px;display:inline-flex;align-items:center;justify-content:center}
+.pwax{min-width:40px;min-height:40px}
+.chk2{min-width:40px;min-height:40px}
+.cycsw{min-height:36px}
+button.btn.solid.rbgo{color:#fff!important}
+.hbtit b{color:color-mix(in srgb,var(--c) 58%,#fff)!important}
+.pwai{background:#C9352A!important;color:#fff!important}
+.wk7tg button{min-height:36px;min-width:54px}.lblbtn{padding:12px 0!important;min-height:40px}
+`;document.head.appendChild(st);
 })();
