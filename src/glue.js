@@ -7615,3 +7615,140 @@ const st=document.createElement('style');st.textContent=`.rmc{display:flex;align
 
 /* Descanso visible dentro de la pantalla de entrenamiento (z-index por encima de las hojas) */
 (function(){const st=document.createElement('style');st.textContent='.timer{z-index:9900!important}body:has(#nmtg) .timer{bottom:calc(14px + env(safe-area-inset-bottom))!important}';document.head.appendChild(st);})();
+
+/* ===== Cómo te sientes (Hábitos): registro libre con emojis, semana y patrones (15 dic) =====
+   Datos: S.mood[fecha]={m:1-5, p:{m,t,n}, tags:[], note}. Se sincroniza como una clave más de client_data. */
+(function(){
+if(!SLICES.includes('mood'))SLICES.push('mood');
+const EM=['','😣','😕','😐','🙂','😄'],EN=['','Mal','Regular','Normal','Bien','Genial'],EC=['','#E0584B','#E58A4B','#D4A937','#6DB36A','#3FA796'];
+const TAGS=['Tranquilo','Con energía','Motivado','Agradecido','Cansado','Estresado','Ansioso','Triste'];
+const PARTS=[['m','Mañana'],['t','Tarde'],['n','Noche']];
+const DN=['L','M','X','J','V','S','D'];
+const iso=d=>toISO(d),addD=(s,n)=>{const d=new Date(s+'T12:00:00');d.setDate(d.getDate()+n);return iso(d);};
+const mondayOf=s=>{const d=new Date(s+'T12:00:00'),w=(d.getDay()+6)%7;return addD(s,-w);};
+const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
+const f1=n=>(Math.round(n*10)/10).toString().replace('.',',');
+const MD=window.__md={tab:'hoy',day:null,d:null,ptab:0};
+const get=d=>((S.mood||{})[d])||null;
+function fbOf(date){const o=[];for(const k in (S.fb||{})){const p=k.split('|');if(p[0]===date)o.push({g:p[2],f:S.fb[k]});}return o;}
+const trained=d=>fbOf(d).some(x=>x.g==='g_fuerza'&&x.f&&(x.f.rpe||x.f.done!==false));
+const rpeOf=d=>{const r=fbOf(d).filter(x=>x.g==='g_fuerza'&&x.f&&x.f.rpe).map(x=>+x.f.rpe);return r.length?Math.max(...r):null;};
+const slH=d=>{const s=(S.sleep||{})[d];return s&&s.h!=null?+s.h:null;};
+const stressed=d=>{const m=get(d);return !!(m&&(m.tags||[]).some(t=>t==='Estresado'||t==='Ansioso'));};
+function draftFrom(d){const x=get(d)||{};MD.d={m:x.m||null,p:Object.assign({},x.p||{}),tags:(x.tags||[]).slice(),note:x.note||''};}
+function grab(){const n=document.getElementById('mdnote');if(n&&MD.d)MD.d.note=n.value;}
+/* ---- patrones ---- */
+function patterns(){
+  const days=Object.keys(S.mood||{}).filter(d=>get(d)&&get(d).m).sort();const out=[];
+  if(days.length<10)return {n:days.length,list:[]};
+  const mood=d=>get(d).m;
+  // sueño -> ánimo
+  const lo=days.filter(d=>slH(d)!=null&&slH(d)<6).map(mood),hi=days.filter(d=>slH(d)!=null&&slH(d)>=7).map(mood);
+  if(lo.length>=3&&hi.length>=3)out.push({ic:'💤',t:'Sueño → ánimo',v:[avg(lo),avg(hi)],l:['<6 h','≥7 h'],x:avg(lo)<avg(hi)-.3?`Cuando duermes menos de 6 h, tu ánimo promedia ${f1(avg(lo))} frente a ${f1(avg(hi))} cuando duermes 7 h o más.`:`Por ahora tu ánimo no cambia mucho según las horas que duermes (${f1(avg(lo))} vs ${f1(avg(hi))}).`});
+  // entreno -> ánimo
+  const tr=days.filter(trained).map(mood),nt=days.filter(d=>!trained(d)).map(mood);
+  if(tr.length>=3&&nt.length>=3)out.push({ic:'🏋️',t:'Entreno → ánimo',v:[avg(tr),avg(nt)],l:['Con entreno','Sin entreno'],x:avg(tr)>avg(nt)+.3?`Los días que entrenas tu ánimo promedia ${f1(avg(tr))}, frente a ${f1(avg(nt))} los días sin entreno.`:avg(tr)<avg(nt)-.3?`Los días que entrenas tu ánimo es algo menor (${f1(avg(tr))} vs ${f1(avg(nt))}). Puede ser cansancio: míralo junto al sueño.`:`Tu ánimo se parece entrenes o no (${f1(avg(tr))} vs ${f1(avg(nt))}).`});
+  // estrés (ayer) -> sueño de hoy
+  const ss=[],sn=[];Object.keys(S.sleep||{}).forEach(d=>{const h=slH(d);if(h==null)return;const y=addD(d,-1);if(!get(y))return;(stressed(y)?ss:sn).push(h);});
+  if(ss.length>=3&&sn.length>=3)out.push({ic:'😤',t:'Estrés → sueño',v:[avg(ss),avg(sn)],l:['Tras estrés','Sin estrés'],x:avg(ss)<avg(sn)-.3?`Después de un día estresado duermes ${f1(avg(sn)-avg(ss))} h menos en promedio.`:`Tras un día estresado tu sueño casi no cambia (${f1(avg(ss))} h vs ${f1(avg(sn))} h).`,u:'h'});
+  // esfuerzo alto -> sueño previo
+  const hs=[],ls=[];days.forEach(d=>{const r=rpeOf(d),h=slH(d);if(r==null||h==null)return;(r>=8?hs:ls).push(h);});
+  if(hs.length>=3&&ls.length>=3)out.push({ic:'🔥',t:'Esfuerzo alto → sueño',v:[avg(hs),avg(ls)],l:['RPE ≥8','RPE <8'],x:avg(hs)<avg(ls)-.3?`En tus entrenos de RPE 8 o más venías con ${f1(avg(hs))} h de sueño, frente a ${f1(avg(ls))} h en los demás. Dormir poco puede hacer que el mismo peso se sienta más pesado.`:`Tu esfuerzo percibido no parece depender de las horas que dormiste (${f1(avg(hs))} h vs ${f1(avg(ls))} h).`,u:'h'});
+  // mejor momento del día
+  const pm=PARTS.map(([k,n])=>({k,n,a:avg(days.map(d=>get(d).p&&get(d).p[k]).filter(Boolean))})).filter(x=>x.a!=null);
+  const cnt=PARTS.map(([k])=>days.filter(d=>get(d).p&&get(d).p[k]).length);
+  if(pm.length>=2&&Math.min(...cnt.filter(c=>c>0))>=4){const b=pm.slice().sort((x,y)=>y.a-x.a)[0],w=pm.slice().sort((x,y)=>x.a-y.a)[0];if(b.k!==w.k)out.push({ic:'🕐',t:'Tu mejor momento',v:pm.map(x=>x.a),l:pm.map(x=>x.n),x:`Te sientes mejor en la ${b.n.toLowerCase()} (${f1(b.a)}) y más bajo en la ${w.n.toLowerCase()} (${f1(w.a)}).`});}
+  return {n:days.length,list:out};
+}
+const bars=(v,l,u)=>{const mx=u==='h'?Math.max(9,...v):5;return `<div class="mdbars">${v.map((x,i)=>`<div><i style="height:${Math.max(6,Math.round(x/mx*44))}px;background:${u==='h'?'#5B4B9A':EC[Math.round(x)]||'#D4A937'}!important"></i><small>${f1(x)}${u==='h'?' h':''}</small><em>${esc(l[i])}</em></div>`).join('')}</div>`;};
+/* ---- vistas ---- */
+function hoyV(){const d=MD.day,x=MD.d,isT=d===today();
+  return `<div class="sub">${isT?'Hoy':fmtL(d)} · todo es opcional</div>
+  <div class="mdem">${[1,2,3,4,5].map(i=>`<button class="mdb${x.m===i?' on':''}" style="--c:${EC[i]}" data-act="mdm" data-v="${i}"><span>${EM[i]}</span><small>${EN[i]}</small></button>`).join('')}</div>
+  <div class="lbl2">¿Cómo fue tu día por momentos?</div>
+  ${PARTS.map(([k,n])=>`<div class="mdpr"><b>${n}</b><span>${[1,2,3,4,5].map(i=>`<button class="mds${x.p[k]===i?' on':''}" style="--c:${EC[i]}" data-act="mdp" data-k="${k}" data-v="${i}">${EM[i]}</button>`).join('')}</span></div>`).join('')}
+  <div class="lbl2">¿Qué sientes?</div><div class="chips">${TAGS.map(t=>`<button class="chip sl${x.tags.includes(t)?' on':''}" data-act="mdt" data-v="${esc(t)}">${t}</button>`).join('')}</div>
+  <div class="lbl2">Descárgalo aquí</div>
+  <textarea id="mdnote" class="fld" rows="4" placeholder="Hoy empezó bien, en la tarde se complicó, terminé un poco estresado…">${esc(x.note)}</textarea>
+  <button class="dcmic" data-act="mdmic" id="mdmic"><span>🎙️</span> Toca para hablar</button><div class="dcmh" id="mdmh">También puedes usar el micrófono del teclado.</div>
+  <button class="btn solid" data-act="mdsave" style="width:100%;padding:14px;margin-top:10px">Guardar cómo me siento</button>${get(d)?'<button class="btn" data-act="mddel" style="width:100%;margin-top:8px">Borrar este registro</button>':''}`;}
+function semV(){const mon=mondayOf(MD.day),ds=[0,1,2,3,4,5,6].map(i=>addD(mon,i));const sd=MD.day,m=get(sd);
+  const sl=slH(sd),r=rpeOf(sd);
+  return `<div class="sub">Semana del ${fmtL(mon).replace(/^[^,]+,\s*/,'')}</div>
+  <div class="mdwk">${ds.map((d,i)=>{const x=get(d);return `<button class="mdwd${d===sd?' on':''}" data-act="mdday" data-v="${d}"><small>${DN[i]}</small><b>${x&&x.m?EM[x.m]:'·'}</b><em>${+d.slice(8)}</em></button>`;}).join('')}</div>
+  <div class="mdbox">${m?`<b>${fmtL(sd)} ${m.m?EM[m.m]+' '+EN[m.m]:''}</b>
+   ${m.p&&Object.keys(m.p).length?`<div class="mdline">${PARTS.filter(([k])=>m.p[k]).map(([k,n])=>n+' '+EM[m.p[k]]).join(' · ')}</div>`:''}
+   ${(m.tags||[]).length?`<div class="mdline">${m.tags.map(esc).join(' · ')}</div>`:''}
+   ${m.note?`<div class="mdnt">“${esc(m.note)}”</div>`:''}
+   <div class="mdctx">${[trained(sd)?'🏋️ Entrenaste'+(r?' · esfuerzo '+r+'/10':''):'',sl!=null?'💤 '+fmtHM(sl):''].filter(Boolean).join(' · ')||'Sin otros datos ese día'}</div>
+   <button class="btn" data-act="mdedit" style="width:100%;margin-top:8px">Editar este día</button>`
+   :`<b>${fmtL(sd)}</b><div class="mdline">Sin registro este día.</div><button class="btn solid" data-act="mdedit" style="width:100%;margin-top:8px">Registrar cómo me sentí</button>`}</div>`;}
+function patV(){const P=patterns();
+  if(!P.list.length)return `<div class="mdbox"><b>Tus patrones aparecen pronto</b><div class="mdline">Llevas ${P.n} de 10 días registrados${P.n>=10?'. Necesito además algunos días con sueño o entreno anotados para cruzarlos':''}. Cuando haya datos suficientes verás cómo se relacionan tu ánimo, sueño, estrés y entrenos.</div><div class="mdpg"><i style="width:${Math.min(100,P.n*10)}%"></i></div></div>`;
+  return `<div class="sub">Con ${P.n} días registrados</div>`+P.list.map(p=>`<div class="mdbox"><b>${p.ic} ${p.t}</b>${bars(p.v,p.l,p.u)}<div class="mdline">${p.x}</div></div>`).join('')+`<div class="mdline" style="margin:8px 2px;font-size:12px">Son pistas con tus propios datos, no diagnósticos.</div>`;}
+function mdRender(){grab();const tabs=[['hoy','Hoy'],['sem','Semana'],['pat','Patrones']];
+  const body=`<div class="chips mdtabs">${tabs.map(([k,n])=>`<button class="chip${MD.tab===k?' on':''}" data-act="mdtab" data-v="${k}">${n}</button>`).join('')}</div>`+(MD.tab==='hoy'?hoyV():MD.tab==='sem'?semV():patV());
+  const o=document.getElementById('nmmd'),c=o&&o.querySelector('.nmc');
+  if(c){const sh=o.querySelector('.nmsh'),st=sh?sh.scrollTop:0;c.innerHTML=body;if(sh)sh.scrollTop=st;}else nmOpen('nmmd','Cómo te sientes',body,'tall');}
+function mdOpen(tab,day){MD.day=day||S.sel||today();MD.tab=tab||'hoy';draftFrom(MD.day);mdRender();}
+/* ---- dictado ---- */
+let REC=null;
+function micUI(on,msg){const b=document.getElementById('mdmic'),h=document.getElementById('mdmh');if(b){b.classList.toggle('on',!!on);b.innerHTML=on?'<span>⏹️</span> Escuchando… toca para parar':'<span>🎙️</span> Toca para hablar';}if(h&&msg)h.textContent=msg;}
+function mic(){
+  if(REC){try{REC.stop();}catch(x){}return;}
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){micUI(false,'Aquí no puedo dictar directo. Usa el micrófono del teclado (abajo a la derecha).');return;}
+  let r;try{r=new SR();}catch(x){micUI(false,'No pude abrir el micrófono. Usa el del teclado.');return;}
+  r.lang='es-CO';r.continuous=true;r.interimResults=true;REC=r;
+  const ta=document.getElementById('mdnote'),base=ta?(ta.value?ta.value.trim()+' ':''):'';let fin='';
+  r.onresult=ev=>{let it='';for(let i=ev.resultIndex;i<ev.results.length;i++){const t=ev.results[i][0].transcript;if(ev.results[i].isFinal)fin+=t+' ';else it+=t;}const el=document.getElementById('mdnote');if(el){el.value=(base+fin+it).trim();if(MD.d)MD.d.note=el.value;}};
+  r.onerror=ev=>{REC=null;micUI(false,ev&&(ev.error==='not-allowed'||ev.error==='service-not-allowed')?'No tengo permiso del micrófono. Usa el del teclado.':ev&&ev.error==='no-speech'?'No te escuché. Intenta de nuevo.':'El dictado no está disponible aquí. Usa el micrófono del teclado.');};
+  r.onend=()=>{REC=null;micUI(false);};
+  try{r.start();micUI(true,'Habla con calma. Toca otra vez cuando termines.');}catch(x){REC=null;micUI(false,'No pude iniciar el micrófono. Usa el del teclado.');}}
+/* ---- eventos ---- */
+document.addEventListener('click',e=>{
+  const t=e.target.closest&&e.target.closest('[data-act^="md"]');if(!t)return;const a=t.dataset.act;if(!/^(mdopen|mdtab|mdm|mdp|mdt|mdmic|mdsave|mddel|mdday|mdedit)$/.test(a))return;
+  e.stopPropagation();e.preventDefault();
+  if(a==='mdopen'){mdOpen(t.dataset.tab||'hoy');return;}
+  if(a==='mdmic'){mic();return;}
+  grab();
+  if(a==='mdtab'){MD.tab=t.dataset.v;if(MD.tab==='hoy')draftFrom(MD.day);mdRender();}
+  else if(a==='mdm'){MD.d.m=MD.d.m===+t.dataset.v?null:+t.dataset.v;mdRender();}
+  else if(a==='mdp'){const k=t.dataset.k,v=+t.dataset.v;if(MD.d.p[k]===v)delete MD.d.p[k];else MD.d.p[k]=v;mdRender();}
+  else if(a==='mdt'){const v=t.dataset.v,i=MD.d.tags.indexOf(v);if(i>=0)MD.d.tags.splice(i,1);else MD.d.tags.push(v);mdRender();}
+  else if(a==='mdday'){MD.day=t.dataset.v;mdRender();}
+  else if(a==='mdedit'){draftFrom(MD.day);MD.tab='hoy';mdRender();}
+  else if(a==='mddel'){if(S.mood)delete S.mood[MD.day];save();nmClose('nmmd');render();toast('Registro borrado');}
+  else if(a==='mdsave'){const x=MD.d,note=(x.note||'').trim();
+    if(!x.m&&!Object.keys(x.p).length&&!x.tags.length&&!note){toast('Agrega al menos un dato');return;}
+    if(!x.m){const v=Object.values(x.p);if(v.length)x.m=Math.round(v.reduce((s,y)=>s+y,0)/v.length);}
+    S.mood=S.mood||{};S.mood[MD.day]={m:x.m||null,p:Object.assign({},x.p),tags:x.tags.slice(),note,at:Date.now()};
+    save();try{if(REC)REC.stop();}catch(y){}nmClose('nmmd');render();toast('Guardado ✓');}
+},true);
+/* ---- tarjeta en Hábitos ---- */
+const r1=render;
+render=function(){const x=r1.apply(this,arguments);
+  try{if(S.tab==='habitos'&&!S.profile&&S.role!=='coach'){const app=document.getElementById('app');if(app&&!app.querySelector('.mdcard')){
+    const d=S.sel||today(),m=get(d),mon=mondayOf(d);
+    const strip=[0,1,2,3,4,5,6].map(i=>{const dd=addD(mon,i),y=get(dd);return `<i class="${dd===d?'cur':''}" title="${DN[i]}">${y&&y.m?EM[y.m]:'·'}</i>`;}).join('');
+    const c=document.createElement('div');c.className='mdcard';c.dataset.act='mdopen';
+    c.innerHTML=`<div class="mdct"><span class="mdce">${m&&m.m?EM[m.m]:'🙂'}</span><span class="mdcb"><small>Cómo te sientes</small><b>${m&&m.m?EN[m.m]+(m.tags&&m.tags.length?' · '+esc(m.tags.slice(0,2).join(', ')):''):'¿Cómo te sientes hoy?'}</b></span><span class="mdcg">${m?'Editar':'Registrar'}</span></div><div class="mdcs">${strip}</div><div class="mdcl"><span data-act="mdopen" data-tab="sem">Semana</span><span data-act="mdopen" data-tab="pat">Patrones</span></div>`;
+    const h=app.querySelector('.hbx2');if(h)h.after(c);else app.insertBefore(c,app.firstChild);}}}catch(e){console.warn('md',e);}
+  return x;};
+const st=document.createElement('style');st.textContent=`
+.mdcard{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px 16px;margin:0 0 12px;cursor:pointer}
+.mdct{display:flex;align-items:center;gap:12px}.mdce{font-size:34px;line-height:1}.mdcb{flex:1;min-width:0}.mdcb small{display:block;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--gray)}.mdcb b{display:block;font:700 17px Archivo,sans-serif}
+.mdcg{font-size:12px;font-weight:700;background:var(--ink);color:var(--bg);border-radius:99px;padding:6px 12px}
+.mdcs{display:flex;justify-content:space-between;margin:10px 2px 0;font-style:normal}.mdcs i{font-style:normal;font-size:18px;opacity:.55;width:30px;text-align:center}.mdcs i.cur{opacity:1}
+.mdcl{display:flex;gap:8px;margin-top:8px}.mdcl span{font-size:12px;color:var(--gray);border:1px solid var(--line);border-radius:99px;padding:4px 10px}
+#nmmd .mdtabs{margin:0 0 6px}
+.mdem{display:flex;gap:6px;margin:8px 0}.mdb{flex:1;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:8px 0;text-align:center;font:inherit;color:inherit}.mdb span{display:block;font-size:26px}.mdb small{font-size:10px;color:var(--gray)}.mdb.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 14%,var(--card))}
+.mdpr{display:flex;align-items:center;justify-content:space-between;margin:6px 0}.mdpr b{font-size:14px;width:70px}.mdpr span{display:flex;gap:5px;flex:1;justify-content:flex-end}
+.mds{width:42px;height:38px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);font-size:20px;padding:0}.mds.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 16%,var(--card))}
+.mdwk{display:flex;gap:5px;margin:8px 0}.mdwd{flex:1;border:1.5px solid var(--line);border-radius:12px;background:var(--card);padding:6px 0;text-align:center;font:inherit;color:inherit}.mdwd small{display:block;font-size:11px;color:var(--gray)}.mdwd b{display:block;font-size:22px;font-weight:400}.mdwd em{font-style:normal;font-size:11px;color:var(--gray)}.mdwd.on{border-color:var(--ink)}
+.mdbox{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin:8px 0}.mdbox>b{display:block;font-size:15px;margin-bottom:4px}.mdline{font-size:13px;color:var(--gray);line-height:1.4;margin-top:4px}.mdnt{font-size:14px;margin-top:6px;line-height:1.4}.mdctx{font-size:12px;color:var(--gray);margin-top:6px}
+.mdbars{display:flex;gap:14px;align-items:flex-end;margin:8px 0 4px}.mdbars>div{flex:1;text-align:center}.mdbars i{display:block;border-radius:6px 6px 2px 2px;margin:0 auto 3px;width:100%}.mdbars small{display:block;font-weight:700;font-size:13px}.mdbars em{font-style:normal;font-size:11px;color:var(--gray)}
+.mdpg{height:8px;background:var(--line);border-radius:99px;margin-top:10px;overflow:hidden}.mdpg i{display:block;height:100%;background:#3FA796}
+`;document.head.appendChild(st);
+window.__mdPatterns=patterns;
+})();
