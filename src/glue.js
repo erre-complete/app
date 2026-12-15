@@ -8135,3 +8135,23 @@ const st=document.createElement('style');st.textContent=`.bkk{font-size:11px;let
     try{if(cm&&S.user){S.user.data=S.user.data||{};S.user.data.commit={months:3,at:new Date().toISOString().slice(0,10)};if(wc)S.user.data.whyCoach=wc;save();}}catch(x){}return r;};
   const lv=loginView;loginView=function(){const h=lv.apply(this,arguments);try{if(localStorage.getItem('erre_inv')&&LG.mode!=='forgot'&&LG.mode!=='code')return h.replace('</header>','</header><div class="invbn"><span>Invitación de Juanjo</span><b>Tu plan Complete se diseña a mano para ti</b><small>Crea tu cuenta y llena tu registro. Tu coach prepara tu rutina.</small></div>');}catch(e){}return h;};
 })();
+
+/* ===== Basic: aviso de molestia en los días que trabajan esa zona (15 dic) ===== */
+(function(){
+  const MAP={hombro:{n:'hombro',z:['Hombros','Pecho']},rodilla:{n:'rodilla',z:['Muslos']},espalda:{n:'espalda baja',z:['Espalda','Core']},cadera:{n:'cadera',z:['Glúteo','Muslos']},cuello:{n:'cuello',z:['Hombros','Espalda']},codo:{n:'codo o muñeca',z:['Brazos','Pecho']}};
+  const keysOf=u=>{const s=new Set(),d=(u&&u.data)||{};(d.painZ||u.painZ||[]).forEach(k=>{if(MAP[k])s.add(k)});
+    const t=String((u&&u.painTxt)||(d.painTxt)||'').toLowerCase();
+    if(/hombro/.test(t))s.add('hombro');if(/rodilla/.test(t))s.add('rodilla');if(/espalda|lumbar/.test(t))s.add('espalda');if(/cadera/.test(t))s.add('cadera');if(/cuello|cervical/.test(t))s.add('cuello');if(/codo|mu[nñ]eca/.test(t))s.add('codo');
+    return [...s];};
+  const css=document.createElement('style');css.textContent='.lsn{display:flex;gap:12px;align-items:flex-start;background:rgba(224,138,46,.12);border:1px solid rgba(224,138,46,.45);border-radius:14px;padding:12px 14px;margin:10px 0}.lsn>i{font-style:normal;font-size:22px;line-height:1.1}.lsn b{display:block;font-size:14px;margin-bottom:3px}.lsn span{font-size:13px;line-height:1.45;color:var(--gray,#5A554E)}';document.head.appendChild(css);
+  const t0=window.trainZonesCard;
+  window.trainZonesCard=function(){let h=t0?t0.apply(this,arguments):'';window.__lsn='';
+    try{const u=S.user||{};if(!(S.program==='basic'&&S.role!=='coach'&&u.pain==='Sí'||keysOf(u).length&&S.program==='basic'))return h;
+      const ks=keysOf(u);if(!ks.length||!h)return h;
+      const day=(h.match(/<div class="wlk"[\s\S]*?<\/div>/)||[''])[0];
+      const hit=ks.filter(k=>MAP[k].z.some(z=>day.includes('>'+z)));if(!hit.length)return h;
+      const nm=hit.map(k=>MAP[k].n).join(' y ');
+      window.__lsn=`<div class="lsn"><i>🩹</i><div><b>Hoy cuidamos tu ${nm}</b><span>Tu molestia está anotada y hoy hay trabajo en esa zona. Si un ejercicio te incomoda o te duele, cámbialo por otro o evítalo, y baja el peso. No entrenes con dolor.</span></div></div>`;}catch(e){}return h;};
+})();
+
+(function(){const tv=trainView;trainView=function(){window.__lsn='';const h=tv.apply(this,arguments);try{if(window.__lsn&&!S.tg)return window.__lsn+h;}catch(e){}return h;};})();

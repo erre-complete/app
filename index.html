@@ -3832,12 +3832,12 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-act]
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}
 
 /* ---------- aviso de versión nueva ---------- */
-const APP_VER='15dec-1356';
+const APP_VER='15dec-1400';
 let NEWV=false,_pcT=0,_away=0,_hidAt=0;document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')_hidAt=Date.now();else if(_hidAt){_away=Date.now()-_hidAt;_hidAt=0;setTimeout(()=>{_away=0;},8000);}});
 async function pwaHard(){try{const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)));}catch(e){}try{const r=await navigator.serviceWorker.getRegistration();if(r)await r.update();}catch(e){}location.replace(location.pathname+'?u='+Date.now());}
 try{if(/[?&]u=\d+/.test(location.search))history.replaceState(history.state,'',location.pathname+location.hash);}catch(e){}
 function pwaBanner(){if(document.getElementById('pwaUp'))return;const d=document.createElement('div');d.id='pwaUp';d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));width:calc(100% - 24px);max-width:456px;z-index:90;display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;background:var(--btn,var(--ink,#1C1B19));color:#fff;box-shadow:0 6px 20px rgba(0,0,0,.25)';d.innerHTML='<span style="flex:1;font-size:13px;line-height:1.35"><b style="display:block;font-size:14px">Hay una versión nueva</b>Actualiza para ver lo último.</span><button id="pwaUpB" style="border:0;border-radius:99px;padding:9px 14px;font-weight:700;background:var(--red,#C0392B);color:#fff;cursor:pointer">Actualizar</button><button id="pwaUpX" aria-label="Luego" style="border:0;background:transparent;color:#bbb;padding:6px;cursor:pointer">✕</button>';document.body.appendChild(d);document.getElementById('pwaUpB').onclick=()=>pwaHard();document.getElementById('pwaUpX').onclick=()=>d.remove();}
-async function pwaCheck(){try{if(!navigator.onLine||location.protocol==='file:')return;const r=await fetch('index.html?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text(),m=t.match(/const APP_VER='([^']+)'/);if(m&&m[1]!==APP_VER&&m[1]!=='15dec-1356'){if((performance.now()<25000||_away>=20000)&&!sessionStorage.getItem('erre_rl_'+m[1])){sessionStorage.setItem('erre_rl_'+m[1],'1');pwaHard();return;}NEWV=true;pwaBanner();}else if(m){NEWV=false;}}catch(e){}}
+async function pwaCheck(){try{if(!navigator.onLine||location.protocol==='file:')return;const r=await fetch('index.html?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text(),m=t.match(/const APP_VER='([^']+)'/);if(m&&m[1]!==APP_VER&&m[1]!=='15dec-1400'){if((performance.now()<25000||_away>=20000)&&!sessionStorage.getItem('erre_rl_'+m[1])){sessionStorage.setItem('erre_rl_'+m[1],'1');pwaHard();return;}NEWV=true;pwaBanner();}else if(m){NEWV=false;}}catch(e){}}
 const pwaCheckT=()=>{const n=Date.now();if(n-_pcT<5000)return;_pcT=n;pwaCheck();};
 setTimeout(pwaCheckT,1500);setInterval(pwaCheck,45*1000);['visibilitychange','focus','pageshow','online'].forEach(ev=>window.addEventListener(ev,()=>{if(document.visibilityState==='visible')pwaCheckT();}));
 setInterval(()=>{try{if(!NEWV)return;document.querySelectorAll('.top .who small, .top small').forEach(s=>{if(s.querySelector('.newv'))return;const b=document.createElement('button');b.className='newv';b.setAttribute('data-act','pwaup');b.textContent='● Nueva versión';s.appendChild(b);});}catch(e){}},800);
@@ -10237,6 +10237,26 @@ const st=document.createElement('style');st.textContent=`.bkk{font-size:11px;let
     try{if(cm&&S.user){S.user.data=S.user.data||{};S.user.data.commit={months:3,at:new Date().toISOString().slice(0,10)};if(wc)S.user.data.whyCoach=wc;save();}}catch(x){}return r;};
   const lv=loginView;loginView=function(){const h=lv.apply(this,arguments);try{if(localStorage.getItem('erre_inv')&&LG.mode!=='forgot'&&LG.mode!=='code')return h.replace('</header>','</header><div class="invbn"><span>Invitación de Juanjo</span><b>Tu plan Complete se diseña a mano para ti</b><small>Crea tu cuenta y llena tu registro. Tu coach prepara tu rutina.</small></div>');}catch(e){}return h;};
 })();
+
+/* ===== Basic: aviso de molestia en los días que trabajan esa zona (15 dic) ===== */
+(function(){
+  const MAP={hombro:{n:'hombro',z:['Hombros','Pecho']},rodilla:{n:'rodilla',z:['Muslos']},espalda:{n:'espalda baja',z:['Espalda','Core']},cadera:{n:'cadera',z:['Glúteo','Muslos']},cuello:{n:'cuello',z:['Hombros','Espalda']},codo:{n:'codo o muñeca',z:['Brazos','Pecho']}};
+  const keysOf=u=>{const s=new Set(),d=(u&&u.data)||{};(d.painZ||u.painZ||[]).forEach(k=>{if(MAP[k])s.add(k)});
+    const t=String((u&&u.painTxt)||(d.painTxt)||'').toLowerCase();
+    if(/hombro/.test(t))s.add('hombro');if(/rodilla/.test(t))s.add('rodilla');if(/espalda|lumbar/.test(t))s.add('espalda');if(/cadera/.test(t))s.add('cadera');if(/cuello|cervical/.test(t))s.add('cuello');if(/codo|mu[nñ]eca/.test(t))s.add('codo');
+    return [...s];};
+  const css=document.createElement('style');css.textContent='.lsn{display:flex;gap:12px;align-items:flex-start;background:rgba(224,138,46,.12);border:1px solid rgba(224,138,46,.45);border-radius:14px;padding:12px 14px;margin:10px 0}.lsn>i{font-style:normal;font-size:22px;line-height:1.1}.lsn b{display:block;font-size:14px;margin-bottom:3px}.lsn span{font-size:13px;line-height:1.45;color:var(--gray,var(--gray,#5A554E))}';document.head.appendChild(css);
+  const t0=window.trainZonesCard;
+  window.trainZonesCard=function(){let h=t0?t0.apply(this,arguments):'';window.__lsn='';
+    try{const u=S.user||{};if(!(S.program==='basic'&&S.role!=='coach'&&u.pain==='Sí'||keysOf(u).length&&S.program==='basic'))return h;
+      const ks=keysOf(u);if(!ks.length||!h)return h;
+      const day=(h.match(/<div class="wlk"[\s\S]*?<\/div>/)||[''])[0];
+      const hit=ks.filter(k=>MAP[k].z.some(z=>day.includes('>'+z)));if(!hit.length)return h;
+      const nm=hit.map(k=>MAP[k].n).join(' y ');
+      window.__lsn=`<div class="lsn"><i>🩹</i><div><b>Hoy cuidamos tu ${nm}</b><span>Tu molestia está anotada y hoy hay trabajo en esa zona. Si un ejercicio te incomoda o te duele, cámbialo por otro o evítalo, y baja el peso. No entrenes con dolor.</span></div></div>`;}catch(e){}return h;};
+})();
+
+(function(){const tv=trainView;trainView=function(){window.__lsn='';const h=tv.apply(this,arguments);try{if(window.__lsn&&!S.tg)return window.__lsn+h;}catch(e){}return h;};})();
 
 /* ================= ERRE · Rutinas del coach: editor + plantillas + biblioteca ================= */
 /* Ejercicios extra (se suman a la biblioteca base E) */
