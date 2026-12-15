@@ -2148,7 +2148,9 @@ function realDB(){
     async comuRank(mk){return sb.rpc('community_ranking',{p_month:mk});},
     async comuFeed(){return sb.rpc('community_feed_list');},
     async comuPost(kind,text){return sb.from('community_feed').insert({user_id:(await sb.auth.getUser()).data.user.id,kind:kind,text:text});},
-    async retos(){return sb.from('community_challenges').select('id,kind,title,target').eq('active',true).order('id');},
+    async retos(){return sb.from('community_challenges').select('id,kind,title,target,created_at').eq('active',true).order('id');},
+    async retoAdd(r){return sb.from('community_challenges').insert(r);},
+    async retoOff(id){return sb.from('community_challenges').update({active:false}).eq('id',id);},
     async comuList(mk){return sb.from('community_scores').select('user_id,nick,score,days,opt_out').eq('month',mk).order('score',{ascending:false}).limit(50);},
     async routine(cid){const r=await sb.from('routines').select('name,days').eq('client_id',cid).maybeSingle();if(r.error)throw r.error;return r.data;},
     async saveRoutine(cid,name,days,uid){const ex=await sb.from('routines').select('id').eq('client_id',cid).eq('is_template',false).maybeSingle();if(ex.error)throw ex.error;
@@ -2585,6 +2587,7 @@ function cpHomeData(){
     try{const pg=progSlots(lgs[c.id]||{});if(pg.length){const sig=pg.map(x=>x.last).sort().pop();al.push({s:1,k:c.id+'|prog|'+sig,cid:c.id,t:'Listo para subir peso en '+pg.length+' ejercicio'+(pg.length>1?'s':''),q:'Lleva varias sesiones con el mismo peso y con margen. Abre su ficha para ver cuáles.'});}}catch(x){}
     if(coachP&&!calls[c.id])al.push({s:2,k:c.id+'|call',cid:c.id,t:'Sin llamada 1:1 agendada',q:'Agéndala en su ficha, pestaña Hoy.'});
   });
+  try{(H.act||[]).forEach(a=>{if(!a.client_id||!nm[a.client_id]||!/^Molestia: dice que va peor/.test(a.text||''))return;const d=bogota(a.created_at).date;if(d<addD(tdy,-7))return;al.push({s:0,k:a.client_id+'|peor|'+a.created_at,cid:a.client_id,t:'Dice que su molestia va peor',q:'Marcó "Peor" hoy en su zona con molestia. Revisa y ajusta su rutina.'});});}catch(x){}
   al.sort((a,b)=>a.s-b.s);
   const dis=cpDisGet(),hid=al.filter(a=>dis[a.k]);
   return {feed:feed.slice(0,6),al:al.filter(a=>!dis[a.k]),nm,nh:hid.length,hid};
@@ -2637,7 +2640,7 @@ async function coachLive(m){try{
   if(CP.sec==='chat'&&CP.view==='list'){cpInboxLoad();}else{DB.chatInbox().then(r=>{CP.inbox=r;badgeCalc();}).catch(()=>{});}
   if(CP.view==='client'&&CP.tab==='chat'&&m&&m.client_id===CP.cid&&!(typeof RT!=='undefined'&&RT.open)){CP.d=await DB.clientDetail(CP.cid);coachRender(true);}
 }catch(e){}}
-async function coachHome(){try{if(DB.onChat)DB.onChat(coachLive);}catch(e){}CP.view='list';coachRender();try{DB.chatInbox().then(r=>{CP.inbox=r;badgeCalc();}).catch(()=>{});}catch(e){}try{CP.clients=await DB.clients(ME.id);}catch(e){console.warn(e);CP.err='No pudimos cargar tus clientes.';}try{CP.meta=await DB.clientsMeta();}catch(e){console.warn(e);}try{CP.info=await DB.clientInfo();}catch(e){console.warn('info',e);}try{CP.home=await DB.homeData();}catch(e){console.warn('home',e);}try{await rtLoadTpls();}catch(e){}coachRender();}
+async function coachHome(){try{if(DB.onChat)DB.onChat(coachLive);}catch(e){}CP.view='list';coachRender();try{DB.chatInbox().then(r=>{CP.inbox=r;badgeCalc();}).catch(()=>{});}catch(e){}try{CP.clients=await DB.clients(ME.id);}catch(e){console.warn(e);CP.err='No pudimos cargar tus clientes.';}try{CP.meta=await DB.clientsMeta();}catch(e){console.warn(e);}try{CP.info=await DB.clientInfo();}catch(e){console.warn('info',e);}try{CP.home=await DB.homeData();}catch(e){console.warn('home',e);}try{await rtLoadTpls();}catch(e){}try{const rr=await DB.retos();CP.retos=(rr&&rr.data)||[];}catch(e){CP.retos=[];}coachRender();}
 async function coachOpen(id,tab){
   CP.view='client';CP.cid=id;CP.tab=tab||'hoy';CP.cd=null;CP.d=null;CP.routine=null;CP.pwx=[];CP.pwq='';coachRender();
   try{await rtLoadTpls();CP.routine=await DB.routine(id);}catch(e){console.warn(e);}
@@ -3842,12 +3845,12 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-act]
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}
 
 /* ---------- aviso de versión nueva ---------- */
-const APP_VER='15dec-1515';
+const APP_VER='15dec-1523';
 let NEWV=false,_pcT=0,_away=0,_hidAt=0;document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')_hidAt=Date.now();else if(_hidAt){_away=Date.now()-_hidAt;_hidAt=0;setTimeout(()=>{_away=0;},8000);}});
 async function pwaHard(){try{const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)));}catch(e){}try{const r=await navigator.serviceWorker.getRegistration();if(r)await r.update();}catch(e){}location.replace(location.pathname+'?u='+Date.now());}
 try{if(/[?&]u=\d+/.test(location.search))history.replaceState(history.state,'',location.pathname+location.hash);}catch(e){}
 function pwaBanner(){if(document.getElementById('pwaUp'))return;const d=document.createElement('div');d.id='pwaUp';d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));width:calc(100% - 24px);max-width:456px;z-index:90;display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;background:var(--btn,var(--ink,#1C1B19));color:#fff;box-shadow:0 6px 20px rgba(0,0,0,.25)';d.innerHTML='<span style="flex:1;font-size:13px;line-height:1.35"><b style="display:block;font-size:14px">Hay una versión nueva</b>Actualiza para ver lo último.</span><button id="pwaUpB" style="border:0;border-radius:99px;padding:9px 14px;font-weight:700;background:var(--red,#C0392B);color:#fff;cursor:pointer">Actualizar</button><button id="pwaUpX" aria-label="Luego" style="border:0;background:transparent;color:#bbb;padding:6px;cursor:pointer">✕</button>';document.body.appendChild(d);document.getElementById('pwaUpB').onclick=()=>pwaHard();document.getElementById('pwaUpX').onclick=()=>d.remove();}
-async function pwaCheck(){try{if(!navigator.onLine||location.protocol==='file:')return;const r=await fetch('index.html?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text(),m=t.match(/const APP_VER='([^']+)'/);if(m&&m[1]!==APP_VER&&m[1]!=='15dec-1515'){if((performance.now()<25000||_away>=20000)&&!sessionStorage.getItem('erre_rl_'+m[1])){sessionStorage.setItem('erre_rl_'+m[1],'1');pwaHard();return;}NEWV=true;pwaBanner();}else if(m){NEWV=false;}}catch(e){}}
+async function pwaCheck(){try{if(!navigator.onLine||location.protocol==='file:')return;const r=await fetch('index.html?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text(),m=t.match(/const APP_VER='([^']+)'/);if(m&&m[1]!==APP_VER&&m[1]!=='15dec-1523'){if((performance.now()<25000||_away>=20000)&&!sessionStorage.getItem('erre_rl_'+m[1])){sessionStorage.setItem('erre_rl_'+m[1],'1');pwaHard();return;}NEWV=true;pwaBanner();}else if(m){NEWV=false;}}catch(e){}}
 const pwaCheckT=()=>{const n=Date.now();if(n-_pcT<5000)return;_pcT=n;pwaCheck();};
 setTimeout(pwaCheckT,1500);setInterval(pwaCheck,45*1000);['visibilitychange','focus','pageshow','online'].forEach(ev=>window.addEventListener(ev,()=>{if(document.visibilityState==='visible')pwaCheckT();}));
 setInterval(()=>{try{if(!NEWV)return;document.querySelectorAll('.top .who small, .top small').forEach(s=>{if(s.querySelector('.newv'))return;const b=document.createElement('button');b.className='newv';b.setAttribute('data-act','pwaup');b.textContent='● Nueva versión';s.appendChild(b);});}catch(e){}},800);
@@ -9357,7 +9360,7 @@ function progreso(){
   }
   const head=document.createElement('div');head.className='pgxh';[prof,bar,lbl].forEach(e=>e&&head.appendChild(e));
   if(S.role!=='coach'){const cb=document.createElement('div');cb.className='pgxl';cb.style.margin='4px 0 14px';cb.innerHTML='<button class="pgxr" data-act="comuopen" data-v="c"><span class="pgxi">👥</span><span class="pgxn"><b>Comunidad</b><small>Reto del mes, ranking y logros</small></span><i>›</i></button>';head.appendChild(cb);}
-  if(nxt){if(nh)head.appendChild(nh);head.appendChild(nxt);}m.appendChild(head);if(wl)m.appendChild(wl);
+  if(nxt){if(nh)head.appendChild(nh);head.appendChild(nxt);}m.appendChild(head);
   const sub={sp:'Tu semana y tu tendencia',ag:'Cómo vienes de tus entrenos',zo:'Qué músculos has trabajado',ni:'Tu nivel y cómo subir',nu:'Racha y totales',hi:(hh?hh.textContent.replace(/Hitos/i,'').trim():'Tus logros')};
   const ic={sp:'🌙',ag:'🩹',zo:'🧍',ni:'🏅',nu:'📊',hi:'🏆'};
   const l=document.createElement('div');l.className='pgxl';
@@ -9365,8 +9368,9 @@ function progreso(){
   const PG=(k)=>RW('pgxopen',k,ic[k],pages[k][0],sub[k]);
   const todaySt=(S.steps&&S.steps[today()])||0,goalSt=+S.stepGoal||8000,pctSt=Math.max(0,Math.min(100,Math.round(todaySt/goalSt*100)));
   const stepsCard=`<button class="pgxst" data-act="pseg" data-v="pasos"><span class="pgxi">👟</span><span class="pgxn"><b>Pasos de hoy</b><small>${todaySt?todaySt.toLocaleString('es-CO')+' de '+goalSt.toLocaleString('es-CO'):'Sin registrar · meta '+goalSt.toLocaleString('es-CO')}</small><span class="pgxb"><i style="width:${pctSt}%"></i></span></span><i>›</i></button>`;
-  l.innerHTML=stepsCard
-    +`<div class="pgxg">Cuerpo</div>`+RW('pseg','peso','⚖️','Peso','Tendencia, rango y registros')+RW('pseg','fotos','📸','Fotos','Tu cambio visual')+PG('sp')
+  const goalRow=(()=>{if(!wl)return '';const b=wl.querySelector('[data-act="wgoal"]');if(b)return RW('wgoal','','🎯','Meta de peso','Define tu peso objetivo');const sv=wl.querySelector('svg[aria-label]'),pc=sv?(sv.getAttribute('aria-label').match(/\d+/)||[''])[0]:'';return RW('pseg','peso','🎯','Meta de peso',pc?pc+' % del camino':'Ver mi avance');})();
+  const stepRow=RW('pseg','pasos','👟','Pasos de hoy',todaySt?todaySt.toLocaleString('es-CO')+' de '+goalSt.toLocaleString('es-CO'):'Sin registrar · meta '+goalSt.toLocaleString('es-CO'));
+  l.innerHTML=`<div class="pgxg">Cuerpo</div>`+RW('pseg','peso','⚖️','Peso','Tendencia, rango y registros')+goalRow+stepRow+RW('pseg','fotos','📸','Fotos','Tu cambio visual')+PG('sp')
     +`<div class="pgxg">Entreno</div>`+RW('pseg','fuerza','💪','Fuerza','Tus levantamientos y cargas')+PG('ag')+PG('zo')
     +`<div class="pgxg">Logros</div>`+PG('ni')+PG('nu')+PG('hi');
   seg.style.display='none';
@@ -10275,7 +10279,10 @@ const st=document.createElement('style');st.textContent=`.bkk{font-size:11px;let
       const day=(h.match(/<div class="wlk"[\s\S]*?<\/div>/)||[''])[0];
       const hit=ks.filter(k=>MAP[k].z.some(z=>day.includes('>'+z)));if(!hit.length)return h;
       const nm=hit.map(k=>MAP[k].n).join(' y ');
-      window.__lsn=`<div class="lsn"><i>🩹</i><div><b>Hoy cuidamos tu ${nm}</b><span>Tu molestia está anotada y hoy hay trabajo en esa zona. Si un ejercicio te incomoda o te duele, cámbialo por otro o evítalo, y baja el peso. No entrenes con dolor.</span></div></div>`;}catch(e){}return h;};
+      const dd=DAYS[S.day],hx=[];try{((dd&&dd.blocks)||[]).forEach(b=>{if(b.k!=='main'&&b.k!=='acc')return;(b.items||[]).forEach((it,ix)=>{const id=curEx(dd,b.k,ix,it),e=E[id]||{};if(hit.some(k=>MAP[k].z.some(z=>String(e.g||'').indexOf(z)>-1)))hx.push({b:b.k,i:ix,n:e.n||'Ejercicio'});});});}catch(x){}
+      const ud=(u.data=u.data||{}),pf=ud.painFb&&ud.painFb.at===today()?ud.painFb.v:null,ex=hx.slice(0,4).map(q=>`<div class="lsx"><span>${esc(q.n)}</span><button data-act="swap" data-b="${q.b}" data-i="${q.i}">Cambiar</button></div>`).join('');
+      const fb=pf?`<div class="lsf">${pf==='peor'?'Anotado. Hoy evita lo que cargue tu '+nm+', baja el peso y descansa esa zona. Si el dolor sigue, consulta a un profesional de salud. Avisamos a tu entrenador.':pf==='mejor'?'Qué bueno que vas mejor. Sigue con cuidado.':'Anotado. Sigue con cuidado y baja el peso si molesta.'}</div>`:`<div class="lsf">¿Cómo va tu ${nm} hoy?<div class="lsc"><button data-pfb="mejor">Mejor</button><button data-pfb="igual">Igual</button><button data-pfb="peor">Peor</button></div></div>`;
+      window.__lsn=`<div class="lsn"><i>🩹</i><div><b>Hoy cuidamos tu ${nm}</b><span>Hoy hay trabajo en esa zona. Si un ejercicio te incomoda o te duele, cámbialo o evítalo, y baja el peso. No entrenes con dolor.</span>${ex?'<div class="lsl">Ejercicios de hoy que la cargan:</div>'+ex:''}${fb}</div></div>`;}catch(e){}return h;};
 })();
 
 (function(){const tv=trainView;trainView=function(){window.__lsn='';const h=tv.apply(this,arguments);try{if(window.__lsn&&!S.tg)return window.__lsn+h;}catch(e){}return h;};})();
@@ -10367,6 +10374,34 @@ document.addEventListener('click',e=>{
   const cu=e.target.closest&&e.target.closest('[data-cu="open"][data-from="comu"]');if(cu){window.__cmReopen=1;nmClose('nmcom');}
 },true);
 window.comuSheet=comuSheet;try{const ol=comuLoad;comuLoad=function(){const r=ol.apply(this,arguments);if(window.__cmReopen){window.__cmReopen=0;setTimeout(comuSheet,250);}return r;};}catch(e){}
+})();
+
+(function(){const st=document.createElement('style');st.textContent='.lsl{margin-top:8px;font-size:12px;color:var(--gray,#8a847a)}.lsx{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px;font-size:13px}.lsx button,.lsc button{border:1px solid rgba(224,138,46,.55);background:transparent;color:inherit;border-radius:999px;padding:6px 12px;font-size:12.5px}.lsf{margin-top:10px;font-size:13px;line-height:1.45}.lsc{display:flex;gap:8px;margin-top:6px}';document.head.appendChild(st);
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-pfb]');if(!b)return;e.stopPropagation();e.preventDefault();const v=b.dataset.pfb,u=S.user;if(!u)return;u.data=u.data||{};u.data.painFb={at:today(),v:v};try{save();}catch(x){}
+  if(v==='peor'){try{window.coachNotify('Molestia: dice que va peor hoy ('+((u.painTxt||(u.data&&u.data.painTxt))||'zona anotada')+'). Revisa su rutina.');}catch(x){}}
+  render();},true);})();
+
+/* ===== Panel del coach: resumen visual arriba + retos de la Comunidad con aviso cada 6 meses (15 dic) ===== */
+(function(){
+const st=document.createElement('style');st.textContent='.cpvt{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0 14px}@media(min-width:700px){.cpvt{grid-template-columns:repeat(4,minmax(0,1fr))}}.cpvt>div{background:var(--card,#fff);border:1px solid var(--line,var(--line,#DCD6CC));border-radius:14px;padding:12px 14px}.cpvt b{display:block;font:700 26px Oswald,Archivo,system-ui,sans-serif;line-height:1.1}.cpvt small{color:var(--gray,var(--gray,#5A554E));font-size:12px}.cpvt .w b{color:var(--red,#C0392B)}.cpvt .o b{color:#B87400}.cpvr{display:flex;align-items:center;gap:8px;justify-content:space-between;padding:8px 0;border-top:1px solid var(--line,var(--line,#DCD6CC));font-size:13.5px}.cpvr:first-of-type{border-top:0}.cpvr button{border:0;background:transparent;font-size:16px;color:var(--gray,var(--gray,#5A554E));padding:4px 8px}.cpvb{background:color-mix(in srgb,#FBF1DC var(--tm,100%),var(--card,#FBFAF8));border:1px solid #E7C98A;border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.4;margin:6px 0 10px}.cpvf label{display:block;font-size:12px;color:var(--gray,var(--gray,#5A554E));margin:10px 0 4px}';document.head.appendChild(st);
+const KL={dias:'Días entrenados',pasos:'Días con meta de pasos',comida:'Días con comida registrada',peso:'Registros de peso',habitos:'Días con hábitos'};
+const ph=cpHomePage;cpHomePage=function(){let h=ph.apply(this,arguments);
+  try{const {al}=cpHomeData(),cl=(CP.clients||[]).filter(c=>c.status!=='archived'&&c.status!=='pending'),has=s=>al.filter(a=>String(a.k).indexOf(s)>-1).length;
+    const tiles=`<div class="cpvt"><div><b>${cl.length}</b><small>Clientes activos</small></div><div class="${al.length?'w':''}"><b>${al.length}</b><small>Necesitan tu atención</small></div><div class="${has('|inact|')?'o':''}"><b>${has('|inact|')}</b><small>Sin entrenar 4 o más días</small></div><div class="${has('|mol|')+has('|peor|')?'w':''}"><b>${has('|mol|')+has('|peor|')}</b><small>Con molestia</small></div></div>`;
+    h=h.replace('<div class="cphome">',tiles+'<div class="cphome">');
+    const R=CP.retos||[],last=R.reduce((m,r)=>r.created_at>m?r.created_at:m,''),old=last&&(Date.now()-new Date(last).getTime())>183*864e5,cur=R.length?R[new Date().getMonth()%R.length]:null;
+    const rows=R.length?R.map(r=>`<div class="cpvr"><span><b>${esc(r.title)}</b><br><small style="color:var(--gray)">${KL[r.kind]||r.kind} · meta ${r.target}</small></span><button data-rt="off" data-id="${r.id}" aria-label="Quitar reto">✕</button></div>`).join(''):'<div class="note">Aún no hay retos activos.</div>';
+    const sec=`<section class="sec"><div class="sec-h"><b>Retos de la Comunidad</b><em>${R.length}</em></div>${old?'<div class="cpvb"><b>Toca renovar los retos.</b> Llevan más de 6 meses sin cambios. Agrega uno nuevo o quita los que ya no sirvan.</div>':''}${cur?`<div class="note" style="margin-bottom:6px">Este mes sale: <b>${esc(cur.title)}</b></div>`:''}${rows}<button class="btn" data-rt="add" style="width:100%;margin-top:10px">Agregar un reto</button></section>`;
+    const m='<section class="sec"><div class="sec-h"><b>Actividad reciente';const i=h.indexOf(m);if(i>=0)h=h.slice(0,i)+sec+h.slice(i);else h+=sec;}catch(e){console.warn('cpv',e);}
+  return h;};
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-rt]');if(!b)return;e.stopPropagation();e.preventDefault();const a=b.dataset.rt;
+  const reload=async()=>{try{const rr=await DB.retos();CP.retos=(rr&&rr.data)||[];}catch(x){}try{coachRender();}catch(x){}};
+  if(a==='off'){DB.retoOff(+b.dataset.id).then(()=>{try{toast('Reto quitado');}catch(x){}reload();});return;}
+  if(a==='add'){sheet(`<h3>Nuevo reto del mes</h3><div class="cpvf"><label>Tipo</label><select class="fld" id="rtk">${Object.keys(KL).map(k=>`<option value="${k}">${KL[k]}</option>`).join('')}</select><label>Título</label><input class="fld" id="rtt" maxlength="60" placeholder="Entrena 18 días este mes"><label>Meta (días o registros, 1 a 31)</label><input class="fld" id="rtn" inputmode="numeric" placeholder="18"><div class="note" id="rte" style="display:none;margin-top:10px"></div><button class="btn solid" data-rt="save" style="width:100%;margin-top:14px;padding:14px">Guardar reto</button></div>`);return;}
+  if(a==='save'){const k=document.getElementById('rtk').value,t=document.getElementById('rtt').value.trim(),n=parseInt(document.getElementById('rtn').value),er=document.getElementById('rte');
+    if(t.length<4||!(n>=1&&n<=31)){er.textContent='Escribe un título y una meta entre 1 y 31.';er.style.display='block';return;}
+    b.textContent='Guardando…';DB.retoAdd({kind:k,title:t.slice(0,60),target:n}).then(r=>{if(r&&r.error)throw r.error;closeSheet();try{toast('Reto agregado ✓');}catch(x){}reload();}).catch(()=>{b.textContent='Guardar reto';er.textContent='No se pudo guardar. Intenta otra vez.';er.style.display='block';});}
+},true);
 })();
 
 /* ================= ERRE · Rutinas del coach: editor + plantillas + biblioteca ================= */
