@@ -65,6 +65,7 @@ function realDB(){
     async delRoutine(cid){ok(await sb.from('routines').delete().eq('client_id',cid).eq('is_template',false));},
     async signOut(){await sb.auth.signOut();},
     async previewBasic(focus,days,level){const r=await sb.rpc('preview_basic_program',{p_focus:focus,p_days:days,p_level:level});if(r.error)throw r.error;return r.data;},
+    async notifyCoach(t){const r=await sb.rpc('client_notify_coach',{p_text:t});if(r.error)throw r.error;return r.data;},
     async assignBasic(focus,days,level,block){const r=await sb.rpc('assign_basic_program',{p_focus:focus,p_days:days,p_level:level,p_block:block||1});if(r.error)throw r.error;return r.data;},
     async accessMine(email){const r=await sb.from('client_access').select('*').eq('email',String(email||'').toLowerCase()).maybeSingle();return r.error?null:r.data;},
     async cancelSub(action){const r=await sb.functions.invoke('whop-cancel',{body:{action}});if(r.error)throw r.error;return r.data;},
@@ -8055,7 +8056,7 @@ function blkMaybe(){try{if(!isBasic()||S.tab!=='inicio')return;const cur=(S.assi
   if(S.blkSeen<cur&&!document.getElementById('nmbk')&&!window.__blkShown){window.__blkShown=1;blkCard(S.blkSeen);}}catch(e){console.warn(e);}}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-bk]');if(!b)return;e.stopPropagation();e.preventDefault();
   if(b.dataset.bk==='r'){window.__blkR=b.dataset.v;document.querySelectorAll('#bkch .chip').forEach(c=>c.classList.toggle('on',c===b));}
-  else{const bl=+b.dataset.b,s=blkStats(bl);S.blkFb=S.blkFb||{};S.blkFb[bl]={r:window.__blkR||null,n:s.n,of:s.of,at:today()};S.blkSeen=bl+1;save();nmClose('nmbk');window.__blkShown=0;toast('Gracias. Empieza tu bloque '+(bl+1));}},true);
+  else{const bl=+b.dataset.b,s=blkStats(bl);S.blkFb=S.blkFb||{};S.blkFb[bl]={r:window.__blkR||null,n:s.n,of:s.of,at:today()};S.blkSeen=bl+1;save();try{window.coachNotify('Cerró el bloque '+bl+' · entrenó '+s.n+' de '+s.of+' sesiones · lo sintió '+(window.__blkR?('«'+window.__blkR+'»'):'sin responder'));}catch(e){}nmClose('nmbk');window.__blkShown=0;toast('Gracias. Empieza tu bloque '+(bl+1));}},true);
 /* ---- cambiar mi rutina ---- */
 const RW={s:0,what:[],days:[],focus:null,main:null,int:null,zones:[],pI:null,why:[],note:''};
 const WHAT=[['dias','📅','Días de entreno'],['enf','🎯','Énfasis'],['obj','⭐','Objetivo o prioridad'],['int','🔥','Intensidad'],['zona','🩹','Una zona o molestia']];
@@ -8079,6 +8080,7 @@ async function rwApply(){const u=S.user||(S.user={});u.data=u.data||{};const w=R
   if(w.includes('obj')&&RW.main){u.main=u.goal=RW.main;u.data.main=RW.main;if(!(u.goals||[]).includes(RW.main))u.goals=[RW.main];S.goal=GOALKEY[RW.main]||S.goal;}
   if(w.includes('int')&&RW.int)S.intPref=RW.int;
   if(w.includes('zona')&&RW.zones.length){u.data.painZ=RW.zones.slice();u.data.pain='Sí';u.pain='Sí';u.painTxt=(window.painCompose?window.painCompose(u.data):RW.zones.join(', '));}
+  try{const NM={dias:'días',enf:'énfasis',obj:'objetivo',int:'intensidad',zona:'zona/molestia'};window.coachNotify('Cambió su rutina ('+w.map(x=>NM[x]||x).join(', ')+') · motivo: '+(RW.why.join(', ')||'—')+(RW.note?' · «'+String(RW.note).slice(0,80)+'»':'')+(RW.what.includes('zona')&&RW.zones.length?' · zona: '+RW.zones.join(', '):''));}catch(e){}
   S.rtChg=today();S.rtLog=(S.rtLog||[]).concat([{at:today(),what:w.slice(),why:RW.why.slice(),note:RW.note||'',days:u.days,focus:u.data.focus||null,main:u.main||null,int:RW.int||null,zones:RW.zones.slice()}]).slice(-20);save();
   if(reassign&&DB.assignBasic){try{S.assigned=await DB.assignBasic(u.data.focus||FOCD(u.sex),u.days||4,u.level||'Principiante',basicExpBlock());S.swaps={};await loadClientRoutine(ME&&ME.id);save();}catch(x){console.warn(x);toast('Guardé tu cambio, pero no pude actualizar el programa ahora');}}
   render();toast('Rutina actualizada');}
@@ -8185,3 +8187,7 @@ const st=document.createElement('style');st.textContent=`.bkk{font-size:11px;let
     return true;
   };
 })();
+
+
+/* ===== Avisos al coach desde el cliente Basic (15 dic) ===== */
+window.coachNotify=function(text){try{if(!(S.program==='basic'&&S.role!=='coach'&&window.DB&&DB.notifyCoach))return;DB.notifyCoach(String(text||'')).catch(e=>console.warn('notify',e&&e.message));}catch(e){}};

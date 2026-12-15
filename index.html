@@ -2167,6 +2167,7 @@ function realDB(){
     async delRoutine(cid){ok(await sb.from('routines').delete().eq('client_id',cid).eq('is_template',false));},
     async signOut(){await sb.auth.signOut();},
     async previewBasic(focus,days,level){const r=await sb.rpc('preview_basic_program',{p_focus:focus,p_days:days,p_level:level});if(r.error)throw r.error;return r.data;},
+    async notifyCoach(t){const r=await sb.rpc('client_notify_coach',{p_text:t});if(r.error)throw r.error;return r.data;},
     async assignBasic(focus,days,level,block){const r=await sb.rpc('assign_basic_program',{p_focus:focus,p_days:days,p_level:level,p_block:block||1});if(r.error)throw r.error;return r.data;},
     async accessMine(email){const r=await sb.from('client_access').select('*').eq('email',String(email||'').toLowerCase()).maybeSingle();return r.error?null:r.data;},
     async cancelSub(action){const r=await sb.functions.invoke('whop-cancel',{body:{action}});if(r.error)throw r.error;return r.data;},
@@ -3832,12 +3833,12 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-act]
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}
 
 /* ---------- aviso de versión nueva ---------- */
-const APP_VER='15dec-1413';
+const APP_VER='15dec-1416';
 let NEWV=false,_pcT=0,_away=0,_hidAt=0;document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')_hidAt=Date.now();else if(_hidAt){_away=Date.now()-_hidAt;_hidAt=0;setTimeout(()=>{_away=0;},8000);}});
 async function pwaHard(){try{const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)));}catch(e){}try{const r=await navigator.serviceWorker.getRegistration();if(r)await r.update();}catch(e){}location.replace(location.pathname+'?u='+Date.now());}
 try{if(/[?&]u=\d+/.test(location.search))history.replaceState(history.state,'',location.pathname+location.hash);}catch(e){}
 function pwaBanner(){if(document.getElementById('pwaUp'))return;const d=document.createElement('div');d.id='pwaUp';d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));width:calc(100% - 24px);max-width:456px;z-index:90;display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;background:var(--btn,var(--ink,#1C1B19));color:#fff;box-shadow:0 6px 20px rgba(0,0,0,.25)';d.innerHTML='<span style="flex:1;font-size:13px;line-height:1.35"><b style="display:block;font-size:14px">Hay una versión nueva</b>Actualiza para ver lo último.</span><button id="pwaUpB" style="border:0;border-radius:99px;padding:9px 14px;font-weight:700;background:var(--red,#C0392B);color:#fff;cursor:pointer">Actualizar</button><button id="pwaUpX" aria-label="Luego" style="border:0;background:transparent;color:#bbb;padding:6px;cursor:pointer">✕</button>';document.body.appendChild(d);document.getElementById('pwaUpB').onclick=()=>pwaHard();document.getElementById('pwaUpX').onclick=()=>d.remove();}
-async function pwaCheck(){try{if(!navigator.onLine||location.protocol==='file:')return;const r=await fetch('index.html?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text(),m=t.match(/const APP_VER='([^']+)'/);if(m&&m[1]!==APP_VER&&m[1]!=='15dec-1413'){if((performance.now()<25000||_away>=20000)&&!sessionStorage.getItem('erre_rl_'+m[1])){sessionStorage.setItem('erre_rl_'+m[1],'1');pwaHard();return;}NEWV=true;pwaBanner();}else if(m){NEWV=false;}}catch(e){}}
+async function pwaCheck(){try{if(!navigator.onLine||location.protocol==='file:')return;const r=await fetch('index.html?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text(),m=t.match(/const APP_VER='([^']+)'/);if(m&&m[1]!==APP_VER&&m[1]!=='15dec-1416'){if((performance.now()<25000||_away>=20000)&&!sessionStorage.getItem('erre_rl_'+m[1])){sessionStorage.setItem('erre_rl_'+m[1],'1');pwaHard();return;}NEWV=true;pwaBanner();}else if(m){NEWV=false;}}catch(e){}}
 const pwaCheckT=()=>{const n=Date.now();if(n-_pcT<5000)return;_pcT=n;pwaCheck();};
 setTimeout(pwaCheckT,1500);setInterval(pwaCheck,45*1000);['visibilitychange','focus','pageshow','online'].forEach(ev=>window.addEventListener(ev,()=>{if(document.visibilityState==='visible')pwaCheckT();}));
 setInterval(()=>{try{if(!NEWV)return;document.querySelectorAll('.top .who small, .top small').forEach(s=>{if(s.querySelector('.newv'))return;const b=document.createElement('button');b.className='newv';b.setAttribute('data-act','pwaup');b.textContent='● Nueva versión';s.appendChild(b);});}catch(e){}},800);
@@ -10157,7 +10158,7 @@ function blkMaybe(){try{if(!isBasic()||S.tab!=='inicio')return;const cur=(S.assi
   if(S.blkSeen<cur&&!document.getElementById('nmbk')&&!window.__blkShown){window.__blkShown=1;blkCard(S.blkSeen);}}catch(e){console.warn(e);}}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-bk]');if(!b)return;e.stopPropagation();e.preventDefault();
   if(b.dataset.bk==='r'){window.__blkR=b.dataset.v;document.querySelectorAll('#bkch .chip').forEach(c=>c.classList.toggle('on',c===b));}
-  else{const bl=+b.dataset.b,s=blkStats(bl);S.blkFb=S.blkFb||{};S.blkFb[bl]={r:window.__blkR||null,n:s.n,of:s.of,at:today()};S.blkSeen=bl+1;save();nmClose('nmbk');window.__blkShown=0;toast('Gracias. Empieza tu bloque '+(bl+1));}},true);
+  else{const bl=+b.dataset.b,s=blkStats(bl);S.blkFb=S.blkFb||{};S.blkFb[bl]={r:window.__blkR||null,n:s.n,of:s.of,at:today()};S.blkSeen=bl+1;save();try{window.coachNotify('Cerró el bloque '+bl+' · entrenó '+s.n+' de '+s.of+' sesiones · lo sintió '+(window.__blkR?('«'+window.__blkR+'»'):'sin responder'));}catch(e){}nmClose('nmbk');window.__blkShown=0;toast('Gracias. Empieza tu bloque '+(bl+1));}},true);
 /* ---- cambiar mi rutina ---- */
 const RW={s:0,what:[],days:[],focus:null,main:null,int:null,zones:[],pI:null,why:[],note:''};
 const WHAT=[['dias','📅','Días de entreno'],['enf','🎯','Énfasis'],['obj','⭐','Objetivo o prioridad'],['int','🔥','Intensidad'],['zona','🩹','Una zona o molestia']];
@@ -10181,6 +10182,7 @@ async function rwApply(){const u=S.user||(S.user={});u.data=u.data||{};const w=R
   if(w.includes('obj')&&RW.main){u.main=u.goal=RW.main;u.data.main=RW.main;if(!(u.goals||[]).includes(RW.main))u.goals=[RW.main];S.goal=GOALKEY[RW.main]||S.goal;}
   if(w.includes('int')&&RW.int)S.intPref=RW.int;
   if(w.includes('zona')&&RW.zones.length){u.data.painZ=RW.zones.slice();u.data.pain='Sí';u.pain='Sí';u.painTxt=(window.painCompose?window.painCompose(u.data):RW.zones.join(', '));}
+  try{const NM={dias:'días',enf:'énfasis',obj:'objetivo',int:'intensidad',zona:'zona/molestia'};window.coachNotify('Cambió su rutina ('+w.map(x=>NM[x]||x).join(', ')+') · motivo: '+(RW.why.join(', ')||'—')+(RW.note?' · «'+String(RW.note).slice(0,80)+'»':'')+(RW.what.includes('zona')&&RW.zones.length?' · zona: '+RW.zones.join(', '):''));}catch(e){}
   S.rtChg=today();S.rtLog=(S.rtLog||[]).concat([{at:today(),what:w.slice(),why:RW.why.slice(),note:RW.note||'',days:u.days,focus:u.data.focus||null,main:u.main||null,int:RW.int||null,zones:RW.zones.slice()}]).slice(-20);save();
   if(reassign&&DB.assignBasic){try{S.assigned=await DB.assignBasic(u.data.focus||FOCD(u.sex),u.days||4,u.level||'Principiante',basicExpBlock());S.swaps={};await loadClientRoutine(ME&&ME.id);save();}catch(x){console.warn(x);toast('Guardé tu cambio, pero no pude actualizar el programa ahora');}}
   render();toast('Rutina actualizada');}
@@ -10287,6 +10289,10 @@ const st=document.createElement('style');st.textContent=`.bkk{font-size:11px;let
     return true;
   };
 })();
+
+
+/* ===== Avisos al coach desde el cliente Basic (15 dic) ===== */
+window.coachNotify=function(text){try{if(!(S.program==='basic'&&S.role!=='coach'&&window.DB&&DB.notifyCoach))return;DB.notifyCoach(String(text||'')).catch(e=>console.warn('notify',e&&e.message));}catch(e){}};
 
 /* ================= ERRE · Rutinas del coach: editor + plantillas + biblioteca ================= */
 /* Ejercicios extra (se suman a la biblioteca base E) */
