@@ -43,6 +43,11 @@ function realDB(){
     async cuSave(row){return sb.from('community_profiles').upsert(row,{onConflict:'user_id'});},
     async cuAll(){return sb.from('community_profiles').select('user_id,nick,avatar,show');},
     async comuPush(row){return sb.from('community_scores').upsert(row,{onConflict:'user_id,month'});},
+    async comuRank(mk){return sb.rpc('community_ranking',{p_month:mk});},
+    async comuFeed(){return sb.rpc('community_feed_list');},
+    async comuPost(kind,text){return sb.from('community_feed').insert({user_id:(await sb.auth.getUser()).data.user.id,kind:kind,text:text});},
+    async retos(){return sb.from('community_challenges').select('id,kind,title,target').eq('active',true).order('id');},
+    async stepKey(renew){return sb.rpc('get_my_step_key',{p_renew:!!renew});},
     async comuList(mk){return sb.from('community_scores').select('user_id,nick,score,days,opt_out').eq('month',mk).order('score',{ascending:false}).limit(50);},
     async routine(cid){const r=await sb.from('routines').select('name,days').eq('client_id',cid).maybeSingle();if(r.error)throw r.error;return r.data;},
     async saveRoutine(cid,name,days,uid){const ex=await sb.from('routines').select('id').eq('client_id',cid).eq('is_template',false).maybeSingle();if(ex.error)throw ex.error;
@@ -7261,7 +7266,7 @@ function progreso(){
   l.innerHTML=stepsCard
     +`<div class="pgxg">Cuerpo</div>`+RW('pseg','peso','⚖️','Peso','Tendencia, rango y registros')+RW('pseg','fotos','📸','Fotos','Tu cambio visual')+PG('sp')
     +`<div class="pgxg">Entreno</div>`+RW('pseg','fuerza','💪','Fuerza','Tus levantamientos y cargas')+PG('ag')+PG('zo')
-    +`<div class="pgxg">Logros</div>`+PG('ni')+PG('nu')+PG('hi');
+    +`<div class="pgxg">Logros</div>`+PG('ni')+PG('nu')+PG('hi')+(S.role==='coach'?'':RW('comuopen','c','👥','Comunidad','Reto del mes, ranking y logros'));
   seg.style.display='none';
   m.appendChild(l);
   app.querySelectorAll(':scope > *').forEach(e=>{if(e.tagName!=='HEADER'&&!e.classList.contains('seg')&&!e.classList.contains('tabbar')&&!m.contains(e))e.remove();});
@@ -7548,7 +7553,7 @@ profileView=function(){let h=pv.apply(this,arguments);try{
   else wk=`<div class="mgc"><div class="mgh"><span>⚖️</span><b>Meta de peso</b></div><small class="mgs">Pon un peso objetivo y verás tu avance en Progreso.</small>`;
   if(cur>0){const opts=[['−3 kg',cur-3],['−5 kg',cur-5],['−8 kg',cur-8],['Mantener',cur],['+3 kg',cur+3]];wk+=`<div class="mgch">${opts.map(o=>{const v=Math.round(o[1]*10)/10;return `<button class="${g>0&&Math.abs(g-v)<0.05?'on':''}" data-pfset="goalW" data-v="${String(v).replace('.',',')}">${o[0]}</button>`;}).join('')}</div><small class="mgs">Los atajos se calculan desde tu peso de hoy (${f1(cur)} kg).</small>`;}
   wk+=`<input class="fld" inputmode="decimal" placeholder="Meta en kg (ej. 68)" data-pf="goalW" value="${g>0?String(g).replace('.',','):''}"></div>`;
-  const sg=S.stepGoal||8000,steps=`<div class="mgc"><div class="mgh"><span>👟</span><b>Pasos diarios</b><em>${sg.toLocaleString('es')}</em></div><div class="mgch">${[4000,6000,8000,10000].map(v=>`<button class="${sg===v?'on':''}" data-pfset="stepGoal" data-v="${v}">${v/1000}k</button>`).join('')}</div><small class="mgs">Mínimo recomendado: 4.000 pasos al día. Ajústalo a tu ritmo.</small><input class="fld" inputmode="numeric" data-pf="stepGoal" value="${sg}"><label class="pfl" style="margin-top:12px">Tu día libre de pesas</label><div class="mgch">${['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'].map((n,i)=>`<button class="${(S.offDay==null?0:S.offDay)===i?'on':''}" data-offd="${i}">${n}</button>`).join('')}</div><small class="mgs">Ese día, la app te recuerda cumplir al menos tus pasos.</small></div>`;
+  const sg=S.stepGoal||8000,steps=`<div class="mgc"><div class="mgh"><span>👟</span><b>Pasos diarios</b><em>${sg.toLocaleString('es')}</em></div><div class="mgch">${[4000,6000,8000,10000].map(v=>`<button class="${sg===v?'on':''}" data-pfset="stepGoal" data-v="${v}">${v/1000}k</button>`).join('')}</div><small class="mgs">Mínimo recomendado: 4.000 pasos al día. Ajústalo a tu ritmo.</small><input class="fld" inputmode="numeric" data-pf="stepGoal" value="${sg}"><label class="pfl" style="margin-top:12px">Tu día libre de pesas</label><div class="mgch">${['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'].map((n,i)=>`<button class="${(S.offDay==null?0:S.offDay)===i?'on':''}" data-offd="${i}">${n}</button>`).join('')}</div><small class="mgs">Ese día, la app te recuerda cumplir al menos tus pasos.</small><button class="btn" data-stk="open" style="width:100%;margin-top:12px">Conectar mis pasos del iPhone</button></div>`;
   const est=typeof fcMax==='function'?fcMax():null,fm=u.fcmax||est,custom=!!u.fcmax,age=typeof ageOf==='function'?ageOf():null;
   const Z=[['Z1','Muy suave',50,60,'#4E8FC7'],['Z2','Base · quema grasa',60,70,'#3FA796'],['Z3','Moderado',70,80,'#D4A937'],['Z4','Fuerte',80,90,'#E07B39'],['Z5','Máximo',90,100,'#C0392B']];
   const fc=`<div class="mgc"><div class="mgh"><span>❤️</span><b>Frecuencia cardíaca máxima</b></div>${fm?`<div class="mgfc"><b>${fm}</b><span>lpm</span></div><small class="mgs">${custom?'Valor personalizado':(est?'Fórmula 220 − edad'+(age?' ('+age+' años)':''):'')}</small><div class="mgz">${Z.map(z=>`<div style="--c:${z[4]}"><b>${z[0]}</b><span>${z[1]}</span><em>${Math.round(fm*z[2]/100)}–${Math.round(fm*z[3]/100)}</em></div>`).join('')}</div>`:'<small class="mgs">Añade tu fecha de nacimiento en Datos personales para estimarla, o escribe tu valor.</small>'}<input class="fld" inputmode="numeric" placeholder="${est?'Cambiar (estimada: '+est+')':'Tu FC máx (ej. 190)'}" data-pf="fcmax" value="${u.fcmax||''}">${custom?`<button class="mgrst" data-pfset="fcmax" data-v="">Volver a la fórmula (${est||'—'})</button>`:''}</div>`;
@@ -8226,4 +8231,61 @@ const r0=render;render=function(){
     if(Date.now()-p.at>60000){localStorage.removeItem('erre_pasos');}
     else if(p.n>0&&p.n<=100000&&((S.steps||{})[p.d]||0)!==p.n){S.steps=S.steps||{};S.steps[p.d]=p.n;try{save();}catch(x){}if(!p.done){p.done=1;localStorage.setItem('erre_pasos',JSON.stringify(p));setTimeout(()=>{try{toast('👟 '+p.n.toLocaleString('es-CO')+' pasos registrados desde tu iPhone');}catch(x){}},400);}}}}catch(e){}
   return r0.apply(this,arguments);};
+})();
+
+/* ===== Comunidad dentro de Progreso + Pasos automáticos del iPhone (15 dic) ===== */
+(function(){
+const SBURL='https://nftdguodcrafjatujxwh.supabase.co/rest/v1/rpc/log_steps_key',SBKEY='sb_publishable_HFrC0RornMPte2FMKxt4tw_lEedHgJS';
+const st=document.createElement('style');st.textContent='.cmx{display:flex;flex-direction:column;gap:12px}.cmx .cc{background:var(--card,#1c1a17);border:1px solid var(--line,#ffffff1f);border-radius:16px;padding:14px}.cmx h4{margin:0 0 6px;font:700 15px Archivo,system-ui,sans-serif}.cmx p,.cmx small{color:var(--gray,#8a847a);font-size:12.5px;line-height:1.4;margin:0}.cmx .bar{height:6px;border-radius:3px;background:#ffffff1f;overflow:hidden;margin:8px 0 6px}.cmx .bar i{display:block;height:100%;background:var(--accent,#c8553d)}.cmx .rk{display:flex;align-items:center;gap:10px;padding:7px 6px;border-radius:10px;font-size:14px}.cmx .rk.me{background:#ffffff14;font-weight:700}.cmx .rk b{margin-left:auto}.cmx .rk em{font-style:normal;color:var(--gray,#8a847a);font-size:12px}.cmx .lg{padding:9px 0;border-top:1px solid var(--line,#ffffff1f);font-size:13.5px;line-height:1.4}.cmx .lg:first-of-type{border-top:0}.cmx .kv{display:flex;gap:8px;align-items:center;border:1px solid var(--line,#ffffff1f);border-radius:10px;padding:8px 10px;margin:6px 0;font-size:12.5px;word-break:break-all}.cmx .kv span{flex:1}.cmx .kv button{flex:none;border:0;background:#ffffff1a;color:inherit;border-radius:8px;padding:6px 10px;font-size:12px}.cmx ol{margin:6px 0 0;padding-left:18px;font-size:13.5px;line-height:1.5}';document.head.appendChild(st);
+const esc2=x=>String(x==null?'':x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const mkey=()=>today().slice(0,7);
+function monthStats(m){const o={dias:0,pasos:0,comida:0,peso:0,habitos:0};
+  try{const sets={};Object.keys(S.logs||{}).forEach(k=>{const d=k.split('|')[0];if(d.slice(0,7)!==m)return;(S.logs[k]||[]).forEach(x=>{if(x&&x.done)sets[d]=(sets[d]||0)+1;});});o.dias=Object.keys(sets).filter(d=>sets[d]>=4).length;
+    Object.keys(S.steps||{}).forEach(d=>{if(d.slice(0,7)===m&&(S.steps[d]||0)>=(S.stepGoal||4000))o.pasos++;});
+    Object.keys(S.weights||{}).forEach(d=>{if(d.slice(0,7)===m)o.peso++;});
+    Object.keys(S.alim||{}).forEach(d=>{if(d.slice(0,7)!==m)return;const x=S.alim[d];if(x&&(x.done||['d','a','c'].every(k=>{const q=x[k];return q&&((q.eats&&q.eats.length)||(q.eat!=null&&q.eat>=0)||(q.free&&q.free.length));})))o.comida++;});
+    Object.keys(S.tasks||{}).forEach(d=>{if(d.slice(0,7)===m&&Object.values(S.tasks[d]||{}).filter(Boolean).length>=3)o.habitos++;});}catch(e){}
+  return o;}
+const initials=n=>esc2((n||'?').trim().charAt(0).toUpperCase());
+const av=(n,a)=>`<span class="cm5a">${a?`<img src="${esc2(a)}" alt="">`:initials(n)}</span>`;
+function paint(id,html){const c=document.querySelector('#'+id+' .nmc');if(c)c.innerHTML=html;}
+async function comuSheet(){
+  nmOpen('nmcom','Comunidad','<div class="cmx"><p>Cargando…</p></div>','tall');
+  let prof=null,retos=[],rank=[],feed=[];
+  try{prof=await DB.cuGet(ME.id);}catch(e){}
+  if(!prof||!prof.nick){paint('nmcom',`<div class="cmx"><div class="cc"><h4>Súmate a la comunidad</h4><p>Compite por constancia, mira el reto del mes y comparte tus logros. Es opcional: nadie te ve hasta que crees tu perfil, y puedes salirte cuando quieras.</p><button class="btn solid" data-cu="open" data-from="comu" style="width:100%;margin-top:12px">Crear mi perfil</button></div></div>`);return;}
+  try{const r=await DB.retos();retos=(r&&r.data)||[];}catch(e){}
+  try{const r=await DB.comuRank(mkey());rank=(r&&r.data)||[];}catch(e){}
+  try{const r=await DB.comuFeed();feed=(r&&r.data)||[];}catch(e){}
+  const ms=monthStats(mkey()),rt=retos.length?retos[(new Date().getMonth())%retos.length]:null,prog=rt?Math.min(rt.target,ms[rt.kind]||0):0;
+  const mn=new Date().toLocaleDateString('es-CO',{month:'long'});
+  const reto=rt?`<div class="cc"><h4>Reto de ${esc2(mn)}</h4><p style="font-size:14px;color:inherit">${esc2(rt.title)}</p><div class="bar"><i style="width:${Math.round(prog/rt.target*100)}%"></i></div><small>${prog} de ${rt.target}${prog>=rt.target?' · Reto cumplido':''}</small></div>`:'';
+  const rows=rank.length?rank.map((x,i)=>`<div class="rk${x.is_me?' me':''}"><span style="width:18px">${i+1}</span>${av(x.nick,x.avatar)}<span>${esc2(x.nick)}${x.is_me?' (tú)':''}</span><em>${x.days} días</em><b>${x.score}</b></div>`).join(''):'<p>Aún no hay puntajes este mes. Entrena, registra tu comida y tus pasos para sumar.</p>';
+  const feedH=feed.length?feed.map(f=>`<div class="lg"><b>${esc2(f.nick)}${f.is_me?' (tú)':''}</b> ${esc2(f.text)}</div>`).join(''):'<p>Todavía no hay logros compartidos.</p>';
+  const share=ms.dias>0?`<button class="btn" data-cmshare="1" style="width:100%;margin-top:10px">Compartir: llevo ${ms.dias} ${ms.dias===1?'día entrenado':'días entrenados'} este mes</button>`:'';
+  paint('nmcom',`<div class="cmx">${reto}<div class="cc"><h4>Constancia de ${esc2(mn)}</h4>${rows}<small style="display:block;margin-top:8px">Suma por entrenar, registrar tu comida, tus pasos y tus hábitos. Premia constancia, no fuerza ni peso. Se reinicia cada mes.</small></div><div class="cc"><h4>Logros compartidos</h4>${feedH}${share}</div><button class="lblbtn" data-cu="open" style="color:var(--gray)">Editar mi perfil o salirme del ranking</button></div>`);
+}
+document.addEventListener('click',e=>{
+  const o=e.target.closest&&e.target.closest('[data-act="comuopen"]');if(o){e.stopPropagation();e.preventDefault();comuSheet();return;}
+  const sh=e.target.closest&&e.target.closest('[data-cmshare]');if(sh){e.stopPropagation();e.preventDefault();const ms=monthStats(mkey());sh.textContent='Compartiendo…';
+    DB.comuPost('racha','lleva '+ms.dias+(ms.dias===1?' día entrenado':' días entrenados')+' este mes').then(r=>{if(r&&r.error)throw r.error;toast('Compartido ✓');comuSheet();}).catch(()=>{sh.textContent='No se pudo compartir. Intenta otra vez';});return;}
+  const cu=e.target.closest&&e.target.closest('[data-cu="open"][data-from="comu"]');if(cu){window.__cmReopen=1;nmClose('nmcom');}
+},true);
+window.comuSheet=comuSheet;try{const ol=comuLoad;comuLoad=function(){const r=ol.apply(this,arguments);if(window.__cmReopen){window.__cmReopen=0;setTimeout(comuSheet,250);}return r;};}catch(e){}
+/* Pasos del iPhone */
+const cp=(t,b)=>{const ok=()=>{try{toast('Copiado ✓');}catch(x){}};try{navigator.clipboard.writeText(t).then(ok,()=>{});}catch(x){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');ok();}catch(y){}a.remove();}};
+async function stepsSheet(renew){
+  nmOpen('nmstk','Conectar mis pasos','<div class="cmx"><p>Preparando tu clave…</p></div>','tall');
+  let k='';try{const r=await DB.stepKey(renew);k=(r&&r.data)||'';}catch(e){}
+  if(!k){paint('nmstk','<div class="cmx"><div class="cc"><h4>No se pudo crear tu clave</h4><p>Revisa tu conexión e intenta otra vez.</p></div></div>');return;}
+  const kv=(l,v)=>`<div class="kv"><span><small style="display:block">${l}</small>${esc2(v)}</span><button data-cpy="${esc2(v)}">Copiar</button></div>`;
+  paint('nmstk',`<div class="cmx"><div class="cc"><h4>Paso 1 · Tu clave personal</h4><p>Es solo tuya. Con ella tu iPhone manda tus pasos a ERRE.</p>${kv('Tu clave',k)}<button class="lblbtn" data-stk="renew" style="color:var(--gray);margin-top:4px">Cambiar mi clave</button></div>
+  <div class="cc"><h4>Paso 2 · Crea el atajo en tu iPhone</h4><p>Abre la app Atajos, toca + y agrega estas 3 acciones en orden:</p><ol><li><b>Buscar muestras de Salud</b>: tipo Pasos, fecha de inicio es hoy.</li><li><b>Calcular estadística</b>: Suma, de las muestras.</li><li><b>Obtener contenido de URL</b>: método POST, cuerpo JSON con dos campos: <b>p_key</b> (texto: tu clave) y <b>p_steps</b> (número: el resultado de Suma).</li></ol><p style="margin-top:8px">En esa tercera acción usa esta dirección y estos encabezados:</p>${kv('Dirección (URL)',SBURL)}${kv('Encabezado apikey',SBKEY)}${kv('Encabezado Content-Type','application/json')}</div>
+  <div class="cc"><h4>Paso 3 · Que corra solo</h4><p>En Atajos ve a Automatización, toca +, elige Hora del día, pon las 8:00 p. m. todos los días, selecciona tu atajo y activa Ejecutar inmediatamente. Elige una hora en que sueles usar el celular: Apple a veces no corre las automatizaciones si el teléfono lleva horas sin usarse.</p></div>
+  <div class="cc"><h4>Android y relojes</h4><p>Por ahora en Android anota tus pasos a mano. La conexión automática llegará más adelante.</p></div></div>`);
+}
+document.addEventListener('click',e=>{
+  const s=e.target.closest&&e.target.closest('[data-stk]');if(s){e.stopPropagation();e.preventDefault();stepsSheet(s.dataset.stk==='renew');return;}
+  const c=e.target.closest&&e.target.closest('[data-cpy]');if(c){e.stopPropagation();e.preventDefault();cp(c.dataset.cpy);}
+},true);
 })();
