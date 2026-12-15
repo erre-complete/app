@@ -8030,3 +8030,66 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 const os0=obSubmit;obSubmit=function(){try{const f=S.ob&&S.ob.form;if(f){if(f.pain==='Sí')f.painTxt=compose(f);if(f.sex==='Mujer'&&f.focus==='balanceado')f.focus='gluteo';}}catch(e){}return os0.apply(this,arguments);};
 const st=document.createElement('style');st.textContent='.fzg.f2{grid-template-columns:repeat(2,1fr)}.pzc{margin-bottom:6px}';document.head.appendChild(st);
 })();
+
+/* ===== Basic: cierre de bloque y "Cambiar mi rutina" (15 dic) ===== */
+(function(){
+['blkSeen','blkFb','rtChg','rtLog','intPref'].forEach(k=>{if(!SLICES.includes(k))SLICES.push(k);});
+const isBasic=()=>S.program==='basic'&&S.role!=='coach'&&S.user&&S.assigned;
+/* ---- cierre de bloque ---- */
+function blkStats(b){const st=S.start;if(!st)return {n:0,of:0};const a=addD(st,(b-1)*35),z=addD(st,b*35);let n=0;
+  Object.keys(S.fb||{}).forEach(k=>{const p=k.split('|');if(p[2]!=='g_fuerza')return;const v=S.fb[k];if(!v||v.skip)return;if(p[0]>=a&&p[0]<z)n++;});
+  return {n,of:(S.user.days||(S.user.sched||[]).length||3)*5};}
+function blkCard(b){const s=blkStats(b),pct=s.of?Math.min(100,Math.round(s.n/s.of*100)):0,nb=b+1;
+  const up=b>=3?'Después de 3 bloques puedes subir de nivel: revisamos tu técnica y cómo te has sentido.':'Empieza tu bloque '+nb+': ejercicios nuevos y la misma progresión.';
+  window.__blkR=null;
+  nmOpen('nmbk','Cierre de bloque',`<p class="bkk">COMPLETASTE TU BLOQUE ${b}</p><div class="bkt">Entrenaste ${s.n} de ${s.of} sesiones</div><div class="bkbar"><i style="width:${pct}%"></i></div><p class="bks">Constancia ${pct}%. ${pct>=80?'Excelente ritmo.':pct>=50?'Buen ritmo, sigue así.':'Lo importante es retomar: cada semana cuenta.'}</p>
+   <p class="bkq">¿Cómo sentiste la rutina?</p><div class="chips" id="bkch">${['Muy suave','Justa','Muy dura'].map(x=>`<button class="chip" data-bk="r" data-v="${x}">${x}</button>`).join('')}</div>
+   <div class="note" style="margin-top:12px"><b>Lo que viene:</b> ${up}</div>
+   <button class="btn solid" data-bk="go" data-b="${b}" style="width:100%;margin-top:12px;padding:14px">Empezar bloque ${nb}</button>`,'tall');}
+function blkMaybe(){try{if(!isBasic()||S.tab!=='inicio')return;const cur=(S.assigned&&S.assigned.block)||1;
+  if(S.blkSeen==null){S.blkSeen=cur;save();return;}
+  if(S.blkSeen<cur&&!document.getElementById('nmbk')&&!window.__blkShown){window.__blkShown=1;blkCard(S.blkSeen);}}catch(e){console.warn(e);}}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-bk]');if(!b)return;e.stopPropagation();e.preventDefault();
+  if(b.dataset.bk==='r'){window.__blkR=b.dataset.v;document.querySelectorAll('#bkch .chip').forEach(c=>c.classList.toggle('on',c===b));}
+  else{const bl=+b.dataset.b,s=blkStats(bl);S.blkFb=S.blkFb||{};S.blkFb[bl]={r:window.__blkR||null,n:s.n,of:s.of,at:today()};S.blkSeen=bl+1;save();nmClose('nmbk');window.__blkShown=0;toast('Gracias. Empieza tu bloque '+(bl+1));}},true);
+/* ---- cambiar mi rutina ---- */
+const RW={s:0,what:[],days:[],focus:null,main:null,int:null,zones:[],pI:null,why:[],note:''};
+const WHAT=[['dias','📅','Días de entreno'],['enf','🎯','Énfasis'],['obj','⭐','Objetivo o prioridad'],['int','🔥','Intensidad'],['zona','🩹','Una zona o molestia']];
+const WHY=['Quiero entrenar más','Quiero entrenar menos','Muy suave','Muy dura','Cambió mi objetivo','Me aburrí de la rutina','Una molestia o lesión','Otro'];
+function rwHTML(){const u=S.user||{},f=u.data||{};let body='',t='';
+  if(RW.s===0){t='¿Qué quieres cambiar?';body=`<p class="bks">Puedes marcar varias.</p><div class="rwl">${WHAT.map(w=>`<button class="rwo${RW.what.includes(w[0])?' on':''}" data-rw="w" data-v="${w[0]}"><i>${w[1]}</i>${w[2]}</button>`).join('')}</div>`;}
+  else if(RW.s===1){t='Elige el cambio';
+    if(RW.what.includes('dias'))body+=`<label class="pfl">Días en que puedes entrenar</label><div class="chips">${DNL.map((n,i)=>`<button class="chip${RW.days.includes(i)?' on':''}" data-rw="d" data-v="${i}">${n}</button>`).join('')}</div><p class="hint">Basic entrena hasta 5 días de fuerza.</p>`;
+    if(RW.what.includes('enf')){const cur=RW.focus||((f.focus==='balanceado'&&u.sex==='Mujer')?'gluteo':f.focus)||FOCD(u.sex);body+=`<label class="pfl">Énfasis</label><div class="chips">${Object.keys(FOCN).filter(k=>!(u.sex==='Mujer'&&k==='balanceado')).map(k=>`<button class="chip${cur===k?' on':''}" data-rw="f" data-v="${k}">${FOCN[k]}</button>`).join('')}</div>`;}
+    if(RW.what.includes('obj'))body+=`<label class="pfl">Tu prioridad</label><div class="chips">${[['bajar','Bajar peso'],['complete','Complete'],['aumentar','Aumentar']].map(x=>`<button class="chip${(RW.main||u.main)===x[0]?' on':''}" data-rw="m" data-v="${x[0]}">${x[1]}</button>`).join('')}</div>`;
+    if(RW.what.includes('int'))body+=`<label class="pfl">Intensidad</label><div class="chips">${[['mas_suave','Más suave'],['mas_fuerte','Más fuerte']].map(x=>`<button class="chip${RW.int===x[0]?' on':''}" data-rw="i" data-v="${x[0]}">${x[1]}</button>`).join('')}</div>`;
+    if(RW.what.includes('zona'))body+=(window.painZonesH?`<label class="pfl">Zona con molestia o que quieres reforzar</label><div class="chips">${[['hombro','Hombro'],['rodilla','Rodilla'],['espalda','Espalda baja'],['cadera','Cadera'],['cuello','Cuello'],['codo','Codo o muñeca'],['otra','Otra']].map(x=>`<button class="chip${RW.zones.includes(x[0])?' on':''}" data-rw="z" data-v="${x[0]}">${x[1]}</button>`).join('')}</div>`:'');}
+  else{t='¿Por qué quieres cambiarla?';body=`<p class="bks">Esto nos ayuda a mejorar tu plan.</p><div class="chips">${WHY.map(w=>`<button class="chip${RW.why.includes(w)?' on':''}" data-rw="y" data-v="${w}">${w}</button>`).join('')}</div><input class="fld" id="rwnote" placeholder="Cuéntanos más (opcional)" value="${esc(RW.note||'')}" style="margin-top:10px">`;}
+  return `<p class="bkk">PASO ${RW.s+1} DE 3</p><h3 class="bkh">${t}</h3>${body}<div class="rwf">${RW.s>0?'<button class="btn" data-rw="back">Atrás</button>':'<button class="btn" data-rw="cancel">Cancelar</button>'}<button class="btn solid" data-rw="next">${RW.s===2?'Cambiar mi rutina':'Siguiente'}</button></div>`;}
+function rwDraw(){const o=document.querySelector('#nmrw .nmc');if(o)o.innerHTML=rwHTML();else nmOpen('nmrw','Cambiar mi rutina',rwHTML(),'tall');}
+window.rwOpen=function(){const u=S.user||{},at=S.rtChg;if(at){const d=Math.floor((new Date(today())-new Date(at))/864e5);if(d<7){toast('Ya cambiaste tu rutina hace '+d+' día'+(d===1?'':'s')+'. Podrás volver en '+(7-d));return;}}
+  Object.assign(RW,{s:0,what:[],days:(u.data&&u.data.wd)||u.sched||[],focus:null,main:null,int:null,zones:(u.data&&u.data.painZ)||[],pI:null,why:[],note:''});RW.days=RW.days.slice();rwDraw();};
+async function rwApply(){const u=S.user||(S.user={});u.data=u.data||{};const w=RW.what;let reassign=false;
+  if(w.includes('dias')&&RW.days.length){const wd=RW.days.slice().sort((a,b)=>a-b);u.data.wd=wd;u.sched=wd.slice(0,5);u.extra=wd.slice(5);u.days=u.sched.length;reassign=true;}
+  if(w.includes('enf')&&RW.focus){u.data.focus=RW.focus;u.data.focusAt=today();reassign=true;}
+  if(w.includes('obj')&&RW.main){u.main=u.goal=RW.main;u.data.main=RW.main;if(!(u.goals||[]).includes(RW.main))u.goals=[RW.main];S.goal=GOALKEY[RW.main]||S.goal;}
+  if(w.includes('int')&&RW.int)S.intPref=RW.int;
+  if(w.includes('zona')&&RW.zones.length){u.data.painZ=RW.zones.slice();u.data.pain='Sí';u.pain='Sí';u.painTxt=(window.painCompose?window.painCompose(u.data):RW.zones.join(', '));}
+  S.rtChg=today();S.rtLog=(S.rtLog||[]).concat([{at:today(),what:w.slice(),why:RW.why.slice(),note:RW.note||'',days:u.days,focus:u.data.focus||null,main:u.main||null,int:RW.int||null,zones:RW.zones.slice()}]).slice(-20);save();
+  if(reassign&&DB.assignBasic){try{S.assigned=await DB.assignBasic(u.data.focus||FOCD(u.sex),u.days||4,u.level||'Principiante',basicExpBlock());S.swaps={};await loadClientRoutine(ME&&ME.id);save();}catch(x){console.warn(x);toast('Guardé tu cambio, pero no pude actualizar el programa ahora');}}
+  render();toast('Rutina actualizada');}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-rw]');if(!b)return;e.stopPropagation();e.preventDefault();const a=b.dataset.rw,v=b.dataset.v,tg=(arr,x)=>arr.includes(x)?arr.filter(y=>y!==x):arr.concat(x);
+  const nt=document.getElementById('rwnote');if(nt)RW.note=nt.value;
+  if(a==='w')RW.what=tg(RW.what,v);else if(a==='d')RW.days=tg(RW.days,+v);else if(a==='f')RW.focus=v;else if(a==='m')RW.main=v;else if(a==='i')RW.int=v;else if(a==='z')RW.zones=tg(RW.zones,v);else if(a==='y')RW.why=tg(RW.why,v);
+  else if(a==='cancel'){nmClose('nmrw');return;}
+  else if(a==='back')RW.s--;
+  else if(a==='next'){if(RW.s===0&&!RW.what.length){toast('Elige qué quieres cambiar');return;}if(RW.s===2){if(!RW.why.length){toast('Elige al menos un motivo');return;}nmClose('nmrw');rwApply();return;}RW.s++;}
+  rwDraw();},true);
+const pv0=profileView;profileView=function(){let h=pv0.apply(this,arguments);try{if(!isBasic())return h;
+  const m='<p class="hint" style="margin-top:10px">Siempre trabajas todo el cuerpo;';if(h.includes(m)&&!h.includes('data-rw="open"'))h=h.replace(m,'<button class="btn solid" data-rw="open" style="width:100%;margin-top:10px;padding:13px">Cambiar mi rutina</button>'+m);}catch(e){}return h;};
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-rw="open"]');if(!b)return;e.stopPropagation();e.preventDefault();window.rwOpen();},true);
+const r1=render;render=function(){const r=r1.apply(this,arguments);try{setTimeout(blkMaybe,400);}catch(e){}return r;};
+const st=document.createElement('style');st.textContent=`.bkk{font-size:11px;letter-spacing:.1em;font-weight:700;color:var(--red-strong,#C0392B);margin:2px 0 6px}.bkt{font:800 24px/1.15 Archivo,Inter,sans-serif;margin:0 0 10px}.bkh{font:800 20px/1.2 Archivo,Inter,sans-serif;margin:0 0 8px}.bkbar{height:7px;border-radius:4px;background:var(--line);overflow:hidden}.bkbar i{display:block;height:100%;background:var(--red-strong,#C0392B);border-radius:4px}.bks{color:var(--gray);font-size:14px;margin:8px 0 12px}.bkq{font-weight:700;margin:10px 0 8px}
+.rwl{display:flex;flex-direction:column;gap:8px}.rwo{display:flex;align-items:center;gap:12px;text-align:left;border:1.5px solid var(--line);background:var(--card);border-radius:14px;padding:13px 14px;font-weight:600;font-size:15px;color:inherit}.rwo i{font-style:normal;font-size:20px}.rwo.on{border-color:var(--red-strong,#C0392B);background:var(--red-tint,#FBEDEA)}
+.rwf{display:flex;gap:10px;margin-top:16px}.rwf .btn{flex:1;padding:14px}.rwf .btn.solid{flex:2}`;document.head.appendChild(st);
+})();
