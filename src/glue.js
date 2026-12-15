@@ -1755,7 +1755,7 @@ async function pushOn(){
   const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();
   if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:pushB64(k.key)});
   const j=sub.toJSON();await DB.upsert('push_subs',[{user_id:ME.id,endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth,ua:navigator.userAgent.slice(0,120)}],'endpoint');
-  PUSH.on=true;toast('Avisos activados ✓');
+  PUSH.on=true;toast('Avisos activados ✓ Si no te suenan, revisa el modo Concentración');
 }
 async function pushOff(){try{const reg=await navigator.serviceWorker.getRegistration(),sub=reg&&await reg.pushManager.getSubscription();if(sub){const ep=sub.endpoint;await sub.unsubscribe();await DB.del('push_subs',{endpoint:ep});}}catch(e){}PUSH.on=false;toast('Avisos desactivados');}
 function pushRow(){
@@ -4130,6 +4130,28 @@ function pdfHTML(){const sh=SH(),L=calc(),logo=new URL('erre-logo.png',location.
    ${L.map(c=>`<div class="g" style="--c:${c.c}"><h2>${c.ic} ${c.n}</h2>${c.rows.map(r=>`<div class="r"><i></i><span>${r.e} ${esc(r.food.replace(/ \(½\)/,''))}</span><b>${r.txt}</b></div>`).join('')}</div>`).join('')}
    ${XT().length?`<div class="g" style="--c:#B8860B"><h2>⭐ Mis alimentos</h2>${XT().map(x=>`<div class="r"><i></i><span>${x.e||'🛒'} ${esc(x.n)}</span><b>${esc(x.q||'')}</b></div>`).join('')}</div>`:''}
    <div class="nt">Cantidades aproximadas, en crudo, según las porciones de tu plan. Reparte entre las opciones que más te gusten.</div></body></html>`;}
+async function shopPdf(){
+  try{toast('Generando PDF…');await jspdfLoad();const {jsPDF}=window.jspdf,logo=await pdfLogo();
+    const sh=SH(),L=calc(),X=XT(),nm=(S.user&&S.user.name)||'';
+    const doc=new jsPDF({unit:'mm',format:'a4'}),W=210,H=297,M=14,CW=W-2*M;let y=0;
+    const clean=t=>String(t==null?'':t).replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}️‍]/gu,'').replace(/\s+/g,' ').trim();
+    const rgb=c=>{const m=/^#?([0-9a-f]{6})$/i.exec(c||'');if(!m)return [90,85,78];const n=parseInt(m[1],16);return [n>>16,(n>>8)&255,n&255];};
+    const page=first=>{if(!first)doc.addPage();
+      if(logo){try{doc.addImage(logo,'PNG',M,10,7.5,8.4);}catch(e){}}
+      doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(120,114,104);doc.text('ERRE Complete · Método Complete',W-M,15,{align:'right'});
+      doc.setDrawColor(220,214,204);doc.line(M,21,W-M,21);y=first?30:28;
+      if(first){doc.setFontSize(22);doc.setTextColor(28,27,25);doc.text('Lista de compras',M,y);y+=7;doc.setFont('helvetica','normal');doc.setFontSize(10);doc.setTextColor(110,104,94);doc.text((nm?clean(nm)+' · ':'')+sh.days+' días · según tu plan de alimentación',M,y);y+=9;}};
+    const need=h=>{if(y+h>H-18)page(false);};
+    const group=(title,color,rows)=>{need(16);const c=rgb(color);doc.setFillColor(c[0],c[1],c[2]);doc.rect(M,y-4.5,1.6,6.5,'F');doc.setFont('helvetica','bold');doc.setFontSize(12);doc.setTextColor(28,27,25);doc.text(clean(title),M+4,y);y+=6;
+      rows.forEach(r=>{need(7);doc.setDrawColor(150,144,134);doc.setLineWidth(.3);doc.rect(M+4,y-3.2,3.6,3.6);doc.setFont('helvetica','normal');doc.setFontSize(10.5);doc.setTextColor(28,27,25);doc.text(clean(r[0]),M+10,y);doc.setFont('helvetica','bold');doc.text(clean(r[1]),W-M,y,{align:'right'});doc.setDrawColor(236,232,225);doc.setLineWidth(.15);doc.line(M+10,y+1.8,W-M,y+1.8);y+=6.6;});y+=4;};
+    page(true);
+    L.forEach(c=>group(c.n,c.c,c.rows.map(r=>[r.food.replace(/ \(½\)/,''),r.txt])));
+    if(X.length)group('Mis alimentos','#B8860B',X.map(x=>[x.n,x.q||'']));
+    need(14);doc.setFont('helvetica','italic');doc.setFontSize(8.5);doc.setTextColor(120,114,104);doc.text(doc.splitTextToSize('Cantidades aproximadas, en crudo, según las porciones de tu plan. Reparte entre las opciones que más te gusten.',CW),M,y);
+    const name='ERRE_Lista_de_compras.pdf',blob=doc.output('blob');
+    try{const file=new File([blob],name,{type:'application/pdf'});if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Lista de compras'});toast('PDF listo ✓');return;}}catch(e){if(e&&e.name==='AbortError')return;}
+    doc.save(name);toast('PDF listo ✓ Revisa tus descargas');
+  }catch(e){console.warn(e);toast('No se pudo generar el PDF. Intenta de nuevo.');}}
 function show(){let o=document.getElementById('alshopm');if(!o){o=document.createElement('div');o.id='alshopm';o.style.cssText='position:fixed;inset:0;z-index:9600;background:rgba(28,27,25,.55);display:flex;align-items:flex-end;justify-content:center';document.body.appendChild(o);document.body.style.overflow='hidden';
   o.addEventListener('click',e=>{if(e.target===o)hide();});}
   const keep=o.querySelector('.alsh'),sy=keep?keep.scrollTop:0,op=[...o.querySelectorAll('details')].map(d=>d.open);
@@ -4137,7 +4159,7 @@ function show(){let o=document.getElementById('alshopm');if(!o){o=document.creat
 function hide(){const o=document.getElementById('alshopm');if(o)o.remove();document.body.style.overflow='';}
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-alshop]');if(!t)return;e.stopPropagation();const a=t.dataset.alshop,sh=SH();
   if(a==='open'){show();return;}
-  if(a==='pdf'){alpPrint(pdfHTML());return;}
+  if(a==='pdf'){shopPdf();return;}
   if(a==='close'){hide();return;}
   if(a==='days'){sh.days=+t.dataset.v;sh.chk={};save();show();return;}
   if(a==='tog'){const k=t.dataset.m,n=decodeURIComponent(t.dataset.n),s=sh.sel[k]=sh.sel[k]||[],i=s.indexOf(n);if(i>=0)s.splice(i,1);else s.push(n);sh.chk={};save();show();return;}
@@ -7086,7 +7108,7 @@ function org(){
   const box=document.createElement('div');box.className='ihm';
   let h=`<div id="ihmwk"></div><div id="ihmcal"></div>`;
   if(ban.length){h+=`<div class="ihmb"><div class="ihmbs" id="ihmbs"></div>${ban.length>1?`<div class="ihmd">${ban.map((_,i)=>`<i class="${i?'':'on'}"></i>`).join('')}</div>`:''}</div>`;}
-  h+=`<div class="ihmday"><div class="ihmdh">Tu día</div><div class="ihmrs">${ring(tp,'#C9352A',ts.total?Math.round(tp*100)+'%':'–','Entreno',ts.total?ts.done+' de '+ts.total:'descanso','tab','entrenar')}${ring(kp,'#1F8F53',Math.round(kp*100)+'%','Comida',Math.round(T.kc)+' kcal','tab','alim')}${ring(ap,'#3C8FC7',G.water?Math.round(ap*100)+'%':'–','Agua',f1((st.w||0)/1000)+' L','tab','alim')}${ring(wOk?1:0,'#1F8F53',wOk?'✓':'–','Peso',wOk?f1(wv)+' kg':'Pésate','wopen')}${ring(sh!=null?sh/8:0,'#8B7BE0',sh!=null?f1(sh):'–','Sueño',sh!=null?f1(sh)+' h':'Anótalo','slopen')}${ring(stp/sg,'#C7872A',stp?Math.round(Math.min(1,stp/sg)*100)+'%':'–','Pasos',stp?stp.toLocaleString('es-CO'):'Registra','sopen')}</div></div><div id="ihmmain"></div><div id="ihmfp"></div><div id="ihmlow"></div>`;
+  h+=`<div class="ihmday"><div class="ihmdh">Tu día</div><div class="ihmrs">${ring(tp,'#C9352A',ts.total?Math.round(tp*100)+'%':'–','Entreno',ts.total?ts.done+' de '+ts.total:'descanso','tab','entrenar')}${ring(kp,'#1F8F53',Math.round(kp*100)+'%','Comida',Math.round(T.kc)+' kcal','tab','alim')}${ring(ap,'#3C8FC7',G.water?Math.round(ap*100)+'%':'–','Agua',f1((st.w||0)/1000)+' L','alw')}${ring(wOk?1:0,'#1F8F53',wOk?'✓':'–','Peso',wOk?f1(wv)+' kg':'Pésate','wopen')}${ring(sh!=null?sh/8:0,'#8B7BE0',sh!=null?f1(sh):'–','Sueño',sh!=null?f1(sh)+' h':'Anótalo','slopen')}${ring(stp/sg,'#C7872A',stp?Math.round(Math.min(1,stp/sg)*100)+'%':'–','Pasos',stp?stp.toLocaleString('es-CO'):'Registra','sopen')}</div></div><div id="ihmmain"></div><div id="ihmfp"></div><div id="ihmlow"></div>`;
   const nm=[otr,hq].filter(Boolean).length;
   if(nm){const open=!!(S.exp&&S.exp['mas.o']);h+=`<div class="ihmm"><button class="ihmmh" data-act="exp" data-k="mas.o" aria-expanded="${open}"><span><b>Más para hoy</b><small>Comida rápida y otras tareas</small></span><i>${open?'⌃':'⌄'}</i></button>${open?'<div id="ihmmb"></div>':''}</div>`;}
   box.innerHTML=h;hdr.after(box);
@@ -7132,8 +7154,9 @@ function org(){
   const goal=lab.replace(/tu d[ií]a de comida/i,'').trim()||'Tu plan';
   const cyc=cycc?cycc.querySelector('b'):null;
   let cy=null;try{cy=window.cycToday&&window.cycToday(typeof alDKey==='function'?alDKey():today());}catch(e){}
-  const CT={alto:['⚡','Día de carga de carbos','#E8703A'],bajo:['🌿','Día de descarga de carbos','#4E7D63']},cd=cy&&CT[cy.t]||['●','Carbos normales hoy','#8A8478'];
-  box.className='ahm ahpill';box.innerHTML=`<button class="ahmini" data-act="${cy&&cy.t!=='medio'?'cycopen':'noop'}" style="--c:${cd[2]}"><i>${cd[0]}</i><span>${cd[1]}</span></button>`;
+  const CT={alto:['⚡','Día de carga de carbos','#E8703A'],bajo:['🌿','Día de descarga de carbos','#4E7D63']};let cd=cy&&CT[cy.t]||['●','Carbos normales hoy','#8A8478'];
+  const cOn=!!(window.cycOn&&window.cycOn());if(!cOn)cd=['●','Ciclado de carbos apagado','#8A8478'];
+  box.className='ahm ahpill';box.innerHTML=`<button class="ahmini" data-act="${cy&&cy.t!=='medio'?'cycopen':'noop'}" style="--c:${cd[2]}"><i>${cd[0]}</i><span>${cd[1]}</span></button><span class="ahcys"><small>Ciclado de carbos</small><button class="cycsw${cOn?' on':''}" data-act="cyctog" aria-label="Activar o apagar el ciclado de carbohidratos"><i></i></button></span>`;
   const mas=document.createElement('div');mas.className='ahmm';
   mas.innerHTML=`<button class="ahmmh" data-act="exp" data-k="al.mas" aria-expanded="${o2}"><span><b>Agua y detalle del día</b><small>Agua ${((st.w||0)/1000).toFixed(1).replace('.',',')} de ${(G.water/1000).toFixed(1).replace('.',',')} L · ${Math.round(T.kc)} de ${G.kc} kcal</small></span><i>${o2?'⌃':'⌄'}</i></button>${o2?'<div id="ahmmb"></div>':''}`;
   const rg=(p,c,lab,sub)=>{const R=17,C=2*Math.PI*R,q=Math.max(0,Math.min(1,p||0));return `<div class="ahr"><svg width="44" height="44" viewBox="0 0 44 44"><circle cx="22" cy="22" r="${R}" fill="none" stroke="var(--line)" stroke-width="5"/><circle cx="22" cy="22" r="${R}" fill="none" stroke="${c}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${(C*q).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 22 22)"/><text x="22" y="26" text-anchor="middle" font-size="10.5" font-weight="700" fill="currentColor">${Math.round(q*100)}</text></svg><b>${lab}</b><small>${sub}</small></div>`;};
@@ -7567,7 +7590,7 @@ function body(old){const r=R(),G={body:[],breath:[],habit:[],task:[],own:[]};
   const T=[['body','🏋️ Entrenamiento y cuerpo'],['breath','🌬️ Respiración'],['habit','✅ Hábitos'],['task','📝 Pendientes'],['own','⏰ Otros']];
   const html=T.filter(t=>G[t[0]].length).map(t=>`<div class="rmg"><div class="rmgh"><b>${t[1]}</b><em>${G[t[0]].length}</em></div>${G[t[0]].sort((x,y)=>String(x[0]).localeCompare(String(y[0]))).map(x=>x[1]).join('')}</div>`).join('');
   const push=(old.match(/<div class="pfrow"><span><b>🔔 Avisos de tu coach[\s\S]*?<\/button><\/div>/)||[''])[0];
-  return (html||'<div class="note">No tienes recordatorios. Añade el primero.</div>')+`<button class="btn solid rmadd" data-rmadd="1">＋ Añadir recordatorio</button>`+push;}
+  return (html||'<div class="note">No tienes recordatorios. Añade el primero.</div>')+`<button class="btn solid rmadd" data-rmadd="1">＋ Añadir recordatorio</button>`+push+`<div class="rmtip"><b>¿No te suena o no te llega?</b><span>Revisa que no tengas un modo <b>Concentración / No molestar</b> activo (en Ajustes > Concentración, permite ERRE Complete), que el interruptor lateral de <b>silencio</b> no esté puesto y que en Ajustes > Notificaciones esté permitida la app. En Android, revisa también el ahorro de batería.</span></div>`;}
 const pv=profileView;profileView=function(){let h=pv.apply(this,arguments);try{
   const re=/(<details class="sec acc" data-pk="Recordatorios"[^>]*><summary><span>Recordatorios)(?:<small>[^<]*<\/small>)?(<\/span><\/summary><div class="accbody">)([\s\S]*?)(<\/div><\/details>)/;
   if(!re.test(h))return h;const r=R(),n=['train','weigh','breath'].filter(k=>!r[k].hidden&&r[k].on).length+r.custom.filter(c=>c.on!==false).length;
@@ -7761,3 +7784,20 @@ const pv=profileView;profileView=function(){let h=pv.apply(this,arguments);try{
   if(!re.test(h))return h;return h.replace(re,(m,a,b)=>a+window.cycSwitch()+b);}catch(e){return h;}};
 })();
 (function(){const st=document.createElement('style');st.textContent='#pfxov .cycs{margin:12px 0 0}';document.head.appendChild(st);})();
+
+/* ===== 15 dic: agua directo desde Inicio, calendario en Hábitos y Respiración, estilos del ciclado y aviso de notificaciones ===== */
+(function(){
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-act="alw"]');if(!t)return;e.stopPropagation();e.preventDefault();
+  S.tab='alim';S.exp=S.exp||{};S.exp['al.mas']=true;try{save();}catch(x){}render();try{window.scrollTo(0,0);}catch(x){}},true);
+const r1=render;
+render=function(){const x=r1.apply(this,arguments);
+  try{if((S.tab==='habitos'||S.tab==='recovery')&&!S.profile&&S.role!=='coach'&&typeof calendar==='function'){const app=document.getElementById('app'),hdr=app&&app.querySelector(':scope > header.top');
+    if(app&&hdr&&!app.querySelector(':scope > .cal')){const t=document.createElement('div');t.innerHTML=calendar();const c=t.firstElementChild;if(c){c.querySelectorAll('.bdg').forEach(b=>b.remove());hdr.after(c);}}}}catch(e){console.warn('calhb',e);}
+  return x;};
+const st=document.createElement('style');st.textContent=`
+.ahpill{justify-content:space-between!important;align-items:center;gap:8px}
+.ahcys{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--gray);flex:none}
+.ahcys .cycsw{width:42px;height:26px;min-height:26px}
+.rmtip{margin:10px 0 0;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card);font-size:12.5px;line-height:1.45;color:var(--gray)}.rmtip b{color:var(--ink)}.rmtip>b{display:block;margin-bottom:3px;font-size:13px}
+`;document.head.appendChild(st);
+})();
