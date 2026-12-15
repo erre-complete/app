@@ -770,7 +770,7 @@ function trainView(){
   if(S.tg){const g=gd.find(q=>q.k===S.tg);if(g){return `<button class="lblbtn" data-act="gback" style="color:var(--gray);margin:2px 0 10px">‹ Rutina de hoy</button>
    <h2 class="h2" style="margin:0 0 2px">${g.t}</h2><div class="sub2" style="margin-bottom:10px">Día ${S.pos+1} · ${d.name} · ${fmtL(S.sel)}</div>
    <div class="progress"><i style="width:${g.ct?Math.round(g.cx/g.ct*100):0}%"></i></div>
-   ${g.k==='g_fuerza'?'<button class="pill" data-act="info" data-v="all" style="margin:12px 0 4px">ⓘ ¿Qué significa series, reps, RIR…?</button>':''}
+   ${g.k==='g_fuerza'?'<button class="pill" data-act="info" data-v="all" style="margin:12px 0 4px">ⓘ ¿Qué significa series, RIR, tempo, dropset…?</button>':''}
    <div class="gdet">${g.inner}</div>
    ${g.k==='g_fuerza'?'<button class="btn" data-act="cirhome" style="width:100%;margin-top:12px">⏱ Cronómetro y temporizador</button>':''}
    ${(()=>{const f=S.fb[fbKey(g.k)];
@@ -1806,7 +1806,7 @@ const INFO={
 };
 function openInfo(v){
   const one=k=>{const x=INFO[k];return `<div class="term"><b>${x.t}</b>${x.b.replace('RPE_TABLE',rpeTable())}</div>`;};
-  if(v==='all') sheet(`<h3>Glosario</h3><div class="sub">Qué significa cada cosa de tu rutina.</div>${['series','reps','rir','rpe','descanso','tempo','dropset'].map(one).join('')}<button class="btn" data-act="close" style="width:100%">Cerrar</button>`);
+  if(v==='all') sheet(`<h3>Glosario</h3><div class="sub">Toca un término para ver solo su explicación.</div><div class="chips" style="margin:8px 0 12px">${['series','reps','rir','rpe','descanso','tempo','dropset'].map(k=>`<button class="chip" data-act="info" data-v="${k}">${INFO[k].t.split(' (')[0]}</button>`).join('')}</div>${['series','reps','rir','rpe','descanso','tempo','dropset'].map(one).join('')}<button class="btn" data-act="close" style="width:100%">Cerrar</button>`);
   else sheet(`<h3>${INFO[v].t}</h3><div style="height:6px"></div>${INFO[v].b.replace('RPE_TABLE',rpeTable())}<button class="btn" data-act="close" style="width:100%;margin-top:10px">Entendido</button>`);
 }
 function openVideo(id){

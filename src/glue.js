@@ -2670,7 +2670,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
   function progSec(){
     try{const u=S.user||{};if(typeof tier==='function'&&tier()!=='basic')return '';if(isC())return '';
       const cur0=(u.data&&u.data.focus)||FOCD(u.sex),cur=(u.sex==='Mujer'&&cur0==='balanceado')?'gluteo':cur0,at=u.data&&u.data.focusAt;
-      let wait='';if(at){const d=Math.floor((new Date(today())-new Date(at))/864e5);if(d<7)wait=`<div class="note">Ya cambiaste tu enfoque hace ${d} día${d===1?'':'s'}. Podrás volver a cambiarlo en ${7-d} día${7-d===1?'':'s'}.</div>`;}
+      let wait='';if(false&&at){const d=Math.floor((new Date(today())-new Date(at))/864e5);if(d<7)wait=`<div class="note">Ya cambiaste tu enfoque hace ${d} día${d===1?'':'s'}. Podrás volver a cambiarlo en ${7-d} día${7-d===1?'':'s'}.</div>`;}
       return `<section class="sec"><div class="sec-h"><b>Mi programa</b></div>
        <p class="hint" style="margin-top:10px">Siempre trabajas todo el cuerpo; el enfoque cambia el énfasis. Si cambias, <b>sigues en la misma semana</b> de tu mesociclo.</p>
        ${Object.keys(FOCN).filter(k=>!(u.sex==='Mujer'&&k==='balanceado')).map(k=>`<button class="pcard sm${cur===k?' on':''}" data-act="pgfocus" data-v="${k}"><b>${FOCN[k]}</b><small>${k==='balanceado'?'Fuerza completa, sin énfasis':k==='gluteo'?'Más volumen de pierna y glúteo':'Más espalda, pecho, hombros y brazos'}${cur===k?' · Tu enfoque actual':''}</small></button>`).join('')}${wait}</section>`;}catch(e){return '';}
@@ -2691,7 +2691,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
     const u=S.user||{};u.data=u.data||{};
     if(t.dataset.act==='pgfocus'){const k=t.dataset.v,cur=u.data.focus||FOCD(u.sex);
       if(k===cur){toast('Ese ya es tu enfoque');return;}
-      const at=u.data.focusAt;if(at&&Math.floor((new Date(today())-new Date(at))/864e5)<7){toast('Solo puedes cambiar el enfoque una vez por semana');return;}
+      const at=u.data.focusAt;if(false&&at&&Math.floor((new Date(today())-new Date(at))/864e5)<7){toast('Solo puedes cambiar el enfoque una vez por semana');return;}
       S.pgNew=k;sheet(`<h3>Cambiar a ${FOCN[k]}</h3><div class="sub">Tu rutina pasa a enfocarse en <b>${FOCN[k]}</b>. Sigues en la misma semana del mesociclo y conservas tu historial. Solo puedes cambiarlo una vez por semana.</div><button class="btn solid" data-act="pgok" style="width:100%;margin-top:10px;padding:14px">Sí, cambiar mi programa</button><button class="btn" data-act="close" style="width:100%;margin-top:8px">Cancelar</button>`);return;}
     const k=S.pgNew;if(!k)return;closeSheet();
     (async()=>{try{S.assigned=await DB.assignBasic(k,u.days||4,u.level||'Principiante',basicExpBlock());u.data.focus=k;u.data.focusAt=today();S.swaps={};save();try{await loadClientRoutine(ME&&ME.id);}catch(y){console.warn(y);}save();render();toast('Programa actualizado: '+FOCN[k]);}
@@ -8071,7 +8071,7 @@ function rwHTML(){const u=S.user||{},f=u.data||{};let body='',t='';
   else{t='¿Por qué quieres cambiarla?';body=`<p class="bks">Esto nos ayuda a mejorar tu plan.</p><div class="chips">${WHY.map(w=>`<button class="chip${RW.why.includes(w)?' on':''}" data-rw="y" data-v="${w}">${w}</button>`).join('')}</div><input class="fld" id="rwnote" placeholder="Cuéntanos más (opcional)" value="${esc(RW.note||'')}" style="margin-top:10px">`;}
   return `<p class="bkk">PASO ${RW.s+1} DE 3</p><h3 class="bkh">${t}</h3>${body}<div class="rwf">${RW.s>0?'<button class="btn" data-rw="back">Atrás</button>':'<button class="btn" data-rw="cancel">Cancelar</button>'}<button class="btn solid" data-rw="next">${RW.s===2?'Cambiar mi rutina':'Siguiente'}</button></div>`;}
 function rwDraw(){const o=document.querySelector('#nmrw .nmc');if(o)o.innerHTML=rwHTML();else nmOpen('nmrw','Cambiar mi rutina',rwHTML(),'tall');}
-window.rwOpen=function(){const u=S.user||{},at=S.rtChg;if(at){const d=Math.floor((new Date(today())-new Date(at))/864e5);if(d<7){toast('Ya cambiaste tu rutina hace '+d+' día'+(d===1?'':'s')+'. Podrás volver en '+(7-d));return;}}
+window.rwOpen=function(){const u=S.user||{},at=S.rtChg;if(false&&at){const d=Math.floor((new Date(today())-new Date(at))/864e5);if(d<7){toast('Ya cambiaste tu rutina hace '+d+' día'+(d===1?'':'s')+'. Podrás volver en '+(7-d));return;}}
   Object.assign(RW,{s:0,what:[],days:(u.data&&u.data.wd)||u.sched||[],focus:null,main:null,int:null,zones:(u.data&&u.data.painZ)||[],pI:null,why:[],note:''});RW.days=RW.days.slice();rwDraw();};
 async function rwApply(){const u=S.user||(S.user={});u.data=u.data||{};const w=RW.what;let reassign=false;
   if(w.includes('dias')&&RW.days.length){const wd=RW.days.slice().sort((a,b)=>a-b);u.data.wd=wd;u.sched=wd.slice(0,5);u.extra=wd.slice(5);u.days=u.sched.length;reassign=true;}
