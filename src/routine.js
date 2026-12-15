@@ -270,7 +270,7 @@ function dayCard(d,i){
   const ex=k=>{const b=rtBlock(d,k);return b?b.items:[];};
   const main=ex('main'),acc=ex('acc'),n=ex('warm').length+main.length+acc.length+ex('calm').length;
   const nm=it=>(E[it.ex]||{}).n||it.ex;
-  return `<div class="cpday"><div class="cpdh"><b>${esc(d.label||('Día '+(i+1)))}</b><small>${esc(d.name||'')}</small></div>
+  return `<div class="cpday"><div class="cpdh"><b>${esc(d.label||('Día '+(i+1)))}</b><small>${esc(d.name||'')}</small><button class="cpdx" data-act="rtdelwk" data-i="${i}" aria-label="Quitar este workout">✕</button></div>
    <ul>${main.slice(0,4).map(it=>`<li>${thumb(it.ex,'sm')}<span>${esc(nm(it))}</span></li>`).join('')}${main.length>4?`<li class="more">+ ${main.length-4} más en central</li>`:''}</ul>
    <div class="cpdf"><span>${n} ejercicios</span><span>${acc.length} accesorios</span></div></div>`;
 }
@@ -389,13 +389,19 @@ document.addEventListener('click',async e=>{
   e.stopPropagation();
   const di=+t.dataset.di,bk=t.dataset.bk,ii=+t.dataset.ii;
   if(a==='rtdelroutine'){
-    if(!confirm('¿Quitar el programa actual de este cliente? Dejará de verla en su app. Las plantillas no se tocan y puedes asignarle otra o empezar en blanco.'))return;
-    try{await DB.delRoutine(CP.cid);CP.routine=null;CP.err='';coachRender();toast('Programa quitado');}catch(x){CP.err='No se pudo quitar la rutina.';coachRender();}return;}
+    if(!await dgc('¿Quitar el programa actual de este cliente? Dejará de verla en su app. Las plantillas no se tocan y puedes asignarle otra o empezar en blanco.'))return;
+    window.__rtBak={cid:CP.cid,name:CP.routine&&CP.routine.name,days:rtClone((CP.routine&&CP.routine.days)||[])};try{localStorage.setItem('erre_rtbak',JSON.stringify(window.__rtBak));}catch(x){}try{await DB.delRoutine(CP.cid);CP.routine=null;CP.err='';coachRender();toast('Programa quitado');}catch(x){CP.err='No se pudo quitar la rutina.';coachRender();}return;}
+  if(a==='rtdelwk'){const i=+t.dataset.i,d=CP.routine&&CP.routine.days&&CP.routine.days[i];if(!d)return;
+    if(!await dgc('¿Quitar «'+(d.label||('Día '+(i+1)))+(d.name?' · '+d.name:'')+'» del programa de este cliente? Podrás restaurar el programa justo después.'))return;
+    window.__rtBak={cid:CP.cid,name:CP.routine.name,days:rtClone(CP.routine.days)};try{localStorage.setItem('erre_rtbak',JSON.stringify(window.__rtBak));}catch(x){}
+    const nd=CP.routine.days.filter((x,j)=>j!==i);
+    try{if(nd.length){await DB.saveRoutine(CP.cid,CP.routine.name||'Programa',nd,ME.id);CP.routine={name:CP.routine.name,days:nd};}else{await DB.delRoutine(CP.cid);CP.routine=null;}CP.err='';coachRender();toast('Workout quitado');}catch(x){CP.err='No se pudo quitar.';coachRender();}return;}
+  if(a==='rtrestore'){const b=window.__rtBak;if(!b||b.cid!==CP.cid)return;try{await DB.saveRoutine(CP.cid,b.name||'Programa',b.days,ME.id);CP.routine={name:b.name,days:rtClone(b.days)};window.__rtBak=null;try{localStorage.removeItem('erre_rtbak');}catch(x){}CP.err='';coachRender();toast('Programa restaurado ✓');}catch(x){CP.err='No se pudo restaurar.';coachRender();}return;}
   if(a==='rtedit'){rtOpen('client',{cid:CP.cid,name:CP.routine.name,days:CP.routine.days});}
-  else if(a==='rtblank'){if(CP.routine&&!confirm('Esto reemplaza el programa actual al guardar. ¿Continuar?'))return;rtOpen('client',{cid:CP.cid,name:'Rutina de '+((CP.d.profile.full_name||'cliente').split(' ')[0]),days:[RD.torsoC(1)]});}
+  else if(a==='rtblank'){if(CP.routine&&!await dgc('Esto reemplaza el programa actual al guardar. ¿Continuar?'))return;rtOpen('client',{cid:CP.cid,name:'Rutina de '+((CP.d.profile.full_name||'cliente').split(' ')[0]),days:[RD.torsoC(1)]});}
   else if(a==='rtapply'){const tp=RT.tpls.find(x=>x.id===t.dataset.id);if(!tp)return;
     if(tp.tkind==='workout'){const base=(CP.routine&&CP.routine.days)||[];rtOpen('client',{cid:CP.cid,name:(CP.routine&&CP.routine.name)||('Rutina de '+((CP.d.profile.full_name||'cliente').split(' ')[0])),days:base.concat(rtClone(tp.days))});RT.dirty=true;rtFillRefs(RT.days);RT.sel=RT.days.length-1;rtShow();}
-    else{if(CP.routine&&CP.routine.days&&CP.routine.days.length&&!confirm('Esto reemplaza el programa actual de este cliente al guardar. ¿Continuar?'))return;
+    else{if(CP.routine&&CP.routine.days&&CP.routine.days.length&&!await dgc('Esto reemplaza el programa actual de este cliente al guardar. ¿Continuar?'))return;
       rtOpen('client',{cid:CP.cid,name:tp.name,days:tp.days});RT.dirty=true;rtFillRefs(RT.days);}}
   else if(a==='rtback'){if(RT.self){if(RT.dirty&&!confirm('Si sales ahora se pierde lo que armaste. ¿Salir sin guardar?'))return;RT.self=false;RT.dirty=false;rtClose();render();window.scrollTo(0,0);return;}if(RT.dirty&&!confirm('Tus cambios quedan guardados como borrador y podrás continuar después. ¿Salir del editor?'))return;rtClose();if(RT.kind==='template'){coachHome();}else{coachRender();}}
   else if(a==='rtday'){RT.sel=+t.dataset.i;rtShow();}
@@ -405,12 +411,12 @@ document.addEventListener('click',async e=>{
   else if(a==='rttab'){RT.bt=t.dataset.v;if(RT.bt==='fu')RT.lib.bk='main';else if(['warm','calm'].includes(RT.bt))RT.lib.bk=RT.bt;rtShow();}
   else if(a==='rtaddday'){RT.days.push(RD.torsoC(RT.days.length+1));RT.days[RT.days.length-1].name='Nuevo día';rtFixIds();RT.sel=RT.days.length-1;RT.dirty=true;rtShow();}
   else if(a==='rtdup'){const c=rtClone(RT.days[RT.sel]);RT.days.splice(RT.sel+1,0,c);rtFixIds();RT.sel++;RT.dirty=true;rtShow();}
-  else if(a==='rtdelday'){if(RT.days.length<2){toast('Debe quedar al menos un día');return;}if(!confirm('¿Eliminar este día?'))return;RT.days.splice(RT.sel,1);rtFixIds();RT.sel=Math.max(0,RT.sel-1);RT.dirty=true;rtShow();}
+  else if(a==='rtdelday'){if(RT.days.length<2){toast('Debe quedar al menos un día');return;}if(!await dgc('¿Eliminar este día?'))return;RT.days.splice(RT.sel,1);rtFixIds();RT.sel=Math.max(0,RT.sel-1);RT.dirty=true;rtShow();}
   else if(a==='rtadd'){pkOpen('add',RT.sel,bk,-1);}
   else if(a==='rtaddblk'){const d=RT.days[RT.sel],inp=document.getElementById('rtbn'),nm=((t.dataset.n)||(inp&&inp.value)||'').trim();if(!nm){toast('Escribe un nombre para el bloque');return;}
     const k='x_'+Date.now().toString(36)+Math.random().toString(36).slice(2,4),ix=d.blocks.findIndex(b=>b.k==='cardio');
     d.blocks.splice(ix<0?d.blocks.length:ix,0,{k,t:nm.slice(0,40),cust:true,items:[]});RT.dirty=true;RT.lib.bk=k;rtShow();toast('Bloque «'+nm+'» creado ✓');}
-  else if(a==='rtdelblk'){const d=RT.days[RT.sel],b=rtBlock(d,bk);if(!b)return;if(b.items.length&&!confirm('Este bloque tiene '+b.items.length+' ejercicio(s). Si lo eliminas se pierden. ¿Eliminar «'+b.t+'»?'))return;d.blocks=d.blocks.filter(x=>x.k!==bk);if(RT.lib.bk===bk)RT.lib.bk='main';RT.dirty=true;rtShow();}
+  else if(a==='rtdelblk'){const d=RT.days[RT.sel],b=rtBlock(d,bk);if(!b)return;if(b.items.length&&!await dgc('Este bloque tiene '+b.items.length+' ejercicio(s). Si lo eliminas se pierden. ¿Eliminar «'+b.t+'»?'))return;d.blocks=d.blocks.filter(x=>x.k!==bk);if(RT.lib.bk===bk)RT.lib.bk='main';RT.dirty=true;rtShow();}
   else if(a==='rtpick'){pkOpen('replace',di,bk,ii);}
   else if(a==='rtmore'){const k=di+'|'+bk+'|'+ii;RT.x[k]=!RT.x[k];rtShow();}
   else if(a==='rtlibbk'){pendSave(RT.pend);RT.lib.bk=t.dataset.v;rtShow();}
@@ -454,11 +460,11 @@ document.addEventListener('click',async e=>{
      <button class="btn solid" data-act="rtexsave" style="width:100%;margin-top:12px;padding:13px">Guardar</button><button class="btn" data-act="rtexcancel" style="width:100%;margin-top:8px">Cancelar</button>
      <div class="exsec" style="margin-top:16px"><b>Zona de cuidado</b></div><div class="note" style="margin-bottom:8px">${e.arch?'Este ejercicio está archivado: no aparece al armar rutinas ni en los cambios, pero las rutinas que ya lo usan siguen funcionando.':'Archivar lo oculta de las listas (rutinas nuevas y cambios), sin romper las rutinas que ya lo usan. Se puede restaurar cuando quieras.'}</div>
      <button class="btn" data-act="rtexarch" style="width:100%">${e.arch?'↩ Restaurar ejercicio':'🗄 Archivar ejercicio'}</button>${String(id).startsWith('x_')?'<button class="btn red" data-act="rtexdel" style="width:100%;margin-top:8px">Eliminar definitivamente</button>':''}`);}
-  else if(a==='rtexarch'){const id=RT.ex,e=E[id];if(!e)return;const to=!e.arch;if(to&&!confirm('¿Archivar «'+e.n+'»? Dejará de aparecer en las listas, pero las rutinas que ya lo usan no se rompen. Puedes restaurarlo después.'))return;
+  else if(a==='rtexarch'){const id=RT.ex,e=E[id];if(!e)return;const to=!e.arch;if(to&&!await dgc('¿Archivar «'+e.n+'»? Dejará de aparecer en las listas, pero las rutinas que ya lo usan no se rompen. Puedes restaurarlo después.'))return;
     const data=Object.assign({},e);if(to)data.arch=true;else delete data.arch;
     try{await DB.saveCustomEx(id,data,ME.id);E[id]=data;try{await DB.upsert('exercise_library',[{id,name:data.n,equipment:data.eq||null,level:data.lvl||null,grp:data.g||null,pattern_legacy:data.pat||null,family:data.fam||null,family_label:data.famL||null,muscle_primary:data.m1||null,muscles_secondary:data.m2||[],tags:(data.tags||[]),youtube_id:data.yt||null,active:!to}],'id');}catch(x){console.warn('biblioteca',x);}
       closeSheet();toast(to?'Ejercicio archivado ✓':'Ejercicio restaurado ✓');coachRender();}catch(x){toast('No se pudo guardar');}}
-  else if(a==='rtexdel'){const id=RT.ex,e=E[id];if(!e||!String(id).startsWith('x_'))return;if(!confirm('¿Eliminar «'+e.n+'» para siempre? No se puede deshacer. (Si algún cliente lo usa, mejor archívalo.)'))return;
+  else if(a==='rtexdel'){const id=RT.ex,e=E[id];if(!e||!String(id).startsWith('x_'))return;if(!await dgc('¿Eliminar «'+e.n+'» para siempre? No se puede deshacer. (Si algún cliente lo usa, mejor archívalo.)'))return;
     try{await DB.delExercise(id);delete E[id];closeSheet();toast('Ejercicio eliminado');coachRender();}catch(x){toast('No se pudo eliminar');}}
   else if(a==='bibsec'){const k=t.dataset.v;RT.sec=RT.sec||{};RT.sec[k]=!RT.sec[k];coachRender();}
   else if(a==='bibmore'){const B=RT.bib;B.lim=(B.lim||8)+20;const l=document.getElementById('bibL');if(l)l.innerHTML=bibList();}
@@ -526,7 +532,7 @@ document.addEventListener('click',async e=>{
   else if(a==='rtlbren'){const f=RT.fo.find(x=>x.id===t.dataset.id),n=prompt('Nuevo nombre',f&&f.name);if(!n||!n.trim())return;try{await DB.renameFolder(f.id,n.trim());await rtLoadTpls();coachRender();}catch(x){toast('No se pudo renombrar');}}
   else if(a==='rtlbdelf'){const id=t.dataset.id;if(RT.fo.some(x=>x.parent_id===id)||RT.tpls.some(x=>x.folder_id===id)){toast('Primero vacía la carpeta');return;}if(!confirm('¿Eliminar esta carpeta?'))return;try{await DB.delFolder(id);await rtLoadTpls();coachRender();}catch(x){toast('No se pudo eliminar');}}
   else if(a==='rtlbnew'){rtOpen('template',{name:'',tkind:RT.lb.kind,folder:RT.lb.folder,days:[RD.torsoC(1)]});}
-  else if(a==='rtdeltpl'){if(!confirm('¿Eliminar esta plantilla?'))return;try{await DB.delTemplate(RT.id);await rtLoadTpls();RT.dirty=false;rtClose();coachHome();toast('Plantilla eliminada');}catch(x){RT.err='No se pudo eliminar.';rtShow();}}
+  else if(a==='rtdeltpl'){if(!await dgc('¿Eliminar esta plantilla?'))return;try{await DB.delTemplate(RT.id);await rtLoadTpls();RT.dirty=false;rtClose();coachHome();toast('Plantilla eliminada');}catch(x){RT.err='No se pudo eliminar.';rtShow();}}
   else if(a==='rttpl'){const tp=RT.tpls.find(x=>x.id===t.dataset.id);if(tp)rtOpen('template',{id:tp.id,name:tp.name,days:tp.days,tkind:tp.tkind||'program',folder:tp.folder_id});}
   else if(a==='rtseed'){try{let f=null;try{f=await DB.addFolder('program',null,'Nivel 1',ME.id);}catch(e){}for(const s of RT_SEED)await DB.saveTemplate(null,s.name,s.days,ME.id,'program',f?f.id:null);await rtLoadTpls();coachHome();toast('Plantillas cargadas ✓');}catch(x){toast('No se pudieron cargar');}}
   else if(a==='cxadd'){const n=(document.getElementById('cxN').value||'').trim(),fm=(document.getElementById('cxP').value||'').trim(),p=(fm&&typeof LIBFAM!=='undefined'&&LIBFAM[fm])||'Otros',m=(document.getElementById('cxM').value||'').trim(),q=document.getElementById('cxE').value;
@@ -665,13 +671,13 @@ document.addEventListener('change',e=>{const t=e.target;if(!t.classList||!(t.cla
 document.addEventListener('input',e=>{if(e.target&&e.target.id==='pwq'){CP.pwq=e.target.value;const c=e.target.selectionStart;coachRender();const n=document.getElementById('pwq');if(n){n.focus();try{n.setSelectionRange(c,c);}catch(x){}}}});
 document.addEventListener('click',async e=>{
   const dl=e.target.closest&&e.target.closest('[data-act="pwdel"]');
-  if(dl){e.stopPropagation();const ex=dl.dataset.ex,nmx=(E[ex]||{}).n||'este ejercicio';if(pwGet()[ex]&&!confirm('¿Quitar "'+nmx+'" de la tabla? Se borra su peso de referencia (las rutinas ya armadas no cambian).'))return;
+  if(dl){e.stopPropagation();const ex=dl.dataset.ex,nmx=(E[ex]||{}).n||'este ejercicio';if(pwGet()[ex]&&!await dgc('¿Quitar "'+nmx+'" de la tabla? Se borra su peso de referencia (las rutinas ya armadas no cambian).'))return;
     CP.pwx=(CP.pwx||[]).filter(x=>x!==ex);if(pwGet()[ex])await pwSave(ex,'','');coachRender();return;}
   const u=e.target.closest&&e.target.closest('[data-act="pwuse"]');
   if(u){e.stopPropagation();await pwSave(u.dataset.ex,u.dataset.kg,(pwGet()[u.dataset.ex]||{}).reps||'');coachRender();return;}
   const a=e.target.closest&&e.target.closest('[data-act="pwapply"]');
   if(a){e.stopPropagation();const days=(CP.routine&&CP.routine.days)||[];if(!days.length)return;
-    if(!confirm('Esto pone en el programa actual los pesos de esta tabla (sobrescribe los kg que ya tenga). ¿Continuar?'))return;
+    if(!await dgc('Esto pone en el programa actual los pesos de esta tabla (sobrescribe los kg que ya tenga). ¿Continuar?'))return;
     const w=pwGet();let n=0;pwItems(days).forEach(it=>{const r=w[it.ex];if(r&&+r.kg>0){it.ref=+r.kg;n++;}});
     try{await DB.saveRoutine(CP.cid,CP.routine.name||'Programa',days,ME.id);toast('Pesos aplicados: '+n);coachRender();}catch(x){console.warn(x);toast('No se pudo guardar el programa');}}
 },true);
