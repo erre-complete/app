@@ -1816,19 +1816,33 @@ const CPRE=[
   ['Zona 2 · 30 min',()=>Object.assign(cirNew(),{name:'Zona 2 · 30 min',prep:5,ex:[{n:'Cardio continuo',w:1800,r:0}]})],
   ['VO2 máx 4×4',()=>Object.assign(cirNew(),{name:'VO2 máx 4×4',prep:10,rounds:4,restRound:180,cool:300,ex:[{n:'Intervalo fuerte',w:240,r:0}]})]
 ];
+const CSNDS=[['mus','🎧','Con mi música','Pitidos que suenan junto a tu Spotify. Con el iPhone en silencio no suenan.'],['voz','🔊','Sonido y voz','Pitidos y una voz que dice “Trabajo”, “Descanso”. Suena aunque el iPhone esté en silencio, pero puede pausar tu música.'],['sil','🔇','Silencio','Solo vibra y se ve en pantalla.']];
+const cirSndMode=()=>S.cirMute?'sil':cirMus()?'mus':'voz';
+function cirSndSet(m){
+  if(m==='sil'){S.cirMute=true;S.cirMusic=true;}else{S.cirMute=false;S.cirMusic=(m==='mus');S.cirVoice=(m==='voz');}
+  save();cirAS();
+  try{if(m!=='voz')speechSynthesis.cancel();}catch(x){}
+  try{if(m==='voz'){if(CR&&!CR.paused){if(!CIRA){CIRA=new Audio('data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAESsAACJWAAACABAAZGF0YQAAAAA=');CIRA.loop=true;CIRA.setAttribute('playsinline','');}CIRA.play().catch(()=>{});}cirSay('Voz activada');}else if(CIRA)CIRA.pause();}catch(x){}
+}
+const cirSndPill=()=>{const m=CSNDS.find(x=>x[0]===cirSndMode());return `${m[1]} ${m[2]}`;};
+const cirSndPanel=(act)=>`<div class="cirsp">${CSNDS.map(x=>`<button class="cirso${cirSndMode()===x[0]?' on':''}" data-act="${act}" data-v="${x[0]}"><i>${x[1]}</i><span><b>${x[2]}</b><small>${x[3]}</small></span></button>`).join('')}</div>`;
+window.__cirsel=window.__cirsel||0;
 function cirHome(){
-  const L=cirLst(),dc=(typeof DAYS!=='undefined'&&DAYS[S.day])?DAYS[S.day].circuit:null;
-  sheet(`<h3>⏱ Cronómetro de intervalos</h3><div class="sub">Trabajo y descanso por ejercicio, vueltas y cooldown. Estándar 35 s × 15 s.</div>
-   ${dc?`<div class="cirpro" style="margin-top:12px"><span><small>${isC()?'Tu coach programó':'Programado'} para hoy</small><b>${esc(dc.name||'Circuito')}</b><em>${esc(cirSummary(dc))}</em></span><button class="btn solid" data-act="cirrun" data-src="day">▶ Iniciar</button></div>`:''}
-   <div class="grp" style="margin-top:14px">Empezar rápido</div>
-   <div class="chips">${CPRE.map((p,i)=>`<button class="chip" data-act="cirpre" data-i="${i}">${p[0]}</button>`).join('')}</div>
-   <div class="grp" style="margin-top:14px">Mis circuitos guardados</div>
-   ${L.length?L.map((c,i)=>`<div class="cirrow"><span><b>${esc(c.name||'Sin nombre')}</b><small>${esc(cirSummary(c))}</small></span><button class="btn solid sm" data-act="cirrun" data-src="s" data-i="${i}">▶</button><button class="btn sm" data-act="ciredit" data-src="s" data-i="${i}">✎</button></div>`).join(''):'<div class="note">Aún no tienes circuitos guardados. Crea uno y ponle nombre.</div>'}
-   <button class="btn solid" data-act="cirpre" data-i="-1" style="width:100%;margin-top:12px;padding:13px">+ Crear circuito desde cero</button>
-   <div class="grp" style="margin-top:16px">Colores del cronómetro</div>
-   ${['prep','work','rest','cool'].map(k=>`<div class="cclr"><span>${CIRNM[k]}</span><div class="cirpal">${CIRPAL.map(c=>`<button class="csw${cirCol(k).toLowerCase()===c.toLowerCase()?' on':''}" style="background:${c}" data-act="circlr" data-k="${k}" data-c="${c}" aria-label="${c}"></button>`).join('')}<label class="cfree${CIRPAL.some(c=>c.toLowerCase()===cirCol(k).toLowerCase())?'':' on'}" title="Elegir cualquier color"><input type="color" class="cpick" data-cc="${k}" value="${cirCol(k)}"><span style="background:conic-gradient(#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)"></span></label></div></div>`).join('')}
-   <button class="lblbtn" data-act="circlr" data-k="reset" style="margin-top:6px">↺ Restaurar colores originales</button>
-   <button class="btn" data-act="close" style="width:100%;margin-top:8px">Cerrar</button>`);
+  const L=cirLst(),dc=(typeof DAYS!=='undefined'&&DAYS[S.day])?DAYS[S.day].circuit:null,sel=Math.min(window.__cirsel,CPRE.length-1),open=!!window.__cirsndo;
+  sheet(`<div class="cirhh"><h3>⏱ Cronómetro</h3><button class="cirsnd" data-act="cirsndh">${cirSndPill()} <em>›</em></button></div>
+   ${open?cirSndPanel('cirsmh'):''}
+   ${dc?`<div class="cirpro"><span><small>${isC()?'Tu coach programó':'Programado'} para hoy</small><b>${esc(dc.name||'Circuito')}</b><em>${esc(cirSummary(dc))}</em></span><button class="btn solid" data-act="cirrun" data-src="day">▶ Iniciar</button></div>`:''}
+   <div class="grp" style="margin-top:12px">Elige uno y empieza</div>
+   <div class="cirpg">${CPRE.map((p,i)=>`<button class="cirpc${i===sel?' on':''}" data-act="cirsel" data-i="${i}"><b>${esc(p[0])}</b><small>${esc(cirSummary(p[1]()))}</small></button>`).join('')}</div>
+   <button class="btn solid cirgo" data-act="cirgo">▶ Iniciar ${esc(CPRE[sel][0])}</button>
+   <button class="lblbtn" data-act="cirpre" data-i="${sel}" style="margin-top:4px">Ajustar tiempos ›</button>
+   <div class="grp" style="margin-top:14px">Mis circuitos</div>
+   ${L.length?L.map((c,i)=>`<div class="cirrow"><span><b>${esc(c.name||'Sin nombre')}</b><small>${esc(cirSummary(c))}</small></span><button class="btn solid sm" data-act="cirrun" data-src="s" data-i="${i}">▶</button><button class="btn sm" data-act="ciredit" data-src="s" data-i="${i}">✎</button></div>`).join(''):'<div class="note">Aún no tienes circuitos. Crea el primero en 4 pasos.</div>'}
+   <button class="btn" data-act="cirpre" data-i="-1" style="width:100%;margin-top:8px;padding:13px">＋ Crear circuito</button>
+   <details class="cirdt"><summary>Colores del cronómetro</summary>
+   ${['prep','work','rest','cool'].map(k=>`<div class="cclr"><span>${CIRNM[k]}</span><div class="cirpal">${CIRPAL.map(c=>`<button class="csw${cirCol(k).toLowerCase()===c.toLowerCase()?' on':''}" style="background:${c}" data-act="circlr" data-k="${k}" data-c="${c}" aria-label="${c}"></button>`).join('')}<label class="cfree${CIRPAL.some(c=>c.toLowerCase()===cirCol(k).toLowerCase())?'':' on'}" title="Elegir cualquier color"><input type="color" class="cpick" data-cc="${k}" value="${cirCol(k)}"><span style="background:conic-gradient(red,yellow,lime,aqua,blue,magenta,red)"></span></label></div></div>`).join('')}
+   <button class="lblbtn" data-act="circlr" data-k="reset" style="margin-top:6px">↺ Restaurar colores originales</button></details>
+   <button class="btn" data-act="close" style="width:100%;margin-top:10px">Cerrar</button>`);
 }
 /* ---- constructor ---- */
 let CB=null;
@@ -1942,7 +1956,7 @@ function cirDraw(){
   const el=document.getElementById('cirrun');if(!el||!CR)return;const s=CR.st[CR.i],col=CIRC[s.t],lab={prep:'PREPÁRATE',work:'TRABAJO',rest:'DESCANSO',cool:'COOLDOWN'}[s.t];
   const works=CR.st.filter(x=>x.t==='work').length,wi=CR.st.slice(0,CR.i+1).filter(x=>x.t==='work').length;
   el.style.background=col;{const h=String(col).replace('#',''),r=parseInt(h.slice(0,2),16),gg=parseInt(h.slice(2,4),16),bb=parseInt(h.slice(4,6),16),L=(0.299*r+0.587*gg+0.114*bb)/255;el.style.color=L>0.62?'#1C1B19':'#fff';el.classList.toggle('cirlight',L>0.62);}
-  el.innerHTML=`<button class="cirmute" data-act="cirmute" aria-label="Sonido">${S.cirMute?'🔇':'🔊'}</button><button class="cirmute cirvoice${S.cirVoice===false?' off':''}" data-act="cirvoice" aria-label="Voz">🗣</button><button class="cirmode${cirMus()?'':' fi'}" data-act="cirmusic">${cirMus()?'🎧 Mi música · sin voz':'🔊 Sonido fiable · con voz'}<small>Toca para cambiar</small></button><div class="cirtop"><b>${esc(CR.c.name||'Circuito')}</b><span>${s.R>1&&s.r?`Vuelta ${s.r}/${s.R} · `:''}${s.t==='work'?`Ejercicio ${wi}/${works}`:''}</span></div>
+  el.innerHTML=`<button class="cirsnd cirsndr" data-act="cirsndr">${cirSndPill()} <em>›</em></button>${CR.snd?'<div class="cirsbg" data-act="cirsndr"></div><div class="cirsw">'+cirSndPanel('cirsmr')+'</div>':''}<div class="cirtop"><b>${esc(CR.c.name||'Circuito')}</b><span>${s.R>1&&s.r?`Vuelta ${s.r}/${s.R} · `:''}${s.t==='work'?`Ejercicio ${wi}/${works}`:''}</span></div>
    <div class="cirlab">${lab}</div><div class="cirbig" id="cirT">${cirFmt(Math.ceil(Math.max(0,(CR.paused?CR.left:CR.end-Date.now())/1000)))}</div>
    <div class="cirnm">${s.t==='work'?esc(s.n):esc(s.n)}</div>
    ${s.nx?`<div class="cirnx">Sigue: <b>${esc(s.nx)}</b></div>`:'<div class="cirnx">Último paso</div>'}
@@ -7831,5 +7845,33 @@ const st=document.createElement('style');st.textContent=`
 .rchero{text-align:center;margin:4px 0 8px}.rchero span{font-size:40px}.rchero b{display:block;font:800 44px Archivo,sans-serif;line-height:1}.rchero small{font-size:13px;color:var(--gray)}
 .rcn{font-size:13px;line-height:1.45;color:var(--gray);margin:6px 0 12px}
 .rcrow{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:0 0 8px}.rcrow>i{font-style:normal;font-size:22px}.rcrow span{flex:1;min-width:0}.rcrow b{display:block;font-size:14px}.rcrow span small{display:block;font-size:12px;color:var(--gray)}.rcrow em{font-style:normal;font:700 20px Archivo,sans-serif;text-align:right}.rcrow em small{font-size:12px;font-weight:600;color:var(--gray)}.rcrow em .rcb{display:block;font-size:11px;font-weight:500}
+`;document.head.appendChild(st);
+})();
+
+
+/* ===== Cronómetro: sonido en un solo botón, plantillas y botón Iniciar grande (15 dic) ===== */
+(function(){
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-act^="cir"]');if(!t)return;const a=t.dataset.act;
+  if(!/^(cirsndh|cirsmh|cirsndr|cirsmr|cirsel|cirgo)$/.test(a))return;e.stopPropagation();e.preventDefault();
+  if(a==='cirsndh'){window.__cirsndo=!window.__cirsndo;cirHome();}
+  else if(a==='cirsmh'){cirSndSet(t.dataset.v);window.__cirsndo=false;cirHome();toast('Sonido: '+(CSNDS.find(x=>x[0]===t.dataset.v)||['','','',''])[2]);}
+  else if(a==='cirsndr'){if(CR){CR.snd=!CR.snd;cirDraw();}}
+  else if(a==='cirsmr'){cirSndSet(t.dataset.v);if(CR){CR.snd=false;cirDraw();}}
+  else if(a==='cirsel'){window.__cirsel=+t.dataset.i;cirHome();}
+  else if(a==='cirgo'){const p=CPRE[Math.min(window.__cirsel||0,CPRE.length-1)];if(p)cirStart(p[1]());}
+},true);
+const st=document.createElement('style');st.textContent=`
+.cirhh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 46px 6px 0}.cirhh h3{margin:0}
+.cirsnd{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);background:var(--card);color:inherit;border-radius:99px;padding:7px 12px;font-size:13px;font-weight:600}.cirsnd em{font-style:normal;opacity:.6}
+.cirsp{display:flex;flex-direction:column;gap:8px;margin:8px 0 10px}
+.cirso{display:flex;gap:12px;align-items:flex-start;text-align:left;width:100%;border:1.5px solid var(--line);background:var(--card);color:inherit;border-radius:14px;padding:11px 12px}.cirso i{font-style:normal;font-size:22px;line-height:1.1}.cirso b{display:block;font-size:14px}.cirso small{display:block;font-size:12px;line-height:1.4;opacity:.7;margin-top:2px}.cirso.on{border-color:#3FA796;background:color-mix(in srgb,#3FA796 12%,var(--card))}
+.cirpg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 10px}
+.cirpc{text-align:left;border:1.5px solid var(--line);background:var(--card);color:inherit;border-radius:14px;padding:11px 12px;min-height:64px}.cirpc b{display:block;font-size:14px}.cirpc small{display:block;font-size:11.5px;opacity:.7;margin-top:3px;line-height:1.3}.cirpc.on{border-color:var(--red,#C0392B);background:color-mix(in srgb,var(--red,#C0392B) 14%,var(--card))}
+.cirgo{width:100%;padding:16px;font-size:16px;border-radius:16px}
+.cirdt{margin-top:14px}.cirdt summary{font-weight:700;font-size:13px;padding:8px 2px;cursor:pointer}
+#cirrun .cirsndr{position:absolute;top:calc(14px + env(safe-area-inset-top));right:14px;z-index:3;background:rgba(0,0,0,.28);border-color:rgba(255,255,255,.35);color:#fff;backdrop-filter:blur(6px)}
+#cirrun .cirsbg{position:absolute;inset:0;z-index:4;background:rgba(0,0,0,.35);backdrop-filter:blur(6px)}
+#cirrun .cirsw{position:absolute;left:14px;right:14px;top:calc(56px + env(safe-area-inset-top));z-index:5;background:var(--bg,#F7F6F3);color:var(--ink,#1C1B19);border-radius:18px;padding:12px;box-shadow:0 12px 40px rgba(0,0,0,.4)}
+#cirrun .cirsw .cirp{margin:0}
 `;document.head.appendChild(st);
 })();
