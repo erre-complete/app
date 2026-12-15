@@ -2149,7 +2149,6 @@ function realDB(){
     async comuFeed(){return sb.rpc('community_feed_list');},
     async comuPost(kind,text){return sb.from('community_feed').insert({user_id:(await sb.auth.getUser()).data.user.id,kind:kind,text:text});},
     async retos(){return sb.from('community_challenges').select('id,kind,title,target').eq('active',true).order('id');},
-    async stepKey(renew){return sb.rpc('get_my_step_key',{p_renew:!!renew});},
     async comuList(mk){return sb.from('community_scores').select('user_id,nick,score,days,opt_out').eq('month',mk).order('score',{ascending:false}).limit(50);},
     async routine(cid){const r=await sb.from('routines').select('name,days').eq('client_id',cid).maybeSingle();if(r.error)throw r.error;return r.data;},
     async saveRoutine(cid,name,days,uid){const ex=await sb.from('routines').select('id').eq('client_id',cid).eq('is_template',false).maybeSingle();if(ex.error)throw ex.error;
@@ -3843,12 +3842,12 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-act]
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}
 
 /* ---------- aviso de versión nueva ---------- */
-const APP_VER='15dec-1504';
+const APP_VER='15dec-1515';
 let NEWV=false,_pcT=0,_away=0,_hidAt=0;document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')_hidAt=Date.now();else if(_hidAt){_away=Date.now()-_hidAt;_hidAt=0;setTimeout(()=>{_away=0;},8000);}});
 async function pwaHard(){try{const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)));}catch(e){}try{const r=await navigator.serviceWorker.getRegistration();if(r)await r.update();}catch(e){}location.replace(location.pathname+'?u='+Date.now());}
 try{if(/[?&]u=\d+/.test(location.search))history.replaceState(history.state,'',location.pathname+location.hash);}catch(e){}
 function pwaBanner(){if(document.getElementById('pwaUp'))return;const d=document.createElement('div');d.id='pwaUp';d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));width:calc(100% - 24px);max-width:456px;z-index:90;display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;background:var(--btn,var(--ink,#1C1B19));color:#fff;box-shadow:0 6px 20px rgba(0,0,0,.25)';d.innerHTML='<span style="flex:1;font-size:13px;line-height:1.35"><b style="display:block;font-size:14px">Hay una versión nueva</b>Actualiza para ver lo último.</span><button id="pwaUpB" style="border:0;border-radius:99px;padding:9px 14px;font-weight:700;background:var(--red,#C0392B);color:#fff;cursor:pointer">Actualizar</button><button id="pwaUpX" aria-label="Luego" style="border:0;background:transparent;color:#bbb;padding:6px;cursor:pointer">✕</button>';document.body.appendChild(d);document.getElementById('pwaUpB').onclick=()=>pwaHard();document.getElementById('pwaUpX').onclick=()=>d.remove();}
-async function pwaCheck(){try{if(!navigator.onLine||location.protocol==='file:')return;const r=await fetch('index.html?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text(),m=t.match(/const APP_VER='([^']+)'/);if(m&&m[1]!==APP_VER&&m[1]!=='15dec-1504'){if((performance.now()<25000||_away>=20000)&&!sessionStorage.getItem('erre_rl_'+m[1])){sessionStorage.setItem('erre_rl_'+m[1],'1');pwaHard();return;}NEWV=true;pwaBanner();}else if(m){NEWV=false;}}catch(e){}}
+async function pwaCheck(){try{if(!navigator.onLine||location.protocol==='file:')return;const r=await fetch('index.html?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text(),m=t.match(/const APP_VER='([^']+)'/);if(m&&m[1]!==APP_VER&&m[1]!=='15dec-1515'){if((performance.now()<25000||_away>=20000)&&!sessionStorage.getItem('erre_rl_'+m[1])){sessionStorage.setItem('erre_rl_'+m[1],'1');pwaHard();return;}NEWV=true;pwaBanner();}else if(m){NEWV=false;}}catch(e){}}
 const pwaCheckT=()=>{const n=Date.now();if(n-_pcT<5000)return;_pcT=n;pwaCheck();};
 setTimeout(pwaCheckT,1500);setInterval(pwaCheck,45*1000);['visibilitychange','focus','pageshow','online'].forEach(ev=>window.addEventListener(ev,()=>{if(document.visibilityState==='visible')pwaCheckT();}));
 setInterval(()=>{try{if(!NEWV)return;document.querySelectorAll('.top .who small, .top small').forEach(s=>{if(s.querySelector('.newv'))return;const b=document.createElement('button');b.className='newv';b.setAttribute('data-act','pwaup');b.textContent='● Nueva versión';s.appendChild(b);});}catch(e){}},800);
@@ -9357,6 +9356,7 @@ function progreso(){
     if(window.__pgxs)ov.querySelector('.pgxsh').scrollTop=window.__pgxs;
   }
   const head=document.createElement('div');head.className='pgxh';[prof,bar,lbl].forEach(e=>e&&head.appendChild(e));
+  if(S.role!=='coach'){const cb=document.createElement('div');cb.className='pgxl';cb.style.margin='4px 0 14px';cb.innerHTML='<button class="pgxr" data-act="comuopen" data-v="c"><span class="pgxi">👥</span><span class="pgxn"><b>Comunidad</b><small>Reto del mes, ranking y logros</small></span><i>›</i></button>';head.appendChild(cb);}
   if(nxt){if(nh)head.appendChild(nh);head.appendChild(nxt);}m.appendChild(head);if(wl)m.appendChild(wl);
   const sub={sp:'Tu semana y tu tendencia',ag:'Cómo vienes de tus entrenos',zo:'Qué músculos has trabajado',ni:'Tu nivel y cómo subir',nu:'Racha y totales',hi:(hh?hh.textContent.replace(/Hitos/i,'').trim():'Tus logros')};
   const ic={sp:'🌙',ag:'🩹',zo:'🧍',ni:'🏅',nu:'📊',hi:'🏆'};
@@ -9368,7 +9368,7 @@ function progreso(){
   l.innerHTML=stepsCard
     +`<div class="pgxg">Cuerpo</div>`+RW('pseg','peso','⚖️','Peso','Tendencia, rango y registros')+RW('pseg','fotos','📸','Fotos','Tu cambio visual')+PG('sp')
     +`<div class="pgxg">Entreno</div>`+RW('pseg','fuerza','💪','Fuerza','Tus levantamientos y cargas')+PG('ag')+PG('zo')
-    +`<div class="pgxg">Logros</div>`+PG('ni')+PG('nu')+PG('hi')+(S.role==='coach'?'':RW('comuopen','c','👥','Comunidad','Reto del mes, ranking y logros'));
+    +`<div class="pgxg">Logros</div>`+PG('ni')+PG('nu')+PG('hi');
   seg.style.display='none';
   m.appendChild(l);
   app.querySelectorAll(':scope > *').forEach(e=>{if(e.tagName!=='HEADER'&&!e.classList.contains('seg')&&!e.classList.contains('tabbar')&&!m.contains(e))e.remove();});
@@ -9655,7 +9655,7 @@ profileView=function(){let h=pv.apply(this,arguments);try{
   else wk=`<div class="mgc"><div class="mgh"><span>⚖️</span><b>Meta de peso</b></div><small class="mgs">Pon un peso objetivo y verás tu avance en Progreso.</small>`;
   if(cur>0){const opts=[['−3 kg',cur-3],['−5 kg',cur-5],['−8 kg',cur-8],['Mantener',cur],['+3 kg',cur+3]];wk+=`<div class="mgch">${opts.map(o=>{const v=Math.round(o[1]*10)/10;return `<button class="${g>0&&Math.abs(g-v)<0.05?'on':''}" data-pfset="goalW" data-v="${String(v).replace('.',',')}">${o[0]}</button>`;}).join('')}</div><small class="mgs">Los atajos se calculan desde tu peso de hoy (${f1(cur)} kg).</small>`;}
   wk+=`<input class="fld" inputmode="decimal" placeholder="Meta en kg (ej. 68)" data-pf="goalW" value="${g>0?String(g).replace('.',','):''}"></div>`;
-  const sg=S.stepGoal||8000,steps=`<div class="mgc"><div class="mgh"><span>👟</span><b>Pasos diarios</b><em>${sg.toLocaleString('es')}</em></div><div class="mgch">${[4000,6000,8000,10000].map(v=>`<button class="${sg===v?'on':''}" data-pfset="stepGoal" data-v="${v}">${v/1000}k</button>`).join('')}</div><small class="mgs">Mínimo recomendado: 4.000 pasos al día. Ajústalo a tu ritmo.</small><input class="fld" inputmode="numeric" data-pf="stepGoal" value="${sg}"><label class="pfl" style="margin-top:12px">Tu día libre de pesas</label><div class="mgch">${['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'].map((n,i)=>`<button class="${(S.offDay==null?0:S.offDay)===i?'on':''}" data-offd="${i}">${n}</button>`).join('')}</div><small class="mgs">Ese día, la app te recuerda cumplir al menos tus pasos.</small><button class="btn" data-stk="open" style="width:100%;margin-top:12px">Conectar mis pasos del iPhone</button></div>`;
+  const sg=S.stepGoal||8000,steps=`<div class="mgc"><div class="mgh"><span>👟</span><b>Pasos diarios</b><em>${sg.toLocaleString('es')}</em></div><div class="mgch">${[4000,6000,8000,10000].map(v=>`<button class="${sg===v?'on':''}" data-pfset="stepGoal" data-v="${v}">${v/1000}k</button>`).join('')}</div><small class="mgs">Mínimo recomendado: 4.000 pasos al día. Ajústalo a tu ritmo.</small><input class="fld" inputmode="numeric" data-pf="stepGoal" value="${sg}"><label class="pfl" style="margin-top:12px">Tu día libre de pesas</label><div class="mgch">${['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'].map((n,i)=>`<button class="${(S.offDay==null?0:S.offDay)===i?'on':''}" data-offd="${i}">${n}</button>`).join('')}</div><small class="mgs">Ese día, la app te recuerda cumplir al menos tus pasos.</small></div>`;
   const est=typeof fcMax==='function'?fcMax():null,fm=u.fcmax||est,custom=!!u.fcmax,age=typeof ageOf==='function'?ageOf():null;
   const Z=[['Z1','Muy suave',50,60,'#4E8FC7'],['Z2','Base · quema grasa',60,70,'#3FA796'],['Z3','Moderado',70,80,'#D4A937'],['Z4','Fuerte',80,90,'#E07B39'],['Z5','Máximo',90,100,'#C0392B']];
   const fc=`<div class="mgc"><div class="mgh"><span>❤️</span><b>Frecuencia cardíaca máxima</b></div>${fm?`<div class="mgfc"><b>${fm}</b><span>lpm</span></div><small class="mgs">${custom?'Valor personalizado':(est?'Fórmula 220 − edad'+(age?' ('+age+' años)':''):'')}</small><div class="mgz">${Z.map(z=>`<div style="--c:${z[4]}"><b>${z[0]}</b><span>${z[1]}</span><em>${Math.round(fm*z[2]/100)}–${Math.round(fm*z[3]/100)}</em></div>`).join('')}</div>`:'<small class="mgs">Añade tu fecha de nacimiento en Datos personales para estimarla, o escribe tu valor.</small>'}<input class="fld" inputmode="numeric" placeholder="${est?'Cambiar (estimada: '+est+')':'Tu FC máx (ej. 190)'}" data-pf="fcmax" value="${u.fcmax||''}">${custom?`<button class="mgrst" data-pfset="fcmax" data-v="">Volver a la fórmula (${est||'—'})</button>`:''}</div>`;
@@ -10287,7 +10287,7 @@ const st=document.createElement('style');st.textContent=`.bkk{font-size:11px;let
     {t:'Mis datos',sub:'Cuerpo, metas y pasos',ic:'👤',m:['Datos personales','Mis metas']},
     {t:'Ajustes',sub:'Apariencia, recordatorios y ayuda',ic:'⚙️',m:['Apariencia','Recordatorios','Privacidad y ayuda']}];
   window.__perfilB=function(){
-    if(!(S.profile&&S.profile!=='plans'&&S.program==='basic'&&S.role!=='coach'))return false;
+    if(!(S.profile&&S.profile!=='plans'))return false;
     const app=document.getElementById('app');if(!app||app.querySelector('.pfxl'))return true;
     const items=[];[...app.children].forEach(e=>{
       if(e.tagName==='DETAILS'&&e.classList.contains('acc')){items.push({t:e.dataset.pk,el:e});}
@@ -10326,13 +10326,6 @@ const hv=homeView;homeView=function(){const h=hv.apply(this,arguments);
     const c=`<div class="rdc"><b>Hoy es tu día libre de pesas</b><p>${n>=g?'Meta de pasos cumplida. Excelente.':'Trata de cumplir al menos hoy tus pasos diarios: mínimo '+g.toLocaleString('es-CO')+'.'}</p><div class="rdb"><i style="width:${p}%"></i></div><button class="btn" data-act="sopen">${n?n.toLocaleString('es-CO')+' pasos · actualizar':'Registrar mis pasos'}</button></div>`;
     return c+h;}catch(e){return h;}};
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-offd]');if(!t)return;e.stopPropagation();e.preventDefault();S.offDay=+t.dataset.offd;try{save();}catch(x){}try{toast('Guardado ✓');}catch(x){}render();},true);
-/* Atajo: ?pasos=N en el link abre la app y registra los pasos de hoy */
-try{const m=location.search.match(/[?&]pasos=(\d{1,6})/);if(m){localStorage.setItem('erre_pasos',JSON.stringify({n:+m[1],at:Date.now(),d:today()}));history.replaceState(null,'',location.pathname);}}catch(e){}
-const r0=render;render=function(){
-  try{const raw=localStorage.getItem('erre_pasos');if(raw&&S.user&&S.role!=='coach'){const p=JSON.parse(raw);
-    if(Date.now()-p.at>60000){localStorage.removeItem('erre_pasos');}
-    else if(p.n>0&&p.n<=100000&&((S.steps||{})[p.d]||0)!==p.n){S.steps=S.steps||{};S.steps[p.d]=p.n;try{save();}catch(x){}if(!p.done){p.done=1;localStorage.setItem('erre_pasos',JSON.stringify(p));setTimeout(()=>{try{toast('👟 '+p.n.toLocaleString('es-CO')+' pasos registrados desde tu iPhone');}catch(x){}},400);}}}}catch(e){}
-  return r0.apply(this,arguments);};
 })();
 
 /* ===== Comunidad dentro de Progreso + Pasos automáticos del iPhone (15 dic) ===== */
@@ -10374,22 +10367,6 @@ document.addEventListener('click',e=>{
   const cu=e.target.closest&&e.target.closest('[data-cu="open"][data-from="comu"]');if(cu){window.__cmReopen=1;nmClose('nmcom');}
 },true);
 window.comuSheet=comuSheet;try{const ol=comuLoad;comuLoad=function(){const r=ol.apply(this,arguments);if(window.__cmReopen){window.__cmReopen=0;setTimeout(comuSheet,250);}return r;};}catch(e){}
-/* Pasos del iPhone */
-const cp=(t,b)=>{const ok=()=>{try{toast('Copiado ✓');}catch(x){}};try{navigator.clipboard.writeText(t).then(ok,()=>{});}catch(x){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');ok();}catch(y){}a.remove();}};
-async function stepsSheet(renew){
-  nmOpen('nmstk','Conectar mis pasos','<div class="cmx"><p>Preparando tu clave…</p></div>','tall');
-  let k='';try{const r=await DB.stepKey(renew);k=(r&&r.data)||'';}catch(e){}
-  if(!k){paint('nmstk','<div class="cmx"><div class="cc"><h4>No se pudo crear tu clave</h4><p>Revisa tu conexión e intenta otra vez.</p></div></div>');return;}
-  const kv=(l,v)=>`<div class="kv"><span><small style="display:block">${l}</small>${esc2(v)}</span><button data-cpy="${esc2(v)}">Copiar</button></div>`;
-  paint('nmstk',`<div class="cmx"><div class="cc"><h4>Paso 1 · Tu clave personal</h4><p>Es solo tuya. Con ella tu iPhone manda tus pasos a ERRE.</p>${kv('Tu clave',k)}<button class="lblbtn" data-stk="renew" style="color:var(--gray);margin-top:4px">Cambiar mi clave</button></div>
-  <div class="cc"><h4>Paso 2 · Crea el atajo en tu iPhone</h4><p>Abre la app Atajos, toca + y agrega estas 3 acciones en orden:</p><ol><li><b>Buscar muestras de Salud</b>: tipo Pasos, fecha de inicio es hoy.</li><li><b>Calcular estadística</b>: Suma, de las muestras.</li><li><b>Obtener contenido de URL</b>: método POST, cuerpo JSON con dos campos: <b>p_key</b> (texto: tu clave) y <b>p_steps</b> (número: el resultado de Suma).</li></ol><p style="margin-top:8px">En esa tercera acción usa esta dirección y estos encabezados:</p>${kv('Dirección (URL)',SBURL)}${kv('Encabezado apikey',SBKEY)}${kv('Encabezado Content-Type','application/json')}</div>
-  <div class="cc"><h4>Paso 3 · Que corra solo</h4><p>En Atajos ve a Automatización, toca +, elige Hora del día, pon las 8:00 p. m. todos los días, selecciona tu atajo y activa Ejecutar inmediatamente. Elige una hora en que sueles usar el celular: Apple a veces no corre las automatizaciones si el teléfono lleva horas sin usarse.</p></div>
-  <div class="cc"><h4>Android y relojes</h4><p>Por ahora en Android anota tus pasos a mano. La conexión automática llegará más adelante.</p></div></div>`);
-}
-document.addEventListener('click',e=>{
-  const s=e.target.closest&&e.target.closest('[data-stk]');if(s){e.stopPropagation();e.preventDefault();stepsSheet(s.dataset.stk==='renew');return;}
-  const c=e.target.closest&&e.target.closest('[data-cpy]');if(c){e.stopPropagation();e.preventDefault();cp(c.dataset.cpy);}
-},true);
 })();
 
 /* ================= ERRE · Rutinas del coach: editor + plantillas + biblioteca ================= */
