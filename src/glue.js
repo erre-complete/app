@@ -1978,7 +1978,7 @@ document.addEventListener('click',async e=>{
   if(!/^(cir|cb)/.test(a))return;e.stopPropagation();
   const L=cirLst(),i=+t.dataset.i;
   if(a==='cirhome'){cirHome();}
-  else if(a==='cirpre'){const c=i<0?cirNew():CPRE[i][1]();cirOpen(c,{ctx:'client'});}
+  else if(a==='cirpre'){if(i<0&&window.wzOpen){window.wzOpen();return;}const c=i<0?cirNew():CPRE[i][1]();cirOpen(c,{ctx:'client'});}
   else if(a==='cirrun'){const c=t.dataset.src==='day'?DAYS[S.day].circuit:L[i];if(c)cirStart(c);}
   else if(a==='ciredit'){cirOpen(L[i],{ctx:'client',del:true});}
   else if(a==='cirpause'&&CR){if(CR.paused){CR.paused=false;CR.end=Date.now()+CR.left;}else{CR.paused=true;CR.left=Math.max(0,CR.end-Date.now());}cirDraw();}
@@ -7873,5 +7873,84 @@ const st=document.createElement('style');st.textContent=`
 #cirrun .cirsbg{position:absolute;inset:0;z-index:4;background:rgba(0,0,0,.35);backdrop-filter:blur(6px)}
 #cirrun .cirsw{position:absolute;left:14px;right:14px;top:calc(56px + env(safe-area-inset-top));z-index:5;background:var(--bg,#F7F6F3);color:var(--ink,#1C1B19);border-radius:18px;padding:12px;box-shadow:0 12px 40px rgba(0,0,0,.4)}
 #cirrun .cirsw .cirp{margin:0}
+`;document.head.appendChild(st);
+})();
+
+
+/* ===== Crear circuito en 4 pasos (15 dic) ===== */
+(function(){
+let WZ=null;
+const TT=['Nombre','Ejercicios','Tiempos','Listo'];
+const get=f=>f==='w'?(WZ.c.ex[0]?WZ.c.ex[0].w:35):f==='r'?(WZ.c.ex[0]?WZ.c.ex[0].r:15):(WZ.c[f]||0);
+function set(f,v){v=Math.max(f==='rounds'?1:0,Math.min(v,f==='rounds'?30:f==='w'||f==='cool'||f==='restRound'?36000:3600));
+  if(f==='w'||f==='r')WZ.c.ex.forEach(e=>e[f]=v);else WZ.c[f]=v;}
+function grab(){document.querySelectorAll('#sheet [data-wz]').forEach(i=>{if(i.dataset.wz==='name')WZ.c.name=i.value;else if(i.dataset.wz==='ex'&&WZ.c.ex[+i.dataset.i])WZ.c.ex[+i.dataset.i].n=i.value;});}
+const stp=(label,f,hint)=>{const v=get(f);return `<div class="wzt"><span><b>${label}</b>${hint?`<small>${hint}</small>`:''}</span><div class="cirtm"><button class="cirst" data-act="wzst" data-f="${f}" data-d="-1" aria-label="Menos">−</button><span class="cirtv">${f==='rounds'?v:cirFmt(v)}</span><button class="cirst" data-act="wzst" data-f="${f}" data-d="1" aria-label="Más">+</button></div></div>`;};
+function draw(){const c=WZ.c,s=WZ.s;let body='';
+  if(s===0)body=`<div class="wzq">¿Cómo se llama tu circuito?</div><input class="fld" data-wz="name" placeholder="Ej. Zona 2 con remo y ski" value="${esc(c.name||'')}"><div class="wzq" style="margin-top:16px">¿Cuánto tiempo para prepararte?</div><div class="chips">${[5,10,15,30].map(v=>`<button class="chip${c.prep===v?' on':''}" data-act="wzprep" data-v="${v}">${v} s</button>`).join('')}</div>`;
+  else if(s===1)body=`<div class="wzq">¿Qué ejercicios van?</div><div class="wzs">Solo los nombres; los tiempos van en el siguiente paso.</div>${c.ex.map((e,i)=>`<div class="wzx"><span class="cirn">${i+1}</span><input class="fld" data-wz="ex" data-i="${i}" placeholder="Ejercicio ${i+1}" value="${esc(e.n||'')}"><button class="rtb" data-act="wzdel" data-i="${i}" aria-label="Quitar">✕</button></div>`).join('')}<button class="wzadd" data-act="wzadd">＋ Añadir ejercicio</button>`;
+  else if(s===2)body=`<div class="wzq">¿Cuánto dura cada cosa?</div><div class="chips" style="margin-bottom:8px">${[[35,15],[40,20],[45,15],[20,10],[30,30]].map(p=>`<button class="chip${get('w')===p[0]&&get('r')===p[1]?' on':''}" data-act="wzpre" data-w="${p[0]}" data-r="${p[1]}">${p[0]}×${p[1]}</button>`).join('')}</div>${stp('Trabajo','w','cada ejercicio')}${stp('Descanso','r','entre ejercicios')}${stp('Vueltas','rounds','cuántas veces repites todo')}${c.rounds>1?stp('Descanso entre vueltas','restRound','opcional'):''}${stp('Vuelta a la calma','cool','al final, opcional')}`;
+  else body=`<div class="wzq">¡Listo! Así quedó</div><div class="cirpro" style="margin-top:8px"><span><small>Circuito</small><b>${esc(c.name||'Sin nombre')}</b><em>${esc(cirSummary(c))}</em></span></div><div class="wzs" style="margin-top:10px">${c.ex.filter(e=>e.w>0).map((e,i)=>esc(e.n||('Ejercicio '+(i+1)))).join(' · ')}</div><div class="cirtot" style="margin-top:12px">Duración total <b>${cirFmt(cirTotal(c))}</b></div><button class="btn solid" data-act="wzrun" style="width:100%;margin-top:12px;padding:14px">▶ Probar ahora</button><button class="btn" data-act="wzsave" style="width:100%;margin-top:8px;padding:14px">Guardar circuito</button><button class="lblbtn" data-act="wzfine" style="margin-top:6px">Ajuste fino por ejercicio ›</button>`;
+  sheet(`<div class="wzbar">${TT.map((_,i)=>`<i class="${i<=s?'on':''}"></i>`).join('')}</div><div class="wzpg">Paso ${s+1} de 4 · ${TT[s]}</div><div class="wzbody">${body}</div><div class="wzfoot"><button class="btn" data-act="wzback">‹ ${s?'Atrás':'Cancelar'}</button>${s<3?`<button class="btn solid" data-act="wznext">Siguiente ›</button>`:''}</div>`);}
+window.wzOpen=function(){const c=cirNew();c.name='';c.ex=[{n:'',w:35,r:15},{n:'',w:35,r:15},{n:'',w:35,r:15}];WZ={c,s:0};draw();};
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-act^="wz"]');if(!t||!WZ)return;const a=t.dataset.act;
+  if(!/^wz(next|back|st|prep|pre|add|del|run|save|fine)$/.test(a))return;e.stopPropagation();e.preventDefault();grab();
+  if(a==='wznext'){if(WZ.s===0&&!(WZ.c.name||'').trim()){toast('Ponle un nombre al circuito');return;}if(WZ.s===1&&!WZ.c.ex.length){toast('Añade al menos un ejercicio');return;}WZ.s=Math.min(3,WZ.s+1);draw();}
+  else if(a==='wzback'){if(WZ.s===0){WZ=null;cirHome();}else{WZ.s--;draw();}}
+  else if(a==='wzprep'){WZ.c.prep=+t.dataset.v;draw();}
+  else if(a==='wzadd'){const l=WZ.c.ex[WZ.c.ex.length-1]||{w:35,r:15};WZ.c.ex.push({n:'',w:l.w,r:l.r});draw();}
+  else if(a==='wzdel'){WZ.c.ex.splice(+t.dataset.i,1);draw();}
+  else if(a==='wzpre'){set('w',+t.dataset.w);set('r',+t.dataset.r);draw();}
+  else if(a==='wzst'){const f=t.dataset.f,d=+t.dataset.d,v=get(f);set(f,f==='rounds'?v+d:v+d*cirSt(v-(d<0?1:0)));draw();}
+  else if(a==='wzrun'){WZ.c.ex.forEach((x,i)=>{if(!x.n)x.n='Ejercicio '+(i+1);});cirStart(WZ.c);}
+  else if(a==='wzsave'){WZ.c.ex.forEach((x,i)=>{if(!x.n)x.n='Ejercicio '+(i+1);});const l=cirLst().slice();l.push(WZ.c);S.circuits=l;save();toast('Circuito guardado ✓');WZ=null;cirHome();}
+  else if(a==='wzfine'){const c=WZ.c;c.ex.forEach((x,i)=>{if(!x.n)x.n='Ejercicio '+(i+1);});WZ=null;cirOpen(c,{ctx:'client'});}
+},true);
+const st=document.createElement('style');st.textContent=`
+.wzbar{display:flex;gap:5px;margin:2px 46px 8px 0}.wzbar i{flex:1;height:4px;border-radius:2px;background:var(--line)}.wzbar i.on{background:var(--red,#C0392B)}
+.wzpg{font-size:12px;color:var(--gray);margin:0 46px 6px 0}.wzq{font:700 17px Archivo,sans-serif;margin:6px 0 8px}.wzs{font-size:13px;color:var(--gray);margin:-4px 0 10px;line-height:1.4}
+.wzx{display:flex;align-items:center;gap:8px;margin:0 0 8px}.wzx .fld{flex:1;margin:0}
+.wzadd{width:100%;border:1.5px dashed var(--line);background:transparent;color:inherit;border-radius:12px;padding:12px;font-weight:600;margin-top:2px}
+.wzt{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:0 0 8px}.wzt b{display:block;font-size:14px}.wzt small{display:block;font-size:12px;color:var(--gray)}
+.wzfoot{position:sticky;bottom:0;display:flex;gap:8px;margin:14px -16px 0;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:var(--bg,#F7F6F3);border-top:1px solid var(--line)}.wzfoot .btn{flex:1;padding:13px}.wzfoot .btn.solid{flex:2}
+`;document.head.appendChild(st);
+})();
+
+/* ===== Otra actividad física: más simple, por categorías (15 dic) ===== */
+(function(){
+const CATS=[['dep','⚽','Deporte',['Fútbol','Pádel','Tenis','Baloncesto','Voleibol','Otro…']],['car','🏃','Cardio',['Correr','Bicicleta','Caminata larga','Natación','Elíptica','Remo']],['sua','🧘','Suave',['Yoga','Pilates','Baile','Estiramientos','Caminata suave']],['otr','🧗','Otra',['Escalada','Artes marciales','Crossfit','Senderismo','Otro…']]];
+const EFF=[[2,'😌','Suave'],[3,'😤','Media'],[4,'🥵','Fuerte']];
+let X=null;
+const v=id=>{const e=document.getElementById(id);return e?e.value:'';};
+function grab(){if(!X)return;X.other=v('xaother')||X.other||'';X.mmin=v('xamin')||'';X.d=v('xad');X.k=v('xak');X.h=v('xah');X.note=v('xanote');}
+function draw(){const c=CATS.find(x=>x[0]===X.cat);
+  sheet(`<h3>¿Qué hiciste?</h3><div class="sub">Para ${S.sel===today()?'hoy':fmtL(S.sel)} · todo lo demás es opcional</div>
+   <div class="xacat">${CATS.map(x=>`<button class="${X.cat===x[0]?'on':''}" data-act="xacat" data-v="${x[0]}"><i>${x[1]}</i><span>${x[2]}</span></button>`).join('')}</div>
+   ${c?`<div class="chips" style="margin:10px 0">${c[3].map(n=>`<button class="chip${X.name===n?' on':''}" data-act="xapick" data-v="${esc(n)}">${n}</button>`).join('')}</div>${X.name==='Otro…'?`<input id="xaother" class="search" placeholder="¿Cuál? Ej. Escalada en roca" value="${esc(X.other||'')}" style="margin-bottom:8px">`:''}`:'<div class="note" style="margin:10px 0">Elige un tipo para empezar.</div>'}
+   <div class="fbq">¿Cuánto tiempo?</div>
+   <div class="chips">${[20,30,45,60,90].map(m=>`<button class="chip${X.min===m&&!X.mmin?' on':''}" data-act="xamin" data-v="${m}">${m} min</button>`).join('')}<input id="xamin" class="search" inputmode="numeric" placeholder="Otro" value="${esc(X.mmin||'')}" style="width:80px;margin:0"></div>
+   <div class="fbq" style="margin-top:12px">¿Qué tan fuerte? <small>(opcional)</small></div>
+   <div class="xaeff">${EFF.map(e=>`<button class="${X.z===e[0]?'on':''}" data-act="xaeff" data-v="${e[0]}"><i>${e[1]}</i>${e[2]}</button>`).join('')}</div>
+   <details class="cirdt"${X.det?' open':''}><summary>Más detalles (distancia, calorías, pulso, nota)</summary>
+    <div style="display:flex;gap:8px;margin:8px 0"><input id="xad" class="search" inputmode="decimal" placeholder="Distancia km" value="${esc(X.d||'')}" style="flex:1"><input id="xak" class="search" inputmode="numeric" placeholder="Calorías" value="${esc(X.k||'')}" style="flex:1"></div>
+    <input id="xah" class="search" inputmode="numeric" placeholder="Pulso promedio (lpm)" value="${esc(X.h||'')}" style="margin-bottom:8px">
+    <textarea id="xanote" class="fbtxt" rows="2" placeholder="Ej. Partido con amigos, me sentí con energía">${esc(X.note||'')}</textarea></details>
+   <div class="xafoot"><button class="btn" data-act="close">Cancelar</button><button class="btn solid" data-act="xasave">Guardar actividad</button></div>`);}
+openCardioX=function(){X={cat:null,name:'',other:'',min:null,mmin:'',z:null,d:'',k:'',h:'',note:'',det:false};draw();};
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-act^="xa"]');if(!t||!X)return;const a=t.dataset.act;if(!/^xa(cat|pick|min|eff|save)$/.test(a))return;e.stopPropagation();e.preventDefault();grab();
+  const dt=document.querySelector('#sheet .cirdt');if(dt)X.det=dt.open;
+  if(a==='xacat'){X.cat=t.dataset.v;X.name='';draw();}
+  else if(a==='xapick'){X.name=t.dataset.v;draw();}
+  else if(a==='xamin'){X.min=+t.dataset.v;X.mmin='';draw();}
+  else if(a==='xaeff'){X.z=X.z===+t.dataset.v?null:+t.dataset.v;draw();}
+  else if(a==='xasave'){const nm=X.name==='Otro…'?(X.other||'').trim():X.name,m=parseInt(X.mmin)||X.min,h=parseInt(X.h);
+    if(!nm){toast('Elige qué hiciste');return;}if(!(m>0)){toast('Pon cuántos minutos');return;}
+    (S.cardioX[S.sel]=S.cardioX[S.sel]||[]).push({name:nm,cat:X.cat||undefined,min:m,dist:parseFloat(String(X.d).replace(',','.'))||undefined,kcal:parseInt(X.k)||undefined,hr:h>0?h:undefined,z:h>0?undefined:(X.z||undefined),note:(X.note||'').trim()||undefined});
+    X=null;save();closeSheet();render();toast('Actividad añadida ✓');}
+},true);
+const st=document.createElement('style');st.textContent=`
+.xacat{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0 0}.xacat button{border:1.5px solid var(--line);background:var(--card);color:inherit;border-radius:14px;padding:10px 0;text-align:center}.xacat i{display:block;font-style:normal;font-size:24px}.xacat span{font-size:12px;font-weight:600}.xacat button.on{border-color:var(--red,#C0392B);background:color-mix(in srgb,var(--red,#C0392B) 14%,var(--card))}
+.xaeff{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.xaeff button{border:1.5px solid var(--line);background:var(--card);color:inherit;border-radius:12px;padding:10px 0;font-weight:600;font-size:13px}.xaeff i{display:block;font-style:normal;font-size:20px}.xaeff button.on{border-color:var(--red,#C0392B);background:color-mix(in srgb,var(--red,#C0392B) 14%,var(--card))}
+.xafoot{position:sticky;bottom:0;display:flex;gap:8px;margin:14px -16px 0;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:var(--bg,#F7F6F3);border-top:1px solid var(--line)}.xafoot .btn{flex:1;padding:13px}.xafoot .btn.solid{flex:2}
 `;document.head.appendChild(st);
 })();
