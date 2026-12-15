@@ -8089,7 +8089,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
   else if(a==='back')RW.s--;
   else if(a==='next'){if(RW.s===0&&!RW.what.length){toast('Elige qué quieres cambiar');return;}if(RW.s===2){if(!RW.why.length){toast('Elige al menos un motivo');return;}nmClose('nmrw');rwApply();return;}RW.s++;}
   rwDraw();},true);
-const pv0=profileView;profileView=function(){let h=pv0.apply(this,arguments);try{if(!isBasic())return h;
+const pv0=profileView;profileView=function(){let h=pv0.apply(this,arguments);try{if(!(S.program==='basic'&&S.role!=='coach'&&S.user))return h;
   const m='<p class="hint" style="margin-top:10px">Siempre trabajas todo el cuerpo;';if(h.includes(m)&&!h.includes('data-rw="open"'))h=h.replace(m,'<button class="btn solid" data-rw="open" style="width:100%;margin-top:10px;padding:13px">Cambiar mi rutina</button>'+m);}catch(e){}return h;};
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-rw="open"]');if(!b)return;e.stopPropagation();e.preventDefault();window.rwOpen();},true);
 const r1=render;render=function(){const r=r1.apply(this,arguments);try{setTimeout(blkMaybe,400);}catch(e){}return r;};
