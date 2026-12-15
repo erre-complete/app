@@ -7377,7 +7377,7 @@ function hiChips(){const c=document.querySelector('#pgxov .pgxc');if(!c||S.pgx!=
   if(c.querySelector('.pgxcb'))return;const b=document.createElement('div');b.className='pgxcb';b.innerHTML=sec.map((e,j)=>{const n=e.querySelector('.pgh b'),s=e.querySelector('.pgh small');return `<button data-pgxh="${j}" class="${j===i?'on':''}"><b>${n?n.textContent:''}</b><small>${s?s.textContent:''}</small></button>`;}).join('');c.prepend(b);}
 /* --- Perfil: filas que abren hojas mini --- */
 const PI={'Datos personales':'👤','Mi plan':'⭐','Apariencia':'🎨','Mi rutina en PDF':'📄','Mi suscripción':'💳','Entrenamiento':'🏋️','Mis metas':'🎯','Recordatorios':'🔔','Privacidad y ayuda':'🔒','Mi tiempo con ERRE':'🕰️','Mi programa':'🧩'};
-function perfil(){if(!S.profile||S.profile==='plans'){S.pfx=null;return;}const app=document.getElementById('app');if(!app||app.querySelector('.pfxl'))return;
+function perfil(){if(!S.profile||S.profile==='plans'){S.pfx=null;return;}if(window.__perfilB&&window.__perfilB()===true)return;const app=document.getElementById('app');if(!app||app.querySelector('.pfxl'))return;
   const items=[];[...app.children].forEach(e=>{
     if(e.tagName==='DETAILS'&&e.classList.contains('acc')){const t=e.dataset.pk,sm=e.querySelector('summary small'),b=e.querySelector('.accbody');items.push({t,sub:sm?sm.textContent:'',node:b,el:e});}
     else if(e.tagName==='SECTION'&&e.classList.contains('sec')&&!e.querySelector('.sec-h')&&/Tema de la app/.test(e.textContent)){items.push({t:'Apariencia',sub:'Tema y tamaño de letra',node:e,el:e});}});
@@ -8155,3 +8155,33 @@ const st=document.createElement('style');st.textContent=`.bkk{font-size:11px;let
 })();
 
 (function(){const tv=trainView;trainView=function(){window.__lsn='';const h=tv.apply(this,arguments);try{if(window.__lsn&&!S.tg)return window.__lsn+h;}catch(e){}return h;};})();
+
+/* ===== Perfil Basic: 3 filas (Mi programa, Mis datos, Ajustes) (15 dic) ===== */
+(function(){
+  const GR=[
+    {t:'Mi programa',sub:'Plan, objetivo, nivel, días y enfoque',ic:'🧩',m:['Mi programa','Entrenamiento','Mi plan','Mi suscripción']},
+    {t:'Mis datos',sub:'Cuerpo, metas y pasos',ic:'👤',m:['Datos personales','Mis metas']},
+    {t:'Ajustes',sub:'Apariencia, recordatorios y ayuda',ic:'⚙️',m:['Apariencia','Recordatorios','Privacidad y ayuda']}];
+  window.__perfilB=function(){
+    if(!(S.profile&&S.profile!=='plans'&&S.program==='basic'&&S.role!=='coach'))return false;
+    const app=document.getElementById('app');if(!app||app.querySelector('.pfxl'))return true;
+    const items=[];[...app.children].forEach(e=>{
+      if(e.tagName==='DETAILS'&&e.classList.contains('acc')){items.push({t:e.dataset.pk,el:e});}
+      else if(e.tagName==='SECTION'&&e.classList.contains('sec')&&!e.querySelector('.sec-h')&&/Tema de la app/.test(e.textContent)){items.push({t:'Apariencia',el:e});}});
+    if(!items.length)return false;
+    const used=new Set(),groups=GR.map(g=>({g,its:g.m.map(n=>items.find(x=>x.t===n)).filter(Boolean)}));
+    groups.forEach(x=>x.its.forEach(i=>used.add(i)));
+    const rest=items.filter(i=>!used.has(i));if(rest.length)groups[2].its.push(...rest);
+    const ref=document.createComment('pfx');items[0].el.before(ref);
+    const open=groups.find(x=>x.g.t===S.pfx);
+    if(open){const o=nmOpen('pfxov',esc(open.g.t),'','pfx'),c=o.querySelector('.nmc');
+      if(!open.its.some(i=>i.el.open)&&open.its[0]&&open.its[0].el.tagName==='DETAILS'&&!(S.pfOpen&&Object.keys(S.pfOpen).length&&open.its.some(i=>S.pfOpen[i.t]===false)))open.its[0].el.open=true;
+      open.its.forEach(i=>c.appendChild(i.el));
+      if(window.__pfxs)o.querySelector('.nmsh').scrollTop=window.__pfxs;}
+    const l=document.createElement('div');l.className='pfxl';
+    l.innerHTML=groups.filter(x=>x.its.length).map(x=>`<button class="pfxr" data-pfx="${esc(x.g.t)}"><span class="pfxi">${x.g.ic}</span><span class="pfxn"><b>${esc(x.g.t)}</b><small>${esc(x.g.sub)}</small></span><i>›</i></button>`).join('');
+    ref.replaceWith(l);
+    items.forEach(i=>{if(i.el.parentNode===app)i.el.remove();});
+    return true;
+  };
+})();
