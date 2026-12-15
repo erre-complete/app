@@ -384,7 +384,7 @@ details.plmore>summary::-webkit-details-marker{display:none}`;document.head.appe
 function consentView(){
   return authHead()+`<h2 class="h2" style="margin-top:14px">Tu información, protegida</h2>
    <p class="lead">ERRE Complete guarda tus datos de entrenamiento, tu peso, tus fotos de progreso y tus mensajes de forma privada. Solo tú y el equipo de ERRE pueden verlos.</p>
-   <section class="sec"><div class="pfrow"><span><b>Qué guardamos</b><small>Datos personales, peso, pasos, entrenamientos, feedback, fotos y chat (en Complete).</small></span></div>
+   <section class="sec"><div class="pfrow"><span><b>Qué guardamos</b><small>Datos personales, peso, pasos, entrenamientos, feedback, fotos y mensajes.</small></span></div>
    <div class="pfrow"><span><b>Para qué</b><small>Armar y ajustar tu programa y hacerte seguimiento.</small></span></div>
    <div class="pfrow"><span><b>Tus derechos</b><small>Puedes pedir ver, corregir o eliminar tus datos cuando quieras escribiéndonos.</small></span></div></section>
    <label class="pfrow" style="gap:12px;cursor:pointer"><input type="checkbox" id="cons" style="width:22px;height:22px;flex:none"><span style="font-size:14px">Acepto el tratamiento de mis datos personales y de salud, y de mis fotos de progreso, para este fin.</span></label>
@@ -8092,4 +8092,32 @@ const r1=render;render=function(){const r=r1.apply(this,arguments);try{setTimeou
 const st=document.createElement('style');st.textContent=`.bkk{font-size:11px;letter-spacing:.1em;font-weight:700;color:var(--red-strong,#C0392B);margin:2px 0 6px}.bkt{font:800 24px/1.15 Archivo,Inter,sans-serif;margin:0 0 10px}.bkh{font:800 20px/1.2 Archivo,Inter,sans-serif;margin:0 0 8px}.bkbar{height:7px;border-radius:4px;background:var(--line);overflow:hidden}.bkbar i{display:block;height:100%;background:var(--red-strong,#C0392B);border-radius:4px}.bks{color:var(--gray);font-size:14px;margin:8px 0 12px}.bkq{font-weight:700;margin:10px 0 8px}
 .rwl{display:flex;flex-direction:column;gap:8px}.rwo{display:flex;align-items:center;gap:12px;text-align:left;border:1.5px solid var(--line);background:var(--card);border-radius:14px;padding:13px 14px;font-weight:600;font-size:15px;color:inherit}.rwo i{font-style:normal;font-size:20px}.rwo.on{border-color:var(--red-strong,#C0392B);background:var(--red-tint,#FBEDEA)}
 .rwf{display:flex;gap:10px;margin-top:16px}.rwf .btn{flex:1;padding:14px}.rwf .btn.solid{flex:2}`;document.head.appendChild(st);
+})();
+
+/* ===== Solo planes Basic visibles en la app (15 dic): sin info de Complete ni Elite ===== */
+(function(){
+  const isB=()=>{try{return tier()==='basic';}catch(e){return true;}};
+  const PO=[['Mensual','$24 USD / mes','7 días gratis',WHOP_BASIC],['Trimestral','$65 USD','≈ $21,7 al mes · 25% menos',WHOP_X.bq],['Anual','$189 USD','≈ $15,8 al mes · 46% menos',WHOP_X.ba]];
+  const rowsH=()=>PLD.basic.r.filter(x=>x[4]).map(x=>`<div class="plr"><div class="ic" style="background:${x[0]}">${x[1]}</div><span>${x[2]}${x[3]?`<small>${x[3]}</small>`:''}</span><i class="ok">✓</i></div>`).join('');
+  const optsH=()=>planBtns('basic','')+`<div class="clk-sub">Pagas seguro en Whop con el mismo correo de tu cuenta.</div>`;
+  const heroH=()=>`<div class="plh pb"><small>Precio fundador</small><b>Desde $24<em> USD / mes</em></b><p>${PLD.basic.txt}</p></div>`;
+  window.basicPlanH=()=>`<div class="plpub">${heroH()}${rowsH()}${optsH()}</div>`;
+  plansView=function(){return `<button class="lblbtn" data-act="plback" style="color:var(--gray);margin:2px 0 4px">‹ Volver</button><h2 class="h2" style="margin-top:2px">Tu plan Basic</h2><div class="sub2">Mensual, trimestral o anual.</div>${basicPlanH()}`;};
+  plansPublic1=function(){return `<div class="plpub"><div class="pltt">Elige tu membresía</div>${heroH()}${rowsH()}${optsH()}</div>`;};
+  plansPublic=function(mode){
+    if(mode!=='pend')return plansPublic1();
+    const pb=PLAN_INFO.basic;
+    return `<div class="plhero"><span class="plbadge">Precio fundador</span><b class="plhn">ERRE Basic</b><div class="plpr">$24 USD<em>/mes</em></div><div class="plfree">7 días gratis para empezar</div><p class="plsub">${pb.t}</p><ul>${pb.b.map(x=>`<li>${x}</li>`).join('')}</ul>${planBtns('basic','')}</div>`;
+  };
+  planMine=function(){if(!isB())return '';const P=PLD.basic;
+    return `<div class="pmn"><div class="plh pb"><small>Mi plan</small><b>Basic</b><p>${P.txt}</p></div>${P.r.filter(x=>x[4]).slice(0,3).map(x=>`<div class="plr"><div class="ic" style="background:${x[0]}">${x[1]}</div><span>${x[2]}</span><i class="ok">✓</i></div>`).join('')}<div class="pmb"><button data-act="plgo" data-v="basic">Ver precios y planes</button></div></div>`;};
+  /* Inicio: solo precios Basic */
+  const hv=homeView;homeView=function(){let h=hv.apply(this,arguments);try{
+    const nu=isB()?`<details class="phm"${PHOPEN?' open':''}><summary><span><b>Tu plan Basic</b><small>Mensual, trimestral o anual</small></span><i>▾</i></summary><div class="phg">${PO.map(o=>`<a class="pht pb" href="${o[3]}" target="_blank" rel="noopener"><b>${o[0]}</b><span>${o[1]}</span></a>`).join('')}</div></details>`:'';
+    h=h.replace(/<details class="phm"[\s\S]*?<\/details>/,nu);}catch(e){}return h;};
+  document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-act="plgo"]');if(!t)return;try{nmOpen('nmplans','Tu plan Basic',basicPlanH(),'tall');}catch(x){}},true);
+  /* Sin botón de chat/coach para Basic */
+  const sh0=shellHeader;shellHeader=function(){let h=sh0.apply(this,arguments);try{if(isB())h=h.replace(/<button class="pill[^"]*"[^>]*data-act="chat"[^>]*>[\s\S]*?<\/button>/,'');}catch(e){}return h;};
+  /* Pantalla de acceso: sin banner de Complete */
+  loginView=function(){try{if(localStorage.getItem('erre_inv')&&!LG._invSet){LG._invSet=true;if(!LG.mode)LG.mode='signup';}}catch(e){}return loginView0();};
 })();

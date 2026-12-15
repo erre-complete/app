@@ -833,8 +833,8 @@ function threadHTML(role){
   const welcome=`<div class="bubble co">Hola, soy Juanjo. Aquí puedes escribirme dudas o contarme cómo vas. Tus notas al terminar cada sesión también me llegan aquí.</div>`;
   return welcome+msgs.map(m=>msgHTML(m,(m.from==='client')===(role==='client'))).join('');
 }
-const invite=(t,d)=>`<button class="invc" data-act="upsell"><span class="tb"><b>${t}</b><em>${d}</em></span><span class="cbadge">Complete</span></button>`;
-const invl=t=>`<button class="invl" data-act="upsell">${t} ›</button>`;
+const invite=(t,d)=>'';
+const invl=t=>'';
 const fmtCall=c=>c?cap(pd(c.date).toLocaleDateString('es-CO',{weekday:'long',day:'numeric',month:'long'}))+' · '+new Date('2000-01-01T'+c.time).toLocaleTimeString('es-CO',{hour:'numeric',minute:'2-digit'}).replace(/\./g,'').toLowerCase():'';
 function callCard(){
   if(!isC())return invite('Llamada 1:1 con tu coach','Una llamada cada ~45 días para revisar tus objetivos');
@@ -1684,7 +1684,6 @@ function renderOnboarding(){
   const head=`<header class="top">${logo('#C0392B')}<div class="who"><h1 style="font-size:16px">ERRE Academy</h1><small>Método Complete</small></div></header>`;
   let h='';
   if(o.step==='plan') h=`<h2 class="h2" style="margin-top:8px">Bienvenido</h2><p class="lead">Para esta prueba, elige con qué perfil quieres entrar.</p>
-   <button class="pcard" data-act="obplan" data-v="complete"><b>Soy cliente Complete</b><small>Coaching 1:1 · tu coach diseña tu programa</small></button>
    <button class="pcard" data-act="obplan" data-v="basic"><b>Soy cliente Basic</b><small>Membresía autoguiada · programa según tu nivel</small></button>
    <div class="foot">En la app real tu plan viene de tu compra. Aquí lo eliges para probar.</div>`;
   else if(o.step==='type') h=`<button class="lblbtn" data-act="obback" style="color:var(--gray);margin:6px 0">‹ Volver</button><h2 class="h2" style="margin-top:6px">Armemos tu plan</h2><p class="lead">Elige cuánto quieres contarnos. Entre más nos cuentas, más preciso queda tu plan.</p>

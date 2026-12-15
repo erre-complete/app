@@ -1042,8 +1042,8 @@ function threadHTML(role){
   const welcome=`<div class="bubble co">Hola, soy Juanjo. Aquí puedes escribirme dudas o contarme cómo vas. Tus notas al terminar cada sesión también me llegan aquí.</div>`;
   return welcome+msgs.map(m=>msgHTML(m,(m.from==='client')===(role==='client'))).join('');
 }
-const invite=(t,d)=>`<button class="invc" data-act="upsell"><span class="tb"><b>${t}</b><em>${d}</em></span><span class="cbadge">Complete</span></button>`;
-const invl=t=>`<button class="invl" data-act="upsell">${t} ›</button>`;
+const invite=(t,d)=>'';
+const invl=t=>'';
 const fmtCall0=c=>c?cap(pd(c.date).toLocaleDateString('es-CO',{weekday:'long',day:'numeric',month:'long'}))+' · '+new Date('2000-01-01T'+c.time).toLocaleTimeString('es-CO',{hour:'numeric',minute:'2-digit'}).replace(/\./g,'').toLowerCase():'';
 function callCard(){
   if(!isC())return invite('Llamada 1:1 con tu coach','Una llamada cada ~45 días para revisar tus objetivos');
@@ -1905,7 +1905,6 @@ function renderOnboarding(){
   const head=`<header class="top">${logo('#C0392B')}<div class="who"><h1 style="font-size:16px">ERRE Complete</h1><small>Método Complete</small></div></header>`;
   let h='';
   if(o.step==='plan') h=`<h2 class="h2" style="margin-top:8px">Bienvenido</h2><p class="lead">Para esta prueba, elige con qué perfil quieres entrar.</p>
-   <button class="pcard" data-act="obplan" data-v="complete"><b>Soy cliente Complete</b><small>Coaching 1:1 · tu coach diseña tu programa</small></button>
    <button class="pcard" data-act="obplan" data-v="basic"><b>Soy cliente Basic</b><small>Membresía autoguiada · programa según tu nivel</small></button>
    <div class="foot">En la app real tu plan viene de tu compra. Aquí lo eliges para probar.</div>`;
   else if(o.step==='type') h=`<button class="lblbtn" data-act="obback" style="color:var(--gray);margin:6px 0">‹ Volver</button><h2 class="h2" style="margin-top:6px">Armemos tu plan</h2><p class="lead">Elige cuánto quieres contarnos. Entre más nos cuentas, más preciso queda tu plan.</p>
@@ -2487,7 +2486,7 @@ details.plmore>summary::-webkit-details-marker{display:none}`;document.head.appe
 function consentView(){
   return authHead()+`<h2 class="h2" style="margin-top:14px">Tu información, protegida</h2>
    <p class="lead">ERRE Complete guarda tus datos de entrenamiento, tu peso, tus fotos de progreso y tus mensajes de forma privada. Solo tú y el equipo de ERRE pueden verlos.</p>
-   <section class="sec"><div class="pfrow"><span><b>Qué guardamos</b><small>Datos personales, peso, pasos, entrenamientos, feedback, fotos y chat (en Complete).</small></span></div>
+   <section class="sec"><div class="pfrow"><span><b>Qué guardamos</b><small>Datos personales, peso, pasos, entrenamientos, feedback, fotos y mensajes.</small></span></div>
    <div class="pfrow"><span><b>Para qué</b><small>Armar y ajustar tu programa y hacerte seguimiento.</small></span></div>
    <div class="pfrow"><span><b>Tus derechos</b><small>Puedes pedir ver, corregir o eliminar tus datos cuando quieras escribiéndonos.</small></span></div></section>
    <label class="pfrow" style="gap:12px;cursor:pointer"><input type="checkbox" id="cons" style="width:22px;height:22px;flex:none"><span style="font-size:14px">Acepto el tratamiento de mis datos personales y de salud, y de mis fotos de progreso, para este fin.</span></label>
@@ -3833,12 +3832,12 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-act]
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}
 
 /* ---------- aviso de versión nueva ---------- */
-const APP_VER='15dec-1203';
+const APP_VER='15dec-1321';
 let NEWV=false,_pcT=0,_away=0,_hidAt=0;document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')_hidAt=Date.now();else if(_hidAt){_away=Date.now()-_hidAt;_hidAt=0;setTimeout(()=>{_away=0;},8000);}});
 async function pwaHard(){try{const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)));}catch(e){}try{const r=await navigator.serviceWorker.getRegistration();if(r)await r.update();}catch(e){}location.replace(location.pathname+'?u='+Date.now());}
 try{if(/[?&]u=\d+/.test(location.search))history.replaceState(history.state,'',location.pathname+location.hash);}catch(e){}
 function pwaBanner(){if(document.getElementById('pwaUp'))return;const d=document.createElement('div');d.id='pwaUp';d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));width:calc(100% - 24px);max-width:456px;z-index:90;display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;background:var(--btn,var(--ink,#1C1B19));color:#fff;box-shadow:0 6px 20px rgba(0,0,0,.25)';d.innerHTML='<span style="flex:1;font-size:13px;line-height:1.35"><b style="display:block;font-size:14px">Hay una versión nueva</b>Actualiza para ver lo último.</span><button id="pwaUpB" style="border:0;border-radius:99px;padding:9px 14px;font-weight:700;background:var(--red,#C0392B);color:#fff;cursor:pointer">Actualizar</button><button id="pwaUpX" aria-label="Luego" style="border:0;background:transparent;color:#bbb;padding:6px;cursor:pointer">✕</button>';document.body.appendChild(d);document.getElementById('pwaUpB').onclick=()=>pwaHard();document.getElementById('pwaUpX').onclick=()=>d.remove();}
-async function pwaCheck(){try{if(!navigator.onLine||location.protocol==='file:')return;const r=await fetch('index.html?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text(),m=t.match(/const APP_VER='([^']+)'/);if(m&&m[1]!==APP_VER&&m[1]!=='15dec-1203'){if((performance.now()<25000||_away>=20000)&&!sessionStorage.getItem('erre_rl_'+m[1])){sessionStorage.setItem('erre_rl_'+m[1],'1');pwaHard();return;}NEWV=true;pwaBanner();}else if(m){NEWV=false;}}catch(e){}}
+async function pwaCheck(){try{if(!navigator.onLine||location.protocol==='file:')return;const r=await fetch('index.html?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text(),m=t.match(/const APP_VER='([^']+)'/);if(m&&m[1]!==APP_VER&&m[1]!=='15dec-1321'){if((performance.now()<25000||_away>=20000)&&!sessionStorage.getItem('erre_rl_'+m[1])){sessionStorage.setItem('erre_rl_'+m[1],'1');pwaHard();return;}NEWV=true;pwaBanner();}else if(m){NEWV=false;}}catch(e){}}
 const pwaCheckT=()=>{const n=Date.now();if(n-_pcT<5000)return;_pcT=n;pwaCheck();};
 setTimeout(pwaCheckT,1500);setInterval(pwaCheck,45*1000);['visibilitychange','focus','pageshow','online'].forEach(ev=>window.addEventListener(ev,()=>{if(document.visibilityState==='visible')pwaCheckT();}));
 setInterval(()=>{try{if(!NEWV)return;document.querySelectorAll('.top .who small, .top small').forEach(s=>{if(s.querySelector('.newv'))return;const b=document.createElement('button');b.className='newv';b.setAttribute('data-act','pwaup');b.textContent='● Nueva versión';s.appendChild(b);});}catch(e){}},800);
@@ -10195,6 +10194,34 @@ const r1=render;render=function(){const r=r1.apply(this,arguments);try{setTimeou
 const st=document.createElement('style');st.textContent=`.bkk{font-size:11px;letter-spacing:.1em;font-weight:700;color:var(--red-strong,var(--red,#C0392B));margin:2px 0 6px}.bkt{font:800 24px/1.15 Archivo,Inter,sans-serif;margin:0 0 10px}.bkh{font:800 20px/1.2 Archivo,Inter,sans-serif;margin:0 0 8px}.bkbar{height:7px;border-radius:4px;background:var(--line);overflow:hidden}.bkbar i{display:block;height:100%;background:var(--red-strong,var(--red,#C0392B));border-radius:4px}.bks{color:var(--gray);font-size:14px;margin:8px 0 12px}.bkq{font-weight:700;margin:10px 0 8px}
 .rwl{display:flex;flex-direction:column;gap:8px}.rwo{display:flex;align-items:center;gap:12px;text-align:left;border:1.5px solid var(--line);background:var(--card);border-radius:14px;padding:13px 14px;font-weight:600;font-size:15px;color:inherit}.rwo i{font-style:normal;font-size:20px}.rwo.on{border-color:var(--red-strong,var(--red,#C0392B));background:var(--red-tint,#FBEDEA)}
 .rwf{display:flex;gap:10px;margin-top:16px}.rwf .btn{flex:1;padding:14px}.rwf .btn.solid{flex:2}`;document.head.appendChild(st);
+})();
+
+/* ===== Solo planes Basic visibles en la app (15 dic): sin info de Complete ni Elite ===== */
+(function(){
+  const isB=()=>{try{return tier()==='basic';}catch(e){return true;}};
+  const PO=[['Mensual','$24 USD / mes','7 días gratis',WHOP_BASIC],['Trimestral','$65 USD','≈ $21,7 al mes · 25% menos',WHOP_X.bq],['Anual','$189 USD','≈ $15,8 al mes · 46% menos',WHOP_X.ba]];
+  const rowsH=()=>PLD.basic.r.filter(x=>x[4]).map(x=>`<div class="plr"><div class="ic" style="background:${x[0]}">${x[1]}</div><span>${x[2]}${x[3]?`<small>${x[3]}</small>`:''}</span><i class="ok">✓</i></div>`).join('');
+  const optsH=()=>planBtns('basic','')+`<div class="clk-sub">Pagas seguro en Whop con el mismo correo de tu cuenta.</div>`;
+  const heroH=()=>`<div class="plh pb"><small>Precio fundador</small><b>Desde $24<em> USD / mes</em></b><p>${PLD.basic.txt}</p></div>`;
+  window.basicPlanH=()=>`<div class="plpub">${heroH()}${rowsH()}${optsH()}</div>`;
+  plansView=function(){return `<button class="lblbtn" data-act="plback" style="color:var(--gray);margin:2px 0 4px">‹ Volver</button><h2 class="h2" style="margin-top:2px">Tu plan Basic</h2><div class="sub2">Mensual, trimestral o anual.</div>${basicPlanH()}`;};
+  plansPublic1=function(){return `<div class="plpub"><div class="pltt">Elige tu membresía</div>${heroH()}${rowsH()}${optsH()}</div>`;};
+  plansPublic=function(mode){
+    if(mode!=='pend')return plansPublic1();
+    const pb=PLAN_INFO.basic;
+    return `<div class="plhero"><span class="plbadge">Precio fundador</span><b class="plhn">ERRE Basic</b><div class="plpr">$24 USD<em>/mes</em></div><div class="plfree">7 días gratis para empezar</div><p class="plsub">${pb.t}</p><ul>${pb.b.map(x=>`<li>${x}</li>`).join('')}</ul>${planBtns('basic','')}</div>`;
+  };
+  planMine=function(){if(!isB())return '';const P=PLD.basic;
+    return `<div class="pmn"><div class="plh pb"><small>Mi plan</small><b>Basic</b><p>${P.txt}</p></div>${P.r.filter(x=>x[4]).slice(0,3).map(x=>`<div class="plr"><div class="ic" style="background:${x[0]}">${x[1]}</div><span>${x[2]}</span><i class="ok">✓</i></div>`).join('')}<div class="pmb"><button data-act="plgo" data-v="basic">Ver precios y planes</button></div></div>`;};
+  /* Inicio: solo precios Basic */
+  const hv=homeView;homeView=function(){let h=hv.apply(this,arguments);try{
+    const nu=isB()?`<details class="phm"${PHOPEN?' open':''}><summary><span><b>Tu plan Basic</b><small>Mensual, trimestral o anual</small></span><i>▾</i></summary><div class="phg">${PO.map(o=>`<a class="pht pb" href="${o[3]}" target="_blank" rel="noopener"><b>${o[0]}</b><span>${o[1]}</span></a>`).join('')}</div></details>`:'';
+    h=h.replace(/<details class="phm"[\s\S]*?<\/details>/,nu);}catch(e){}return h;};
+  document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-act="plgo"]');if(!t)return;try{nmOpen('nmplans','Tu plan Basic',basicPlanH(),'tall');}catch(x){}},true);
+  /* Sin botón de chat/coach para Basic */
+  const sh0=shellHeader;shellHeader=function(){let h=sh0.apply(this,arguments);try{if(isB())h=h.replace(/<button class="pill[^"]*"[^>]*data-act="chat"[^>]*>[\s\S]*?<\/button>/,'');}catch(e){}return h;};
+  /* Pantalla de acceso: sin banner de Complete */
+  loginView=function(){try{if(localStorage.getItem('erre_inv')&&!LG._invSet){LG._invSet=true;if(!LG.mode)LG.mode='signup';}}catch(e){}return loginView0();};
 })();
 
 /* ================= ERRE · Rutinas del coach: editor + plantillas + biblioteca ================= */
