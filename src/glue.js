@@ -1825,7 +1825,7 @@ function cirSndSet(m){
   try{if(m==='voz'){if(CR&&!CR.paused){if(!CIRA){CIRA=new Audio('data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAESsAACJWAAACABAAZGF0YQAAAAA=');CIRA.loop=true;CIRA.setAttribute('playsinline','');}CIRA.play().catch(()=>{});}cirSay('Voz activada');}else if(CIRA)CIRA.pause();}catch(x){}
 }
 const cirSndPill=()=>{const m=CSNDS.find(x=>x[0]===cirSndMode());return `${m[1]} ${m[2]}`;};
-const cirSndPanel=(act)=>`<div class="cirsp">${CSNDS.map(x=>`<button class="cirso${cirSndMode()===x[0]?' on':''}" data-act="${act}" data-v="${x[0]}"><i>${x[1]}</i><span><b>${x[2]}</b><small>${x[3]}</small></span></button>`).join('')}</div>`;
+const cirSndPanel=(act)=>`<div class="cirsp">${CSNDS.map(x=>`<button class="cirso${cirSndMode()===x[0]?' on':''}" data-act="${act}" data-v="${x[0]}"><i>${x[1]}</i><span><b>${x[2]}</b><small>${x[3]}</small></span></button>`).join('')}<button class="cirso cirtst" data-act="cirtest"><i>🔔</i><span><b>Probar sonido</b><small>Si no suena: sube el volumen y revisa el interruptor lateral</small></span></button></div>`;
 window.__cirsel=window.__cirsel||0;
 function cirHome(){
   const L=cirLst(),dc=(typeof DAYS!=='undefined'&&DAYS[S.day])?DAYS[S.day].circuit:null,sel=Math.min(window.__cirsel,CPRE.length-1),open=!!window.__cirsndo;
@@ -1900,7 +1900,16 @@ let CR=null,CAU=null,CIRA=null;
 const cirMus=()=>S.cirMusic===true;
 function cirAS(){try{if(navigator.audioSession)navigator.audioSession.type=cirMus()?'ambient':'playback';}catch(e){}}
 cirAS();
-function cirBeep(f,d,v){if(S.cirMute)return;try{CAU=CAU||new (window.AudioContext||window.webkitAudioContext)();
+let CBE=null;const CBC={};
+function cirWavURI(f,d,v){const k=f+'|'+d+'|'+v;if(CBC[k])return CBC[k];const sr=22050,n=Math.max(1,Math.floor(sr*d)),b=new Uint8Array(44+n*2),dv=new DataView(b.buffer);const w=(o,t)=>{for(let i=0;i<t.length;i++)b[o+i]=t.charCodeAt(i);};w(0,'RIFF');dv.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');dv.setUint32(16,16,true);dv.setUint16(20,1,true);dv.setUint16(22,1,true);dv.setUint32(24,sr,true);dv.setUint32(28,sr*2,true);dv.setUint16(32,2,true);dv.setUint16(34,16,true);w(36,'data');dv.setUint32(40,n*2,true);
+  for(let i=0;i<n;i++){const t=i/sr,e=Math.min(1,t/.008,(d-t)/.03);dv.setInt16(44+i*2,Math.round(Math.sin(2*Math.PI*f*t)*Math.max(0,e)*Math.min(1,(v||.25)*2.2)*32000),true);}
+  let s='';for(let i=0;i<b.length;i++)s+=String.fromCharCode(b[i]);return CBC[k]='data:audio/wav;base64,'+btoa(s);}
+function cirBeepUnlock(){try{if(!CBE){CBE=new Audio();CBE.setAttribute('playsinline','');}CBE.src=cirWavURI(440,.05,.01);CBE.volume=.01;CBE.play().catch(()=>{});}catch(e){}}
+/* En "Con mi música" el pitido sale por un elemento de audio normal (mezcla con Spotify y no depende del AudioContext, que iOS suspende) */
+function cirBeepH(f,d,v){try{if(!CBE)return false;CBE.src=cirWavURI(f,d,v);CBE.volume=1;const p=CBE.play();if(p&&p.catch)p.catch(()=>{try{cirBeepW(f,d,v);}catch(e){}});return true;}catch(e){return false;}}
+function cirBeep(f,d,v){if(S.cirMute)return;if(cirMus()&&cirBeepH(f,d,v))return;cirBeepW(f,d,v);}
+window.__cirTest=function(){cirBeepUnlock();cirAS();try{CAU=CAU||new (window.AudioContext||window.webkitAudioContext)();CAU.resume&&CAU.resume();}catch(e){}setTimeout(()=>{if(S.cirMute)return;cirBeep(880,.18,.3);setTimeout(()=>cirBeep(1175,.3,.3),450);if(!cirMus())cirSay('Sonido listo');},80);};
+function cirBeepW(f,d,v){try{CAU=CAU||new (window.AudioContext||window.webkitAudioContext)();
   const go=()=>{try{const o=CAU.createOscillator(),g=CAU.createGain(),t=CAU.currentTime;o.frequency.value=f;o.type='sine';g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(v||.25,t+.008);g.gain.setValueAtTime(v||.25,t+Math.max(.01,d-.03));g.gain.linearRampToValueAtTime(0.0001,t+d);o.connect(g);g.connect(CAU.destination);o.start(t);o.stop(t+d+.02);}catch(x){}};
   if(CAU.state==='running')go();else{const p=CAU.resume&&CAU.resume();if(p&&p.then)p.then(go,go);else go();}}catch(x){}}
 function cirAudioBack(){try{if(CAU&&CAU.state!=='running')CAU.resume();}catch(e){}try{if(!cirMus()&&CIRA&&CIRA.paused&&CR&&!CR.paused)CIRA.play().catch(()=>{});}catch(e){}}
@@ -1920,7 +1929,7 @@ document.addEventListener('visibilitychange',()=>{if(CWWANT&&document.visibility
 function cirStart(c,reg){
   const st=cirSteps(c);if(!st.length){toast('Agrega al menos un ejercicio con tiempo de trabajo');return;}
   try{CAU=CAU||new (window.AudioContext||window.webkitAudioContext)();CAU.resume&&CAU.resume();}catch(x){}
-  cirAS();
+  cirAS();cirBeepUnlock();
   try{if(!cirMus()){if(!CIRA){CIRA=new Audio('data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAESsAACJWAAACABAAZGF0YQAAAAA=');CIRA.loop=true;CIRA.setAttribute('playsinline','');}CIRA.play().catch(()=>{});}}catch(x){}
   CR={c,st,i:0,paused:false,left:0,end:0,t0:Date.now(),beep:99,reg:reg};
   closeSheet();let el=document.getElementById('cirrun');if(el)el.remove();
@@ -7852,7 +7861,7 @@ const st=document.createElement('style');st.textContent=`
 /* ===== Cronómetro: sonido en un solo botón, plantillas y botón Iniciar grande (15 dic) ===== */
 (function(){
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-act^="cir"]');if(!t)return;const a=t.dataset.act;
-  if(!/^(cirsndh|cirsmh|cirsndr|cirsmr|cirsel|cirgo)$/.test(a))return;e.stopPropagation();e.preventDefault();
+  if(!/^(cirsndh|cirsmh|cirsndr|cirsmr|cirsel|cirgo|cirtest)$/.test(a))return;e.stopPropagation();e.preventDefault();if(a==='cirtest'){window.__cirTest();return;}
   if(a==='cirsndh'){window.__cirsndo=!window.__cirsndo;cirHome();}
   else if(a==='cirsmh'){cirSndSet(t.dataset.v);window.__cirsndo=false;cirHome();toast('Sonido: '+(CSNDS.find(x=>x[0]===t.dataset.v)||['','','',''])[2]);}
   else if(a==='cirsndr'){if(CR){CR.snd=!CR.snd;cirDraw();}}
