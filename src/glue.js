@@ -5094,7 +5094,7 @@ function wrapC(h,d){
     const pick=`<div class="cvpl">¿Qué vas a hacer hoy?</div><div class="cvpk">${Object.keys(CMODS).filter(id=>!['trot_aire','bici','senderismo'].includes(id)).map(id=>`<button class="cvpb${id===mod?' on':''}" data-act="cmod" data-v="${id}" style="--zc:${ZC[z]}">${icon(id,'sm')}<span>${({camin_aire:'Caminar afuera',camin_cam:'Caminadora',bici_est:'Bici estática',trot_cam:'Trotar',eliptica:'Elíptica',escaladora:'Escaladora',remo:'Remo',natacion:'Natación',clase:'Clase grupal',hyrox:'Hyrox',lazo:'Saltar lazo',boxeo:'Boxeo',baile:'Baile',escalon:'Escalón'})[id]||CMODS[id].n}</span></button>`).join('')}</div>`;
     const V=(t&&t!=='Intenso')?vids(t):[];
     const vid=V.length?`<div class="cvpl">Cardio guiado en video <small>(en casa, sin equipo)</small></div><div class="cvv">${V.map(v=>`<button class="cvvb" data-cvv="${v.k}">${typeof thumb==='function'?thumb(v.k):''}<span><b>${esc(v.nm)}</b><small>${v.mn?v.mn+' min · ':''}${v.lv<=1?'Sin impacto':'Moderado'}</small></span></button>`).join('')}</div>`:'';
-    h=h.replace('</em></div></div>','</em></div></div>'+hero+cNoteHTML(d));
+    h=h.replace('</em></div></div>','</em></div></div>'+hero+(window.__hrBox?window.__hrBox(z):'')+cNoteHTML(d));
     h=h.includes('<button class="cdet"')?h.replace('<button class="cdet"',pick+vid+'<button class="cdet"'):h;
   }catch(e){console.warn('cardio vis',e);}
   return h;}
@@ -5221,7 +5221,7 @@ function cardioPrev(){
   const meter=`<div class="zmt" style="--zc:${ZC[z]}"><div class="zmh"><b>ZONA ${z}</b><span>${zname}</span></div><div class="zmb">${[1,2,3,4,5].map(k=>`<i class="${k===z?'on':''}" style="--c:${ZC[k]}"></i>`).join('')}</div><div class="zml"><small>Suave</small><small>Máximo</small></div></div>`;
   const stats=`<div class="pcs"><div><small>Ritmo</small><b>${esc(String(Z.s).replace(/^Zona \d\s*[·-]?\s*/i,'')||Z.s)}</b></div><div><small>Semana</small><b>${wk}/${P.weeks}</b></div></div>`;
   const txt=t?`${t}. Un ritmo en el que puedas mantener el control de tu respiración.`:'Semana de movimiento suave: zonas 1–2, sin buscar intensidad.';
-  sheet(`<div class="pcv"><div class="prehd"><small>Cardio de hoy</small></div>${hero}${cNoteHTML(d)}${meter}${stats}<p class="pct">${esc(txt)}</p>${actBtns('g_cardio','Comenzar cardio')}<button class="pcl" data-act="prelist" data-b="g_cardio">Ver opciones de cardio</button></div>`);}
+  sheet(`<div class="pcv"><div class="prehd"><small>Cardio de hoy</small></div>${hero}${window.__hrBox?window.__hrBox(z):''}${cNoteHTML(d)}${meter}${stats}<p class="pct">${esc(txt)}</p>${actBtns('g_cardio','Comenzar cardio')}<button class="pcl" data-act="prelist" data-b="g_cardio">Ver opciones de cardio</button></div>`);}
 const FIG=`<circle class="cqring" cx="60" cy="46" r="30" fill="currentColor" stroke="none"/><g stroke="currentColor" stroke-width="3.6" stroke-linecap="round" fill="none"><circle cx="60" cy="18" r="6.5"/><path d="M60 26 L60 54 M60 54 L50 72 M60 54 L70 72"/><g class="cqa1"><path d="M58 34 L44 16"/></g><g class="cqa2"><path d="M62 34 L76 16"/></g><path d="M20 76 H100" opacity=".4"/></g>`;
 function calmPrev(){
   const d=DAYS[S.day],P=PERIOD[S.program],wk=Math.min(S.week,P.weeks),b=d.blocks.find(x=>x.k==='calm'),its=(b&&b.items)||[],n=its.length,mn=Math.max(3,Math.round((n||4)*0.75));
@@ -7073,6 +7073,7 @@ const pgv=progresoView;progresoView=function(){const h=pgv.apply(this,arguments)
 const hvt=homeView;homeView=function(){const h=hvt.apply(this,arguments);try{if(S.tab!=='inicio'||S.sel!==today())return h;const a=mine();if(!a||!a.ready||a.stale)return h;const s=a.sig;
   return `<button class="wtxc" data-act="wtopen" style="--c:${TN[s.tone]}"><span class="wtxi">${s.icon}</span><span class="wtxt2"><b>${s.title}</b><small>Promedio 7 días ${f1(a.avg)} kg${a.delta!=null?' · '+sg(a.delta)+' kg vs semana pasada':''}</small></span><span class="wtxch">›</span></button>`+h;}catch(e){return h;}};
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-act="wtopen"]');if(!t)return;e.stopPropagation();const a=mine();if(!a)return;sheet('<h3>Tu tendencia de peso</h3>'+card(a)+'<button class="btn solid" data-shgo="peso" style="width:100%;margin:10px 0 6px">Ver progreso</button><button class="btn" data-shx="1" style="width:100%">Cerrar</button>');},true);
+{const c0=celebrate;celebrate=function(){c0.apply(this,arguments);try{const a=mine();if(!a)return;const b=document.querySelector('#sheet .celeb');if(b)b.insertAdjacentHTML('afterend','<h3 style="margin:14px 0 6px;font-size:15px">Tu tendencia de peso</h3>'+card(a));}catch(e){console.warn('wtc',e);}};}
 /* 4) ficha del coach */
 window.wtSec=function(){try{const ws=(CP.d.weights||[]),W={};ws.forEach(r=>W[r.log_date]=+r.kg);const a=wtAnalyze(W,(CP.d.profile||{}).goal,today());if(!a)return '';return `<section class="sec"><div class="sec-h"><b>Tendencia de peso</b></div><div class="note" style="margin-bottom:6px">Así lo ve el cliente (meta: ${esc(((CP.d.profile||{}).goal)||'complete')}).</div>${card(a)}</section>`;}catch(e){return '';}};
 const st=document.createElement('style');st.textContent=`
@@ -7799,5 +7800,36 @@ const st=document.createElement('style');st.textContent=`
 .ahcys{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--gray);flex:none}
 .ahcys .cycsw{width:42px;height:26px;min-height:26px}
 .rmtip{margin:10px 0 0;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card);font-size:12.5px;line-height:1.45;color:var(--gray)}.rmtip b{color:var(--ink)}.rmtip>b{display:block;margin-bottom:3px;font-size:13px}
+`;document.head.appendChild(st);
+})();
+
+
+/* ===== Racha del encabezado: constancia general + hoja con el detalle (15 dic) ===== */
+(function(){
+const ZCOL=['#4E8FC7','#3FA796','#D4A937','#E07B39','#C0392B'];
+window.__hrBox=function(z){try{z=Math.max(1,Math.min(5,z||2));const fm=typeof fcMax==='function'?fcMax():null,P=[[50,60],[60,70],[70,80],[80,90],[90,100]][z-1],c=ZCOL[z-1];
+  if(!fm)return `<div class="hrb" style="--zc:${c}"><b>❤️ Tu pulso objetivo</b><span>Añade tu fecha de nacimiento en Datos personales (o tu FC máx. en Mis metas) y te calculo tu rango.</span></div>`;
+  const lo=Math.round(fm*P[0]/100),hi=Math.round(fm*P[1]/100),own=!!(S.user&&S.user.fcmax);
+  return `<div class="hrb" style="--zc:${c}"><b>❤️ Tu pulso objetivo</b><em>${lo}–${hi} <small>lpm</small></em><span>Zona ${z} · ${P[0]}–${P[1]} % de tu FC máx. (${fm} lpm, ${own?'la que escribiste':'estimada con 220 − edad'}). Es una guía aproximada.</span></div>`;}catch(e){return '';}};
+const act=d=>{try{if(typeof trained==='function'&&trained(d))return true;
+  const c=withDate(d,()=>({r:tcount('recovery'),h:tcount('habitos')}));if(c.r.total&&c.r.done>0)return true;if(c.h.total&&c.h.done>=Math.ceil(c.h.total/2))return true;
+  const x=(S.alim||{})[d];if(x&&x.done)return true;if(x&&['d','a','c'].every(k=>x[k]&&((x[k].eats&&x[k].eats.length)||(x[k].eat!=null&&x[k].eat>=0)||(x[k].free&&x[k].free.length))))return true;
+  return false;}catch(e){return false;}};
+function streak(){try{let n=0,d=today(),first=true;for(let i=0;i<400;i++,d=addD(d,-1)){const a=act(d);if(a){n++;first=false;continue;}if(d===today())continue;const rest=!(typeof ctxFor==='function'&&ctxFor(d).d);if(rest&&!first)continue;if(rest&&first)continue;break;}return n;}catch(e){return 0;}}
+window.__racha=streak;
+const sh0=shellHeader;shellHeader=function(){let h=sh0.apply(this,arguments);
+  try{if(S.role==='coach')return h;const n=streak();
+    return h.replace(/<button class="fl5[^"]*" data-act="tab" data-v="alim"[^>]*>[\s\S]*?<\/button>/,`<button class="fl5${n?' on':''}" data-act="rachaop" aria-label="Tu racha: ${n} días"><i>🔥</i>${n}</button>`);}catch(e){return h;}};
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-act="rachaop"]');if(!t)return;e.stopPropagation();e.preventDefault();
+  let g={};try{g=gam();}catch(x){}const n=streak(),row=(ic,nm,s,b,d)=>`<div class="rcrow"><i>${ic}</i><span><b>${nm}</b><small>${d}</small></span><em>${s||0} <small>d</small><small class="rcb">mejor ${b||0}</small></em></div>`;
+  nmOpen('nmrc','Tu racha',`<div class="rchero"><span>🔥</span><b>${n}</b><small>${n===1?'día':'días'} seguidos con actividad</small></div>
+   <p class="rcn">Un día suma a tu racha si hiciste al menos una de estas: entrenar, respirar, completar la mitad de tus hábitos o cerrar tu alimentación. Los días de descanso no la rompen.</p>
+   ${row('🏋️','Fuerza',g.sF,g.bF,'Entrenos seguidos en tus días de fuerza')}${row('🏃','Cardio',g.sC,g.bC,'Cardios seguidos en tus días de cardio')}${row('🫁','Respiración',g.sR,g.bR,'Respiración completa cada día')}${row('✅','Hábitos',g.sH,g.bH,'Todos tus hábitos del día')}${row('🍽','Alimentación',g.sA,g.bA,'Día de comida completo')}`,'tall');},true);
+const st=document.createElement('style');st.textContent=`
+.hrb{margin:10px 0;padding:12px 14px;border:1px solid color-mix(in srgb,var(--zc) 45%,var(--line));border-left:5px solid var(--zc);border-radius:14px;background:color-mix(in srgb,var(--zc) 9%,var(--card,#fff))}
+.hrb>b{display:block;font-size:12px;letter-spacing:.06em;text-transform:uppercase;opacity:.8}.hrb em{display:block;font-style:normal;font:700 28px Archivo,sans-serif;margin:2px 0}.hrb em small{font-size:13px;font-weight:600;opacity:.7}.hrb span{display:block;font-size:12px;line-height:1.4;opacity:.8}
+.rchero{text-align:center;margin:4px 0 8px}.rchero span{font-size:40px}.rchero b{display:block;font:800 44px Archivo,sans-serif;line-height:1}.rchero small{font-size:13px;color:var(--gray)}
+.rcn{font-size:13px;line-height:1.45;color:var(--gray);margin:6px 0 12px}
+.rcrow{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:0 0 8px}.rcrow>i{font-style:normal;font-size:22px}.rcrow span{flex:1;min-width:0}.rcrow b{display:block;font-size:14px}.rcrow span small{display:block;font-size:12px;color:var(--gray)}.rcrow em{font-style:normal;font:700 20px Archivo,sans-serif;text-align:right}.rcrow em small{font-size:12px;font-weight:600;color:var(--gray)}.rcrow em .rcb{display:block;font-size:11px;font-weight:500}
 `;document.head.appendChild(st);
 })();
