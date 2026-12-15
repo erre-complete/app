@@ -1581,7 +1581,14 @@ document.addEventListener('click',async e=>{
 
 /* ---- Calentamiento: recomendado del coach + follow along en desplegable; solo ejercicios con video ---- */
 const FA_PRE=/^Calentamiento\s*Follow Along\s*\|\s*/i;
-function faList(){return Object.keys(E).filter(k=>E[k].yt&&/Follow Along/i.test(E[k].n||'')&&!/ANTIGUO/i.test(E[k].n||''));}
+/* Calentamientos follow along curados (15 dic): Prioridad primero, viejos fuera */
+const FA_CUR=[['jUN8LArUHL8','Para Cuerpo Completo (7 min)',1,'full'],['QsYaEE1z4xQ','Para Empujes (Cuerpo Completo)',1,'full'],['_y1mrRzsr60','Para Tren Inferior (7 min)',1,'inf'],['d35q4QwwjEU','Para Tren Superior - Fortalecer Hombros (9 min)',1,'sup'],
+ ['f9O23-vkQeU','Para Cuerpo Completo (8 min)',0,'full'],['ARXXq0CIO2k','Para Cuerpo Completo de Pie (5 min)',0,'full'],['rfFqrK157fc','Para Cuerpo Completo de Pie (7 min)',0,'full'],['OVQQmE-xtdo','Para Tren Inferior (5 min)',0,'inf'],['mGXq2-Dy5cA','Para Tren Inferior (6 min)',0,'inf'],['BnKbQJHvzmo','Para Tren Inferior (10 min)',0,'inf'],['sEc3GW7usuQ','Para Tren Superior - Torso (8 min)',0,'sup']];
+const FA_KEY={};
+FA_CUR.forEach(([yt,n,p,z])=>{let k=Object.keys(E).find(x=>E[x].yt===yt&&/Follow Along/i.test(E[x].n||''));if(!k){k='fa_'+yt.replace(/[^A-Za-z0-9]/g,'');E[k]={n:'Calentamiento Follow Along | '+n,yt:yt,g:'Calentamiento',pat:'Calentamiento',eq:'Peso corporal',lv:1};}FA_KEY[k]={p:p,z:z};});
+function faList(){return Object.keys(FA_KEY);}
+const FA_TRAY={sup:['d35q4QwwjEU','QsYaEE1z4xQ','sEc3GW7usuQ','jUN8LArUHL8','f9O23-vkQeU'],inf:['_y1mrRzsr60','BnKbQJHvzmo','mGXq2-Dy5cA','OVQQmE-xtdo','rfFqrK157fc'],full:['jUN8LArUHL8','f9O23-vkQeU','rfFqrK157fc','ARXXq0CIO2k','QsYaEE1z4xQ']};
+function faTray(d){const z=dayZone(d).z,ids=FA_TRAY[z]||FA_TRAY.full;return ids.map(y=>Object.keys(FA_KEY).find(k=>E[k].yt===y)).filter(Boolean);}
 const faName=k=>String((E[k]||{}).n||'').replace(FA_PRE,'');
 function faZone(k){const n=faName(k);return /Inferior|Piernas|Glúteos/i.test(n)?'Tren inferior':/Superior|Tracciones|Empujes/i.test(n)?'Tren superior':'Cuerpo completo';}
 function dayZone(d){let up=0,lo=0,pu=0,pl=0;(d.blocks||[]).forEach(b=>{if(b.k!=='main'&&b.k!=='acc')return;(b.items||[]).forEach((it,i)=>{const e=E[curEx(d,b.k,i,it)]||{},g=e.g||'';if(/Pecho|Hombro/.test(g)){up++;pu++;}else if(/Espalda/.test(g)){up++;pl++;}else if(/Brazos/.test(g))up++;else if(/Pierna|Glúteo/.test(g))lo++;});});
@@ -1589,19 +1596,16 @@ function dayZone(d){let up=0,lo=0,pu=0,pl=0;(d.blocks||[]).forEach(b=>{if(b.k!==
 function faRec(d){
   const L=faList();if(!L.length)return null;
   if(d.fa&&L.includes(d.fa))return d.fa;
-  const dz=dayZone(d),f=re=>L.find(k=>re.test(faName(k)));
-  let k=null;
-  if(dz.z==='sup'){k=dz.push&&!dz.pull?f(/Empujes - Tren Superior/):dz.pull&&!dz.push?f(/Tracciones/):null;k=k||f(/Tren Superior - Torso/)||f(/Tren Superior/);}
-  else if(dz.z==='inf')k=f(/Piernas y Glúteos/)||f(/Tren Inferior \(7/)||f(/Tren Inferior/);
-  return k||f(/Cuerpo Completo \(8/)||L[0];
+  const T=faTray(d);if(!T.length)return L[0];
+  const wk=Math.floor(Date.now()/604800000);return T[(wk+(+S.day||0))%T.length];
 }
-const faSel=d=>{const k=(S.faSel||{})[cKey(d)];return k&&E[k]&&E[k].yt?k:faRec(d);};
+const faSel=d=>{const k=(S.faSel||{})[cKey(d)];return k&&FA_KEY[k]?k:faRec(d);};
 const faMin=k=>{const m=(E[k].n||'').match(/\((\d+) min\)/);return m?m[1]+' min':'';};
 function faBody(d,dn){
   const rec=faRec(d);if(!rec)return `<div class="note">Tu coach aún no tiene videos de calentamiento cargados.</div>`;
-  const sel=faSel(d),L=faList().filter(k=>k!==sel),zones=['Tren superior','Tren inferior','Cuerpo completo'];
+  const sel=faSel(d),L=faTray(d).filter(k=>k!==sel),zones=['Otras opciones para hoy'];
   const tag=sel===rec?`<span class="rectag">Recomendado por tu coach</span>`:`<span class="rectag alt">Elegiste otro calentamiento</span><button class="lblbtn" data-act="farec" style="color:var(--gray);margin-left:8px">Volver al recomendado</button>`;
-  const grp=zones.map(z=>{const r=L.filter(k=>faZone(k)===z);return r.length?`<div class="fazn">${z}</div>`+r.map(k=>`<button class="farow" data-act="fapick" data-id="${k}"><span class="fath"><img src="https://i.ytimg.com/vi/${E[k].yt}/hqdefault.jpg" alt="" loading="lazy"></span><span><b>${esc(faName(k))}</b><small>${faMin(k)||'Follow along'}</small></span></button>`).join(''):'';}).join('');
+  const grp=zones.map(z=>{const r=L;return r.length?`<div class="fazn">${z}</div>`+r.map(k=>`<button class="farow" data-act="fapick" data-id="${k}"><span class="fath"><img src="https://i.ytimg.com/vi/${E[k].yt}/hqdefault.jpg" alt="" loading="lazy"></span><span><b>${esc(faName(k))}</b><small>${faMin(k)||'Follow along'}</small></span></button>`).join(''):'';}).join('');
   return `<div class="farec">${tag}</div>
    <button class="fabig" data-act="faplay" data-id="${sel}"><img src="https://i.ytimg.com/vi/${E[sel].yt}/hqdefault.jpg" alt=""><span class="fapl">▶</span></button>
    <div class="fatit"><b>${esc(faName(sel))}</b><small>Hazlo conmigo en el video, de principio a fin${faMin(sel)?' · '+faMin(sel):''}</small></div>
