@@ -7248,7 +7248,17 @@ function progreso(){
   if(nxt){if(nh)head.appendChild(nh);head.appendChild(nxt);}m.appendChild(head);if(wl)m.appendChild(wl);
   const sub={sp:'Tu semana y tu tendencia',ag:'Cómo vienes de tus entrenos',zo:'Qué músculos has trabajado',ni:'Tu nivel y cómo subir',nu:'Racha y totales',hi:(hh?hh.textContent.replace(/Hitos/i,'').trim():'Tus logros')};
   const ic={sp:'🌙',ag:'🩹',zo:'🧍',ni:'🏅',nu:'📊',hi:'🏆'};
-  const l=document.createElement('div');l.className='pgxl';const ext=[['peso','⚖️','Peso','Tendencia, rango y registros'],['fuerza','💪','Fuerza','Tus levantamientos y cargas'],['pasos','👟','Pasos','Tu actividad diaria'],['fotos','📸','Fotos','Tu cambio visual']].map(q=>`<button class="pgxr" data-act="pseg" data-v="${q[0]}"><span class="pgxi">${q[1]}</span><span class="pgxn"><b>${q[2]}</b><small>${q[3]}</small></span><i>›</i></button>`).join('');l.innerHTML=ext+Object.keys(pages).map(k=>`<button class="pgxr" data-act="pgxopen" data-v="${k}"><span class="pgxi">${ic[k]}</span><span class="pgxn"><b>${pages[k][0]}</b><small>${sub[k]}</small></span><i>›</i></button>`).join('');m.appendChild(l);
+  const l=document.createElement('div');l.className='pgxl';
+  const RW=(act,v,ico,t,sb)=>`<button class="pgxr" data-act="${act}" data-v="${v}"><span class="pgxi">${ico}</span><span class="pgxn"><b>${t}</b><small>${sb}</small></span><i>›</i></button>`;
+  const PG=(k)=>RW('pgxopen',k,ic[k],pages[k][0],sub[k]);
+  const todaySt=(S.steps&&S.steps[today()])||0,goalSt=+S.stepGoal||8000,pctSt=Math.max(0,Math.min(100,Math.round(todaySt/goalSt*100)));
+  const stepsCard=`<button class="pgxst" data-act="pseg" data-v="pasos"><span class="pgxi">👟</span><span class="pgxn"><b>Pasos de hoy</b><small>${todaySt?todaySt.toLocaleString('es-CO')+' de '+goalSt.toLocaleString('es-CO'):'Sin registrar · meta '+goalSt.toLocaleString('es-CO')}</small><span class="pgxb"><i style="width:${pctSt}%"></i></span></span><i>›</i></button>`;
+  l.innerHTML=stepsCard
+    +`<div class="pgxg">Cuerpo</div>`+RW('pseg','peso','⚖️','Peso','Tendencia, rango y registros')+RW('pseg','fotos','📸','Fotos','Tu cambio visual')+PG('sp')
+    +`<div class="pgxg">Entreno</div>`+RW('pseg','fuerza','💪','Fuerza','Tus levantamientos y cargas')+PG('ag')+PG('zo')
+    +`<div class="pgxg">Logros</div>`+PG('ni')+PG('nu')+PG('hi');
+  seg.style.display='none';
+  m.appendChild(l);
   app.querySelectorAll(':scope > *').forEach(e=>{if(e.tagName!=='HEADER'&&!e.classList.contains('seg')&&!e.classList.contains('tabbar')&&!m.contains(e))e.remove();});
   seg.after(m);
 }
@@ -8191,3 +8201,5 @@ const st=document.createElement('style');st.textContent=`.bkk{font-size:11px;let
 
 /* ===== Avisos al coach desde el cliente Basic (15 dic) ===== */
 window.coachNotify=function(text){try{if(!(S.program==='basic'&&S.role!=='coach'&&window.DB&&DB.notifyCoach))return;DB.notifyCoach(String(text||'')).catch(e=>console.warn('notify',e&&e.message));}catch(e){}};
+
+(function(){const st=document.createElement('style');st.textContent='.pgxg{font:700 11px/1 var(--font-sans,system-ui);letter-spacing:.12em;text-transform:uppercase;color:var(--gray,#8a847a);margin:16px 2px 8px}.pgxst{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:1px solid var(--line);background:var(--card);color:inherit;border-radius:14px;padding:12px 14px;margin-bottom:4px;font:inherit}.pgxst .pgxn{flex:1;display:flex;flex-direction:column;gap:2px}.pgxst .pgxn b{font-size:15px}.pgxst .pgxn small{color:var(--gray);font-size:12px}.pgxst .pgxb{display:block;height:6px;border-radius:4px;background:var(--line);margin-top:6px;overflow:hidden}.pgxst .pgxb i{display:block;height:100%;background:#2E9D6B;border-radius:4px;font-style:normal}';document.head.appendChild(st);})();

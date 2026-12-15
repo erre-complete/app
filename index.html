@@ -3833,12 +3833,12 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-act]
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}
 
 /* ---------- aviso de versión nueva ---------- */
-const APP_VER='15dec-1416';
+const APP_VER='15dec-1425';
 let NEWV=false,_pcT=0,_away=0,_hidAt=0;document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')_hidAt=Date.now();else if(_hidAt){_away=Date.now()-_hidAt;_hidAt=0;setTimeout(()=>{_away=0;},8000);}});
 async function pwaHard(){try{const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)));}catch(e){}try{const r=await navigator.serviceWorker.getRegistration();if(r)await r.update();}catch(e){}location.replace(location.pathname+'?u='+Date.now());}
 try{if(/[?&]u=\d+/.test(location.search))history.replaceState(history.state,'',location.pathname+location.hash);}catch(e){}
 function pwaBanner(){if(document.getElementById('pwaUp'))return;const d=document.createElement('div');d.id='pwaUp';d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));width:calc(100% - 24px);max-width:456px;z-index:90;display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;background:var(--btn,var(--ink,#1C1B19));color:#fff;box-shadow:0 6px 20px rgba(0,0,0,.25)';d.innerHTML='<span style="flex:1;font-size:13px;line-height:1.35"><b style="display:block;font-size:14px">Hay una versión nueva</b>Actualiza para ver lo último.</span><button id="pwaUpB" style="border:0;border-radius:99px;padding:9px 14px;font-weight:700;background:var(--red,#C0392B);color:#fff;cursor:pointer">Actualizar</button><button id="pwaUpX" aria-label="Luego" style="border:0;background:transparent;color:#bbb;padding:6px;cursor:pointer">✕</button>';document.body.appendChild(d);document.getElementById('pwaUpB').onclick=()=>pwaHard();document.getElementById('pwaUpX').onclick=()=>d.remove();}
-async function pwaCheck(){try{if(!navigator.onLine||location.protocol==='file:')return;const r=await fetch('index.html?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text(),m=t.match(/const APP_VER='([^']+)'/);if(m&&m[1]!==APP_VER&&m[1]!=='15dec-1416'){if((performance.now()<25000||_away>=20000)&&!sessionStorage.getItem('erre_rl_'+m[1])){sessionStorage.setItem('erre_rl_'+m[1],'1');pwaHard();return;}NEWV=true;pwaBanner();}else if(m){NEWV=false;}}catch(e){}}
+async function pwaCheck(){try{if(!navigator.onLine||location.protocol==='file:')return;const r=await fetch('index.html?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text(),m=t.match(/const APP_VER='([^']+)'/);if(m&&m[1]!==APP_VER&&m[1]!=='15dec-1425'){if((performance.now()<25000||_away>=20000)&&!sessionStorage.getItem('erre_rl_'+m[1])){sessionStorage.setItem('erre_rl_'+m[1],'1');pwaHard();return;}NEWV=true;pwaBanner();}else if(m){NEWV=false;}}catch(e){}}
 const pwaCheckT=()=>{const n=Date.now();if(n-_pcT<5000)return;_pcT=n;pwaCheck();};
 setTimeout(pwaCheckT,1500);setInterval(pwaCheck,45*1000);['visibilitychange','focus','pageshow','online'].forEach(ev=>window.addEventListener(ev,()=>{if(document.visibilityState==='visible')pwaCheckT();}));
 setInterval(()=>{try{if(!NEWV)return;document.querySelectorAll('.top .who small, .top small').forEach(s=>{if(s.querySelector('.newv'))return;const b=document.createElement('button');b.className='newv';b.setAttribute('data-act','pwaup');b.textContent='● Nueva versión';s.appendChild(b);});}catch(e){}},800);
@@ -9350,7 +9350,17 @@ function progreso(){
   if(nxt){if(nh)head.appendChild(nh);head.appendChild(nxt);}m.appendChild(head);if(wl)m.appendChild(wl);
   const sub={sp:'Tu semana y tu tendencia',ag:'Cómo vienes de tus entrenos',zo:'Qué músculos has trabajado',ni:'Tu nivel y cómo subir',nu:'Racha y totales',hi:(hh?hh.textContent.replace(/Hitos/i,'').trim():'Tus logros')};
   const ic={sp:'🌙',ag:'🩹',zo:'🧍',ni:'🏅',nu:'📊',hi:'🏆'};
-  const l=document.createElement('div');l.className='pgxl';const ext=[['peso','⚖️','Peso','Tendencia, rango y registros'],['fuerza','💪','Fuerza','Tus levantamientos y cargas'],['pasos','👟','Pasos','Tu actividad diaria'],['fotos','📸','Fotos','Tu cambio visual']].map(q=>`<button class="pgxr" data-act="pseg" data-v="${q[0]}"><span class="pgxi">${q[1]}</span><span class="pgxn"><b>${q[2]}</b><small>${q[3]}</small></span><i>›</i></button>`).join('');l.innerHTML=ext+Object.keys(pages).map(k=>`<button class="pgxr" data-act="pgxopen" data-v="${k}"><span class="pgxi">${ic[k]}</span><span class="pgxn"><b>${pages[k][0]}</b><small>${sub[k]}</small></span><i>›</i></button>`).join('');m.appendChild(l);
+  const l=document.createElement('div');l.className='pgxl';
+  const RW=(act,v,ico,t,sb)=>`<button class="pgxr" data-act="${act}" data-v="${v}"><span class="pgxi">${ico}</span><span class="pgxn"><b>${t}</b><small>${sb}</small></span><i>›</i></button>`;
+  const PG=(k)=>RW('pgxopen',k,ic[k],pages[k][0],sub[k]);
+  const todaySt=(S.steps&&S.steps[today()])||0,goalSt=+S.stepGoal||8000,pctSt=Math.max(0,Math.min(100,Math.round(todaySt/goalSt*100)));
+  const stepsCard=`<button class="pgxst" data-act="pseg" data-v="pasos"><span class="pgxi">👟</span><span class="pgxn"><b>Pasos de hoy</b><small>${todaySt?todaySt.toLocaleString('es-CO')+' de '+goalSt.toLocaleString('es-CO'):'Sin registrar · meta '+goalSt.toLocaleString('es-CO')}</small><span class="pgxb"><i style="width:${pctSt}%"></i></span></span><i>›</i></button>`;
+  l.innerHTML=stepsCard
+    +`<div class="pgxg">Cuerpo</div>`+RW('pseg','peso','⚖️','Peso','Tendencia, rango y registros')+RW('pseg','fotos','📸','Fotos','Tu cambio visual')+PG('sp')
+    +`<div class="pgxg">Entreno</div>`+RW('pseg','fuerza','💪','Fuerza','Tus levantamientos y cargas')+PG('ag')+PG('zo')
+    +`<div class="pgxg">Logros</div>`+PG('ni')+PG('nu')+PG('hi');
+  seg.style.display='none';
+  m.appendChild(l);
   app.querySelectorAll(':scope > *').forEach(e=>{if(e.tagName!=='HEADER'&&!e.classList.contains('seg')&&!e.classList.contains('tabbar')&&!m.contains(e))e.remove();});
   seg.after(m);
 }
@@ -10293,6 +10303,8 @@ const st=document.createElement('style');st.textContent=`.bkk{font-size:11px;let
 
 /* ===== Avisos al coach desde el cliente Basic (15 dic) ===== */
 window.coachNotify=function(text){try{if(!(S.program==='basic'&&S.role!=='coach'&&window.DB&&DB.notifyCoach))return;DB.notifyCoach(String(text||'')).catch(e=>console.warn('notify',e&&e.message));}catch(e){}};
+
+(function(){const st=document.createElement('style');st.textContent='.pgxg{font:700 11px/1 var(--font-sans,system-ui);letter-spacing:.12em;text-transform:uppercase;color:var(--gray,#8a847a);margin:16px 2px 8px}.pgxst{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:1px solid var(--line);background:var(--card);color:inherit;border-radius:14px;padding:12px 14px;margin-bottom:4px;font:inherit}.pgxst .pgxn{flex:1;display:flex;flex-direction:column;gap:2px}.pgxst .pgxn b{font-size:15px}.pgxst .pgxn small{color:var(--gray);font-size:12px}.pgxst .pgxb{display:block;height:6px;border-radius:4px;background:var(--line);margin-top:6px;overflow:hidden}.pgxst .pgxb i{display:block;height:100%;background:#2E9D6B;border-radius:4px;font-style:normal}';document.head.appendChild(st);})();
 
 /* ================= ERRE · Rutinas del coach: editor + plantillas + biblioteca ================= */
 /* Ejercicios extra (se suman a la biblioteca base E) */
