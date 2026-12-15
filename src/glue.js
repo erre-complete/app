@@ -200,7 +200,7 @@ async function pushAll(){
       if(Object.keys(v).length<n0&&!S._logsDel){console.warn('logs: se evitó sobrescribir con menos datos');S.logsGuard=(S.logsGuard||0)+1;continue;}}
     if(v!==null&&j!==LAST.slices[k])blobs.push({client_id:uid,key:k,value:v,updated_at:new Date().toISOString(),_j:j});}
   try{if(window.remMsgMap&&S.role!=='coach'&&S.rem&&S.rem.train&&S.rem.train.on)S.remmsg=window.remMsgMap();}catch(e){}
-  const prefs={rem:S.rem,stepGoal:S.stepGoal,chatRead:S.chatRead,start:S.start,remmsg:S.remmsg},pj=JSON.stringify(prefs);
+  const prefs={rem:S.rem,stepGoal:S.stepGoal,chatRead:S.chatRead,start:S.start,remmsg:S.remmsg,offDay:S.offDay},pj=JSON.stringify(prefs);
   if(pj!==LAST.prefs)blobs.push({client_id:uid,key:'prefs',value:prefs,updated_at:new Date().toISOString(),_j:pj,_p:1});
   if(blobs.length){await DB.upsert('client_data',blobs.map(({_j,_p,...r})=>r),'client_id,key');blobs.forEach(b=>{if(b._p)LAST.prefs=b._j;else LAST.slices[b.key]=b._j;});S._logsDel=false;}
   const fbs=[];
@@ -285,7 +285,7 @@ async function applyRemote(d){
   S.weights={};d.weights.forEach(r=>S.weights[r.log_date]=+r.kg);LAST.weights=Object.assign({},S.weights);
   S.steps={};d.steps.forEach(r=>S.steps[r.log_date]=r.steps);LAST.steps=Object.assign({},S.steps);
   d.blobs.forEach(b=>{if(SLICES.includes(b.key)){S[b.key]=hydMerge(b.key,S[b.key],b.value);LAST.slices[b.key]=JSON.stringify(b.value);}
-    else if(b.key==='prefs'){Object.assign(S,b.value);LAST.prefs=JSON.stringify({rem:S.rem,stepGoal:S.stepGoal,chatRead:S.chatRead,start:S.start,remmsg:S.remmsg});}});
+    else if(b.key==='prefs'){Object.assign(S,b.value);LAST.prefs=JSON.stringify({rem:S.rem,stepGoal:S.stepGoal,chatRead:S.chatRead,start:S.start,remmsg:S.remmsg,offDay:S.offDay});}});
   cxSync();
   mergeChat(d.chat);
   if(d.call){const c=bogota(d.call.starts_at);S.call={date:c.date,time:c.time};}else S.call=null;
@@ -1588,7 +1588,8 @@ const FA_KEY={};
 FA_CUR.forEach(([yt,n,p,z])=>{let k=Object.keys(E).find(x=>E[x].yt===yt&&/Follow Along/i.test(E[x].n||''));if(!k){k='fa_'+yt.replace(/[^A-Za-z0-9]/g,'');E[k]={n:'Calentamiento Follow Along | '+n,yt:yt,g:'Calentamiento',pat:'Calentamiento',eq:'Peso corporal',lv:1};}FA_KEY[k]={p:p,z:z};});
 function faList(){return Object.keys(FA_KEY);}
 const FA_TRAY={sup:['d35q4QwwjEU','QsYaEE1z4xQ','sEc3GW7usuQ','jUN8LArUHL8','f9O23-vkQeU'],inf:['_y1mrRzsr60','BnKbQJHvzmo','mGXq2-Dy5cA','OVQQmE-xtdo','rfFqrK157fc'],full:['jUN8LArUHL8','f9O23-vkQeU','rfFqrK157fc','ARXXq0CIO2k','QsYaEE1z4xQ']};
-function faTray(d){const z=dayZone(d).z,ids=FA_TRAY[z]||FA_TRAY.full;return ids.map(y=>Object.keys(FA_KEY).find(k=>E[k].yt===y)).filter(Boolean);}
+const faPush=d=>{const z=dayZone(d);return z.push>0&&z.push>z.pull;};
+function faTray(d){const z=dayZone(d).z;let ids=(FA_TRAY[z]||FA_TRAY.full).slice();if(faPush(d)){ids=ids.filter(y=>y!=='QsYaEE1z4xQ');ids.unshift('QsYaEE1z4xQ');ids=ids.slice(0,5);}return ids.map(y=>Object.keys(FA_KEY).find(k=>E[k].yt===y)).filter(Boolean);}
 const faName=k=>String((E[k]||{}).n||'').replace(FA_PRE,'');
 function faZone(k){const n=faName(k);return /Inferior|Piernas|Glúteos/i.test(n)?'Tren inferior':/Superior|Tracciones|Empujes/i.test(n)?'Tren superior':'Cuerpo completo';}
 function dayZone(d){let up=0,lo=0,pu=0,pl=0;(d.blocks||[]).forEach(b=>{if(b.k!=='main'&&b.k!=='acc')return;(b.items||[]).forEach((it,i)=>{const e=E[curEx(d,b.k,i,it)]||{},g=e.g||'';if(/Pecho|Hombro/.test(g)){up++;pu++;}else if(/Espalda/.test(g)){up++;pl++;}else if(/Brazos/.test(g))up++;else if(/Pierna|Glúteo/.test(g))lo++;});});
@@ -1596,7 +1597,7 @@ function dayZone(d){let up=0,lo=0,pu=0,pl=0;(d.blocks||[]).forEach(b=>{if(b.k!==
 function faRec(d){
   const L=faList();if(!L.length)return null;
   if(d.fa&&L.includes(d.fa))return d.fa;
-  const T=faTray(d);if(!T.length)return L[0];
+  const T=faTray(d);if(!T.length)return L[0];if(faPush(d))return T[0];
   const wk=Math.floor(Date.now()/604800000);return T[(wk+(+S.day||0))%T.length];
 }
 const faSel=d=>{const k=(S.faSel||{})[cKey(d)];return k&&FA_KEY[k]?k:faRec(d);};
@@ -7547,7 +7548,7 @@ profileView=function(){let h=pv.apply(this,arguments);try{
   else wk=`<div class="mgc"><div class="mgh"><span>⚖️</span><b>Meta de peso</b></div><small class="mgs">Pon un peso objetivo y verás tu avance en Progreso.</small>`;
   if(cur>0){const opts=[['−3 kg',cur-3],['−5 kg',cur-5],['−8 kg',cur-8],['Mantener',cur],['+3 kg',cur+3]];wk+=`<div class="mgch">${opts.map(o=>{const v=Math.round(o[1]*10)/10;return `<button class="${g>0&&Math.abs(g-v)<0.05?'on':''}" data-pfset="goalW" data-v="${String(v).replace('.',',')}">${o[0]}</button>`;}).join('')}</div><small class="mgs">Los atajos se calculan desde tu peso de hoy (${f1(cur)} kg).</small>`;}
   wk+=`<input class="fld" inputmode="decimal" placeholder="Meta en kg (ej. 68)" data-pf="goalW" value="${g>0?String(g).replace('.',','):''}"></div>`;
-  const sg=S.stepGoal||8000,steps=`<div class="mgc"><div class="mgh"><span>👟</span><b>Pasos diarios</b><em>${sg.toLocaleString('es')}</em></div><div class="mgch">${[6000,8000,10000,12000].map(v=>`<button class="${sg===v?'on':''}" data-pfset="stepGoal" data-v="${v}">${v/1000}k</button>`).join('')}</div><input class="fld" inputmode="numeric" data-pf="stepGoal" value="${sg}"></div>`;
+  const sg=S.stepGoal||8000,steps=`<div class="mgc"><div class="mgh"><span>👟</span><b>Pasos diarios</b><em>${sg.toLocaleString('es')}</em></div><div class="mgch">${[4000,6000,8000,10000].map(v=>`<button class="${sg===v?'on':''}" data-pfset="stepGoal" data-v="${v}">${v/1000}k</button>`).join('')}</div><small class="mgs">Mínimo recomendado: 4.000 pasos al día. Ajústalo a tu ritmo.</small><input class="fld" inputmode="numeric" data-pf="stepGoal" value="${sg}"><label class="pfl" style="margin-top:12px">Tu día libre de pesas</label><div class="mgch">${['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'].map((n,i)=>`<button class="${(S.offDay==null?0:S.offDay)===i?'on':''}" data-offd="${i}">${n}</button>`).join('')}</div><small class="mgs">Ese día, la app te recuerda cumplir al menos tus pasos.</small></div>`;
   const est=typeof fcMax==='function'?fcMax():null,fm=u.fcmax||est,custom=!!u.fcmax,age=typeof ageOf==='function'?ageOf():null;
   const Z=[['Z1','Muy suave',50,60,'#4E8FC7'],['Z2','Base · quema grasa',60,70,'#3FA796'],['Z3','Moderado',70,80,'#D4A937'],['Z4','Fuerte',80,90,'#E07B39'],['Z5','Máximo',90,100,'#C0392B']];
   const fc=`<div class="mgc"><div class="mgh"><span>❤️</span><b>Frecuencia cardíaca máxima</b></div>${fm?`<div class="mgfc"><b>${fm}</b><span>lpm</span></div><small class="mgs">${custom?'Valor personalizado':(est?'Fórmula 220 − edad'+(age?' ('+age+' años)':''):'')}</small><div class="mgz">${Z.map(z=>`<div style="--c:${z[4]}"><b>${z[0]}</b><span>${z[1]}</span><em>${Math.round(fm*z[2]/100)}–${Math.round(fm*z[3]/100)}</em></div>`).join('')}</div>`:'<small class="mgs">Añade tu fecha de nacimiento en Datos personales para estimarla, o escribe tu valor.</small>'}<input class="fld" inputmode="numeric" placeholder="${est?'Cambiar (estimada: '+est+')':'Tu FC máx (ej. 190)'}" data-pf="fcmax" value="${u.fcmax||''}">${custom?`<button class="mgrst" data-pfset="fcmax" data-v="">Volver a la fórmula (${est||'—'})</button>`:''}</div>`;
@@ -8207,3 +8208,22 @@ const st=document.createElement('style');st.textContent=`.bkk{font-size:11px;let
 window.coachNotify=function(text){try{if(!(S.program==='basic'&&S.role!=='coach'&&window.DB&&DB.notifyCoach))return;DB.notifyCoach(String(text||'')).catch(e=>console.warn('notify',e&&e.message));}catch(e){}};
 
 (function(){const st=document.createElement('style');st.textContent='.pgxg{font:700 11px/1 var(--font-sans,system-ui);letter-spacing:.12em;text-transform:uppercase;color:var(--gray,#8a847a);margin:16px 2px 8px}.pgxst{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:1px solid var(--line);background:var(--card);color:inherit;border-radius:14px;padding:12px 14px;margin-bottom:4px;font:inherit}.pgxst .pgxn{flex:1;display:flex;flex-direction:column;gap:2px}.pgxst .pgxn b{font-size:15px}.pgxst .pgxn small{color:var(--gray);font-size:12px}.pgxst .pgxb{display:block;height:6px;border-radius:4px;background:var(--line);margin-top:6px;overflow:hidden}.pgxst .pgxb i{display:block;height:100%;background:#2E9D6B;border-radius:4px;font-style:normal}';document.head.appendChild(st);})();
+
+/* ===== Pasos diarios: mínimo 4.000, día libre con tarjeta, y registro desde Atajo de iPhone (15 dic) ===== */
+(function(){
+const st=document.createElement('style');st.textContent='.rdc{margin:0 0 12px;padding:14px 16px;border-radius:16px;background:var(--card,#1c1a17);border:1px solid var(--line,#ffffff1f)}.rdc b{display:block;font-size:15px;margin-bottom:4px}.rdc p{margin:0 0 10px;font-size:13px;line-height:1.4;opacity:.8}.rdc .rdb{height:6px;border-radius:3px;background:#ffffff1f;overflow:hidden;margin-bottom:10px}.rdc .rdb i{display:block;height:100%;background:var(--accent,#c8553d)}.rdc button{width:100%}';document.head.appendChild(st);
+const offD=()=>S.offDay==null?0:+S.offDay;
+const isOff=()=>{try{return new Date(today()+'T12:00:00').getDay()===offD();}catch(e){return false;}};
+const hv=homeView;homeView=function(){const h=hv.apply(this,arguments);
+  try{if(S.role==='coach'||!S.user||!isOff())return h;const g=+S.stepGoal||4000,n=(S.steps||{})[today()]||0,p=Math.min(100,Math.round(n/g*100));
+    const c=`<div class="rdc"><b>Hoy es tu día libre de pesas</b><p>${n>=g?'Meta de pasos cumplida. Excelente.':'Trata de cumplir al menos hoy tus pasos diarios: mínimo '+g.toLocaleString('es-CO')+'.'}</p><div class="rdb"><i style="width:${p}%"></i></div><button class="btn" data-act="sopen">${n?n.toLocaleString('es-CO')+' pasos · actualizar':'Registrar mis pasos'}</button></div>`;
+    return c+h;}catch(e){return h;}};
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-offd]');if(!t)return;e.stopPropagation();e.preventDefault();S.offDay=+t.dataset.offd;try{save();}catch(x){}try{toast('Guardado ✓');}catch(x){}render();},true);
+/* Atajo: ?pasos=N en el link abre la app y registra los pasos de hoy */
+try{const m=location.search.match(/[?&]pasos=(\d{1,6})/);if(m){localStorage.setItem('erre_pasos',JSON.stringify({n:+m[1],at:Date.now(),d:today()}));history.replaceState(null,'',location.pathname);}}catch(e){}
+const r0=render;render=function(){
+  try{const raw=localStorage.getItem('erre_pasos');if(raw&&S.user&&S.role!=='coach'){const p=JSON.parse(raw);
+    if(Date.now()-p.at>60000){localStorage.removeItem('erre_pasos');}
+    else if(p.n>0&&p.n<=100000&&((S.steps||{})[p.d]||0)!==p.n){S.steps=S.steps||{};S.steps[p.d]=p.n;try{save();}catch(x){}if(!p.done){p.done=1;localStorage.setItem('erre_pasos',JSON.stringify(p));setTimeout(()=>{try{toast('👟 '+p.n.toLocaleString('es-CO')+' pasos registrados desde tu iPhone');}catch(x){}},400);}}}}catch(e){}
+  return r0.apply(this,arguments);};
+})();

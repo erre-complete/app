@@ -646,7 +646,7 @@ const wdOf=x=>(pd(x).getDay()+6)%7;
 const monOf=x=>addD(x,-wdOf(x));
 const diffD=(a,b)=>Math.round((pd(a)-pd(b))/86400000);
 const today=()=>toISO(new Date());
-const S = Object.assign({program:'complete',week:1,day:0,goal:'complete',swaps:{},logs:{},extras:{},cardio:{},tab:'inicio',tasks:{},exp:{},user:null,ob:null,off:0,cardioX:{},cm:'reloj',wm:'fa',warmFA:{},fb:{},chat:[],chatRead:0,elite:false,profile:false,call:null,rem:{train:{on:true,time:'06:30'},weigh:{on:false,time:'07:00'},breath:{on:false,time:'07:15'}},chatOpen:false,role:'client',cseg:'mensajes',sum:{},steps:{},stepGoal:8000,weights:{},prog:{seg:'resumen',range:30},start:monOf(today()),open:{warm:1,main:1,acc:1,cardio:1,calm:0}}, store.get('erre_state')||{});
+const S = Object.assign({program:'complete',week:1,day:0,goal:'complete',swaps:{},logs:{},extras:{},cardio:{},tab:'inicio',tasks:{},exp:{},user:null,ob:null,off:0,cardioX:{},cm:'reloj',wm:'fa',warmFA:{},fb:{},chat:[],chatRead:0,elite:false,profile:false,call:null,rem:{train:{on:true,time:'06:30'},weigh:{on:false,time:'07:00'},breath:{on:false,time:'07:15'}},chatOpen:false,role:'client',cseg:'mensajes',sum:{},steps:{},stepGoal:4000,weights:{},prog:{seg:'resumen',range:30},start:monOf(today()),open:{warm:1,main:1,acc:1,cardio:1,calm:0}}, store.get('erre_state')||{});
 S.sel=today();S.off=0;
 const save=()=>store.set('erre_state',S);
 const $=s=>document.querySelector(s);
