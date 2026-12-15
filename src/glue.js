@@ -2638,6 +2638,10 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
     L.push({t:'Tu salud',s:'Lo tenemos en cuenta al elegir tus ejercicios.',b:()=>lab('¿Tienes alguna molestia o lesión?')+chipsH('pain',['No','Sí'],f.pain)+(f.pain==='Sí'?(window.painZonesH?window.painZonesH(f):''):'')+(f.sex==='Mujer'?lab('¿Estás embarazada?')+chipsH('preg',['No','Sí'],f.preg)+(f.preg==='Sí'?lab('¿Cuántas semanas llevas?')+inp('pregW',f.pregW,'Semanas (1 a 42)')+lab('¿Tu médico/a te autorizó a hacer ejercicio?')+chipsH('pregOk',['Sí','Aún no'],f.pregOk)+'<p class="hint">Adaptamos tu entrenamiento, el cardio y la alimentación.</p>':''):'')+(full?lab('Cirugías o condiciones médicas')+area('medical',f.medical,'Si no tienes, déjalo en blanco'):''),ok:err});
     if(full) L.push({t:'Tu día a día',s:'',b:()=>lab('Sueño promedio')+chipsH('sleep',['Menos de 6 h','6-7 h','7-8 h','Más de 8 h'],f.sleep)+lab('Estrés')+chipsH('stress',['Bajo','Medio','Alto'],f.stress)+lab('Comidas al día')+chipsH('meals',['2','3','4','5 o más'],f.meals)+lab('Restricciones o alergias alimentarias')+area('diet',f.diet,'Si no tienes, déjalo en blanco'),ok:err});
     L.push({t:'Tu foto de inicio',s:'Opcional. Es privada: solo tú y el equipo de ERRE la ven. Dentro de unas semanas la comparas con tu avance. Puedes saltar este paso.',b:()=>obPhotos(),ok:()=>''});
+    if(o.plan==='complete'){
+      L.push({t:'¿Por qué quieres entrenar conmigo?',s:'Cuéntamelo con tus palabras. Me ayuda a armar tu programa.',b:()=>area('whyCoach',f.whyCoach,'Lo que quiero lograr y por qué es importante para mí'),ok:()=>(f.whyCoach||'').trim().length<5?'Cuéntame en una frase por qué quieres empezar.':''});
+      L.push({t:'Tu compromiso',s:'',b:()=>`<div class="cmt"><div class="cmt-h"><i>🤝</i><b>Compromiso mínimo de 3 meses</b></div><p>Complete es un acompañamiento personal: diseño tu programa, lo ajusto y lo reviso contigo. Los resultados llegan con constancia, por eso trabajamos juntos <b>mínimo 3 meses</b>.</p><button class="cmt-b${f.commit?' on':''}" data-cmt="1"><i>${f.commit?'✓':''}</i><span>Entiendo y acepto el compromiso de 3 meses</span></button></div>`,ok:()=>f.commit?'':'Para continuar, acepta el compromiso de 3 meses.'});
+    }
     L.push({t:'Tu plan está casi listo',s:'Revisa que todo esté bien y crea tu plan.',b:()=>obSummary(o),ok:()=>''});
     return L;
   }
@@ -8120,4 +8124,14 @@ const st=document.createElement('style');st.textContent=`.bkk{font-size:11px;let
   const sh0=shellHeader;shellHeader=function(){let h=sh0.apply(this,arguments);try{if(isB())h=h.replace(/<button class="pill[^"]*"[^>]*data-act="chat"[^>]*>[\s\S]*?<\/button>/,'');}catch(e){}return h;};
   /* Pantalla de acceso: sin banner de Complete */
   loginView=function(){try{if(localStorage.getItem('erre_inv')&&!LG._invSet){LG._invSet=true;if(!LG.mode)LG.mode='signup';}}catch(e){}return loginView0();};
+})();
+
+
+/* ===== Complete: compromiso de 3 meses y banner de invitación (15 dic) ===== */
+(function(){
+  const css=document.createElement('style');css.textContent='.cmt{background:var(--card,#fff);border:1px solid var(--line,#e5dfd5);border-radius:16px;padding:16px;margin-top:6px}.cmt-h{display:flex;align-items:center;gap:10px;margin-bottom:8px}.cmt-h i{font-style:normal;font-size:24px}.cmt-h b{font-size:17px}.cmt p{margin:0 0 14px;font-size:14px;line-height:1.5;color:var(--gray,#5A554E)}.cmt-b{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:1.5px solid var(--line,#d8d1c4);background:transparent;color:inherit;border-radius:12px;padding:13px;font:inherit;font-weight:600}.cmt-b i{font-style:normal;flex:0 0 24px;height:24px;border-radius:7px;border:2px solid var(--line,#bdb6a8);display:flex;align-items:center;justify-content:center;font-size:15px;color:#fff}.cmt-b.on{border-color:#C0392B}.cmt-b.on i{background:#C0392B;border-color:#C0392B}';document.head.appendChild(css);
+  document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-cmt]');if(!b||!S.ob)return;e.stopPropagation();const f=S.ob.form=S.ob.form||{};f.commit=!f.commit;S.ob.err='';save();render();},true);
+  const os=obSubmit;obSubmit=function(){const f=(S.ob&&S.ob.form)||{},cm=!!f.commit,wc=(f.whyCoach||'').trim();const r=os.apply(this,arguments);
+    try{if(cm&&S.user){S.user.data=S.user.data||{};S.user.data.commit={months:3,at:new Date().toISOString().slice(0,10)};if(wc)S.user.data.whyCoach=wc;save();}}catch(x){}return r;};
+  const lv=loginView;loginView=function(){const h=lv.apply(this,arguments);try{if(localStorage.getItem('erre_inv')&&LG.mode!=='forgot'&&LG.mode!=='code')return h.replace('</header>','</header><div class="invbn"><span>Invitación de Juanjo</span><b>Tu plan Complete se diseña a mano para ti</b><small>Crea tu cuenta y llena tu registro. Tu coach prepara tu rutina.</small></div>');}catch(e){}return h;};
 })();
