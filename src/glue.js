@@ -7963,3 +7963,51 @@ const st=document.createElement('style');st.textContent=`
 .xafoot{position:sticky;bottom:0;display:flex;gap:8px;margin:14px -16px 0;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:var(--bg,#F7F6F3);border-top:1px solid var(--line)}.xafoot .btn{flex:1;padding:13px}.xafoot .btn.solid{flex:2}
 `;document.head.appendChild(st);
 })();
+
+/* ===== Inicio: tarjeta Entrenar premium oscura (15 dic) ===== */
+(function(){
+const st=document.createElement('style');st.textContent=`
+.tcard.tmain.nw,#ihmmain .tcard.tmain.nw{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:12px!important;background:#1C1B19!important;border:0!important;border-radius:22px!important;padding:18px 18px 16px!important;margin:0 0 10px!important;text-align:left!important}
+.tmain.nw .bar,.tmain.nw .st,.tmain.nw .tb{display:none!important}
+.tmain.nw .nwh{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.tmain.nw .nwk{font-size:11px;letter-spacing:.1em;font-weight:700;color:#E8877C!important}
+.tmain.nw .nwc{font-size:12px;background:#2D2B28;border-radius:99px;padding:5px 11px;color:#E6E1D8!important;font-weight:600}
+.tmain.nw .nwt{font:800 26px/1.1 Archivo,Inter,sans-serif;color:#fff!important;letter-spacing:-.01em}
+.tmain.nw .nwm{display:flex;gap:7px;flex-wrap:wrap}
+.tmain.nw .nwm i{font-style:normal;font-size:12px;font-weight:600;padding:5px 10px;border-radius:99px;background:#2D2B28;color:#C9C3B8!important}
+.tmain.nw .nwm i.ok{background:#25402F;color:#9ED8B3!important}
+.tmain.nw .nwp{display:flex;gap:6px}.tmain.nw .nwp u{flex:1;height:5px;border-radius:3px;background:#3A3733;text-decoration:none}.tmain.nw .nwp u.ok{background:#C9352A}.tmain.nw .nwp u.pt{background:#D9A441}
+.tmain.nw .nwb{display:block;text-align:center;background:#C9352A;color:#fff!important;border-radius:14px;padding:14px;font-size:16px;font-weight:700}
+.tmain.nw.gd .nwb{background:#2E9D6B}.tmain.nw.gd .nwp u.ok{background:#2E9D6B}
+`;document.head.appendChild(st);
+const WD=/^(lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo)$/i;
+function fix(){try{
+  if(S.role==='coach'||S.tab!=='inicio')return;
+  document.querySelectorAll('.tcard.tmain:not(.nw)').forEach(b=>{
+    const t=(b.querySelector('b')||{}).textContent||'',st=(b.querySelector('.st')||{}).textContent||'';
+    if(!t||st.trim()==='–')return;
+    const p=t.split(' · ').map(x=>x.trim());let chip=p[0],title=p.slice(1).join(' · ');
+    if(p.length>2&&WD.test(p[1])){chip=p[0]+' · '+p[1];title=p.slice(2).join(' · ');}
+    if(!title){title=p[0];chip='Hoy';}
+    let g={gs:[],done:0,total:0,part:false};try{g=trainGroups();}catch(e){}
+    const NM={g_fuerza:'Fuerza',g_cardio:'Cardio',g_calm:'Calma'},gd=g.total>0&&g.done>=g.total;
+    const cta=gd?'Entreno completo ✓':(g.done>0||g.part)?'Continuar entreno':'Empezar entreno';
+    b.classList.add('nw');if(gd)b.classList.add('gd');
+    b.insertAdjacentHTML('beforeend',`<span class="nwh"><span class="nwk">${S.sel===today()?'ENTRENAR HOY':'ENTRENAR'}</span><span class="nwc">${esc(chip)}</span></span><span class="nwt">${esc(title)}</span>${g.gs.length?`<span class="nwm">${g.gs.map(x=>`<i class="${x.ok?'ok':''}">${x.ok?'✓ ':''}${NM[x.g]||''}</i>`).join('')}</span><span class="nwp">${g.gs.map(x=>`<u class="${x.ok?'ok':x.part?'pt':''}"></u>`).join('')}</span>`:''}<span class="nwb">${cta}</span>`);
+  });}catch(e){console.warn(e);}}
+const r1=render;render=function(){const r=r1.apply(this,arguments);try{fix();setTimeout(fix,0);}catch(e){}return r;};
+})();
+
+/* ===== Alimentación: filtros de cultura dentro de la hoja de añadir comida (15 dic) ===== */
+(function(){
+const st=document.createElement('style');st.textContent='#app>.alcul{display:none!important}#al6pick .alcul{padding:0 0 10px}';document.head.appendChild(st);
+function addChips(o){try{
+  if(!o||o.querySelector('.alcul'))return;const sec=o.querySelector('.al6sec');if(!sec||!window.AL_CULS||!window.AL_CUL)return;
+  const cur=S.alcul||'all',have=AL_CULS.filter(c=>Object.values(AL_CUL).includes(c[0]));if(!have.length)return;
+  const k=(o.querySelector('[data-m]')||{dataset:{}}).dataset.m||'';o.dataset.m=k;
+  sec.insertAdjacentHTML('beforebegin',`<div class="alcul"><button class="${cur==='all'?'on':''}" data-alcul="all">🍽 Todas</button>${have.map(c=>`<button class="${cur===c[0]?'on':''}" data-alcul="${c[0]}">${c[1]} ${c[2]}</button>`).join('')}</div>`);
+}catch(e){console.warn(e);}}
+new MutationObserver(ms=>{ms.forEach(m=>m.addedNodes.forEach(n=>{if(n.id==='al6pick')addChips(n);}));}).observe(document.body,{childList:true});
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('#al6pick [data-alcul]');if(!t)return;const k=(document.getElementById('al6pick')||{dataset:{}}).dataset.m;
+  setTimeout(()=>{try{const b=document.querySelector(`.al6[data-m="${k}"] .al6add`);if(b)b.click();}catch(x){}},80);},true);
+})();
