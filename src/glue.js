@@ -6682,7 +6682,7 @@ function cycWeek(date){const mon=monOf(date),days=[];for(let i=0;i<7;i++){const 
   if(!nh||!nl){h=0;l=0;}else{const sp=h*nh,sn=l*nl;if(sp>sn)h=h*sn/sp;else l=l*sp/sn;}
   days.forEach(x=>{x.pct=x.t==='alto'?h:x.t==='bajo'?-l:0;});return days;}
 function cycToday(date){date=date||alDKey();if(!cycOn())return null;const w=cycWeek(date),x=w.find(q=>q.d===date);return x?Object.assign({week:w},x):null;}
-window.cycToday=cycToday;
+window.cycToday=cycToday;window.cycSwitch=()=>cycSwitch();window.cycOn=cycOn;
 const at1=alTargets;alTargets=function(raw){const T=at1.apply(this,arguments);if(raw)return T;try{const c=cycToday();if(!c||!c.pct)return T;
   const kc=Math.round(T.kc*(1+c.pct/100)/10)*10,dk=kc-T.kc,C=Math.max(40,T.C+Math.round(dk/4));return Object.assign({},T,{kc,C,cyc:{t:c.t,dk}});}catch(e){return T;}};
 const TL={alto:['Día de carga de carbos','⚡','#E8703A'],medio:['Día base','⚖️','#8A8478'],bajo:['Día ligero de carbos','🌿','#4E7D63']};
@@ -7752,3 +7752,12 @@ const st=document.createElement('style');st.textContent=`
 `;document.head.appendChild(st);
 window.__mdPatterns=patterns;
 })();
+
+/* ===== Interruptor del ciclado de carbohidratos en Perfil > Mis metas (se había quitado de Alimentación) ===== */
+(function(){
+const pv=profileView;profileView=function(){let h=pv.apply(this,arguments);try{
+  if(S.role==='coach'||typeof window.cycSwitch!=='function'||h.includes('data-act="cyctog"'))return h;
+  const re=/(<details class="sec acc" data-pk="Mis metas"[^>]*>[\s\S]*?<div class="accbody">[\s\S]*?)(<\/div><\/details>)/;
+  if(!re.test(h))return h;return h.replace(re,(m,a,b)=>a+window.cycSwitch()+b);}catch(e){return h;}};
+})();
+(function(){const st=document.createElement('style');st.textContent='#pfxov .cycs{margin:12px 0 0}';document.head.appendChild(st);})();
