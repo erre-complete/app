@@ -7612,3 +7612,6 @@ const st=document.createElement('style');st.textContent=`.rmc{display:flex;align
 .cbdg.alto{background:#E8703A;border-color:#E8703A}.cbdg.bajo{background:#4E7D63;border-color:#4E7D63}.cbdg.medio{width:7px;height:7px;right:0;bottom:0;background:var(--gray,#8A8478);border:0;opacity:.6}
 .cblg{display:flex;justify-content:center;gap:14px;margin-top:8px;font-size:11px;color:var(--gray)}.cblg span{display:inline-flex;align-items:center;gap:5px}.cblg .cbdg{position:static;width:14px;height:14px;font-size:9px}.cblg .cbdg.medio{width:7px;height:7px}
 `;document.head.appendChild(st);})();
+
+/* Descanso visible dentro de la pantalla de entrenamiento (z-index por encima de las hojas) */
+(function(){const st=document.createElement('style');st.textContent='.timer{z-index:9900!important}body:has(#nmtg) .timer{bottom:calc(14px + env(safe-area-inset-bottom))!important}';document.head.appendChild(st);})();
