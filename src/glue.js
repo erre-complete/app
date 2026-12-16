@@ -8484,3 +8484,22 @@ const st=document.createElement('style');st.textContent=`
 .cphd{border:1px solid #DCD6CC;border-radius:14px;background:var(--card,#FBFAF8);margin:0 0 8px;overflow:hidden}.cphd>summary{list-style:none;cursor:pointer;padding:13px 14px;font:600 14px Archivo,sans-serif;display:flex;justify-content:space-between}.cphd>summary::-webkit-details-marker{display:none}.cphd>summary:after{content:'▾';color:#5A554E}.cphd[open]>summary:after{content:'▴'}.cphd-b{padding:0 12px 12px}.cphd-b .sec{border:0;padding:0;margin:0;background:none;box-shadow:none}
 `;document.head.appendChild(st);
 })();
+
+/* ===== "Necesitan tu atención": notas del cliente en ejercicios y al final del entreno (16 dic) ===== */
+(function(){
+const PAIN=/duel|dolor|molest|lesi[oó]n|punz|tir[oó]n|pellizc|inflam|hinch|ardor|me quema|me da[nñ]/i;
+const nid=(cid,k,d,t)=>'n|'+cid+'|'+k+'|'+d+'|'+String(t).slice(0,40);
+const cut=(t,n)=>{t=String(t||'').replace(/\s+/g,' ').trim();return t.length>n?t.slice(0,n-1)+'…':t;};
+const h0=cpHomeData;cpHomeData=function(){const r=h0.apply(this,arguments);try{
+  const H=CP.home||{},tdy=today(),dis=cpDisGet(),since=addD(tdy,-14),by={};
+  const add=(cid,k,d,who,t)=>{if(!r.nm[cid]||!t||d<since)return;const id=nid(cid,k,d,t);if(dis[id])return;(by[cid]=by[cid]||[]).push({id,d,who,t:String(t)});};
+  (H.cd||[]).forEach(x=>{if(x.key!=='excom')return;Object.keys(x.value||{}).forEach(eid=>(x.value[eid]||[]).forEach(c=>add(x.client_id,'e'+eid,c.d,(E[eid]||{}).n||eid,c.t)));});
+  (H.fb||[]).forEach(f=>{if(f.feel==='molestia')return;const g=GRN[f.grp]||f.grp;if(f.note)add(f.client_id,'f'+f.grp,f.log_date,g+' (al terminar)',f.note);if(f.skip_reason)add(f.client_id,'s'+f.grp,f.log_date,g+' (no hizo todo)',f.skip_reason);});
+  window.__notesGrp=window.__notesGrp||{};const out=[];
+  Object.keys(by).forEach(cid=>{const L=by[cid].sort((a,b)=>a.d<b.d?1:-1),pain=L.some(x=>PAIN.test(x.t)),key=cid+'|notes|'+L.map(x=>x.id).join('~').length+'|'+L[0].id;window.__notesGrp[key]=L.map(x=>x.id);
+    const sh=L.slice(0,3).map(x=>x.who+': “'+cut(x.t,70)+'”').join(' · ')+(L.length>3?' · +'+(L.length-3)+' más':'');
+    out.push({s:pain?0:1,k:key,cid,t:pain?'Dejó una nota con dolor o molestia':(L.length===1?'Dejó una nota':'Dejó '+L.length+' notas'),q:sh});});
+  r.al=out.concat(r.al).sort((a,b)=>a.s-b.s);
+}catch(e){console.warn('notas',e);}return r;};
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-act="cpdis"]');if(!t)return;const ids=(window.__notesGrp||{})[t.dataset.k];if(!ids)return;const o=cpDisGet();ids.forEach(i=>o[i]=Date.now());cpDisSet(o);setTimeout(()=>{try{coachRender();}catch(x){}},0);},true);
+})();
