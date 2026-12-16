@@ -775,7 +775,7 @@ function trainView(){
    ${g.k==='g_fuerza'?'<button class="btn" data-act="cirhome" style="width:100%;margin-top:12px">⏱ Cronómetro y temporizador</button>':''}
    ${(()=>{const f=S.fb[fbKey(g.k)];
      if(f)return `<div class="fbdone"><i>✓</i><span><b>${GT[g.k][0]} finalizado</b>${f.rpe?`Intensidad <i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${RC[f.rpe-1]};margin:0 2px 0 0;background-color:${RC[f.rpe-1]}"></i>${f.rpe}/10 · ${INT(f.rpe)}`:''}${f.feel?` · ${f.feel}`:''}${f.dur?` · ${f.dur} min`:''}</span></div><button class="btn" data-act="fbedit" data-g="${g.k}" style="width:100%;margin-top:10px">Editar feedback</button><button class="btn solid" data-act="gback" style="width:100%;margin-top:10px;padding:14px">Volver a la rutina de hoy</button>`;
-     return g.ct?`<button class="btn solid" data-act="fbopen" data-g="${g.k}" style="width:100%;margin-top:16px;padding:14px">Finalizar ${GT[g.k][1]}</button>`:`<button class="btn" data-act="gback" style="width:100%;margin-top:16px">Volver a la rutina de hoy</button>`;})()}`;}}
+     return g.ct?`<button class="btn solid" data-act="fbopen" data-g="${g.k}" style="width:100%;margin-top:16px;padding:14px">Finalizar ${GT[g.k][1]}</button>`:(g.k==='g_cardio'||g.k==='g_calm')?`<button class="btn solid" data-act="fbopen" data-g="${g.k}" style="width:100%;margin-top:16px;padding:14px">Finalizar ${GT[g.k][1]}</button><button class="btn" data-act="gback" style="width:100%;margin-top:8px">Volver a la rutina de hoy</button>`:`<button class="btn" data-act="gback" style="width:100%;margin-top:16px">Volver a la rutina de hoy</button>`;})()}`;}}
   return `
    ${calendar()}
    ${mesoLine()}

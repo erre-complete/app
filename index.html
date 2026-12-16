@@ -981,7 +981,7 @@ function trainView0(){
    ${g.k==='g_fuerza'?'<button class="btn" data-act="cirhome" style="width:100%;margin-top:12px">⏱ Cronómetro y temporizador</button>':''}
    ${(()=>{const f=S.fb[fbKey(g.k)];
      if(f)return `<div class="fbdone"><i>✓</i><span><b>${GT[g.k][0]} finalizado</b>${f.rpe?`Intensidad <i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${RC[f.rpe-1]};margin:0 2px 0 0;background-color:${RC[f.rpe-1]}"></i>${f.rpe}/10 · ${INT(f.rpe)}`:''}${f.feel?` · ${f.feel}`:''}${f.dur?` · ${f.dur} min`:''}</span></div><button class="btn" data-act="fbedit" data-g="${g.k}" style="width:100%;margin-top:10px">Editar feedback</button><button class="btn solid" data-act="gback" style="width:100%;margin-top:10px;padding:14px">Volver a la rutina de hoy</button>`;
-     return g.ct?`<button class="btn solid" data-act="fbopen" data-g="${g.k}" style="width:100%;margin-top:16px;padding:14px">Finalizar ${GT[g.k][1]}</button>`:`<button class="btn" data-act="gback" style="width:100%;margin-top:16px">Volver a la rutina de hoy</button>`;})()}${gRstBtn(g.k)}`;}}
+     return g.ct?`<button class="btn solid" data-act="fbopen" data-g="${g.k}" style="width:100%;margin-top:16px;padding:14px">Finalizar ${GT[g.k][1]}</button>`:(g.k==='g_cardio'||g.k==='g_calm')?`<button class="btn solid" data-act="fbopen" data-g="${g.k}" style="width:100%;margin-top:16px;padding:14px">Finalizar ${GT[g.k][1]}</button><button class="btn" data-act="gback" style="width:100%;margin-top:8px">Volver a la rutina de hoy</button>`:`<button class="btn" data-act="gback" style="width:100%;margin-top:16px">Volver a la rutina de hoy</button>`;})()}${gRstBtn(g.k)}`;}}
   return `
    ${calendar()}
    ${mesoLine()}
@@ -3380,9 +3380,11 @@ document.addEventListener('click',e=>{
   if(a==='done'){const L=S.logs[t.dataset.k]||[],s=+t.dataset.s,l=L[s]||{};if(!l.done&&!l.rpe){e.stopPropagation();e.preventDefault();rpeOpen(t.dataset.k,s,true);return;}}
   else if(a==='prestart'){const k=t.dataset.b;if(S.tw!==k||S.tgD!==today()){S.tw=k;S.tgAt=Date.now();S.tgD=today();}}
   else if(a==='ipgo'){e.stopPropagation();S.tab='entrenar';S.tg=S.tw;save();render();window.scrollTo(0,0);}
-  else if(a==='ipdel'){e.stopPropagation();{const nn=gRstN(S.tw);if(!confirm(nn?'Llevas '+nn+(nn===1?' serie registrada':' series registradas')+'. Si descartas el entrenamiento se perderá todo tu progreso y no se puede recuperar. Para seguir después, toca "Volver": tu progreso queda guardado.\n\n¿Descartar y perder el progreso?':'¿Descartar este entrenamiento en curso?\n\nSe perderá el progreso de esta sesión y no se puede recuperar.'))return;}
-    const d=DAYS[S.day];if(d){const pre=S.sel+'|'+d.id+'|';S._logsDel=true;Object.keys(S.logs).forEach(k=>{if(k.indexOf(pre)===0)delete S.logs[k];});}
-    S.tw=null;S.tgAt=null;if(S.tg===S.tw)S.tg=null;S.tg=null;save();render();}
+  else if(a==='ipdel'){e.stopPropagation();const gw=S.tw,nn=gRstN(gw);
+    dgConfirm({title:'Descartar este entrenamiento',body:(nn?'Llevas '+nn+(nn===1?' serie registrada':' series registradas')+' en este bloque. Si descartas, se pierden. Lo demás del día no se toca.\n\nPara seguir después, usa "Volver": tu progreso queda guardado.':'Se descarta el entrenamiento en curso. Lo demás del día no se toca.'),ok:'Descartar'}).then(okk=>{if(!okk)return;
+      const d=DAYS[S.day];if(d){const bak={};(GBX[gw]||[]).forEach(b=>{const pre=S.sel+'|'+d.id+'|'+b+'|';Object.keys(S.logs||{}).forEach(k=>{if(k.indexOf(pre)===0){bak[k]=S.logs[k];S._logsDel=true;delete S.logs[k];}});});
+        try{localStorage.setItem('erre_logs_trash',JSON.stringify({at:Date.now(),logs:bak}));}catch(x){}}
+      S.tw=null;S.tgAt=null;S.tg=null;save();render();});}
 },true);
 setInterval(()=>{try{const b=document.querySelector('.ipbar em');if(b&&S.tgAt)b.textContent=ipTime();}catch(e){}},1000);
 
@@ -3845,12 +3847,12 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-act]
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}
 
 /* ---------- aviso de versión nueva ---------- */
-const APP_VER='15dec-1533';
+const APP_VER='16dec-1032';
 let NEWV=false,_pcT=0,_away=0,_hidAt=0;document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')_hidAt=Date.now();else if(_hidAt){_away=Date.now()-_hidAt;_hidAt=0;setTimeout(()=>{_away=0;},8000);}});
 async function pwaHard(){try{const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)));}catch(e){}try{const r=await navigator.serviceWorker.getRegistration();if(r)await r.update();}catch(e){}location.replace(location.pathname+'?u='+Date.now());}
 try{if(/[?&]u=\d+/.test(location.search))history.replaceState(history.state,'',location.pathname+location.hash);}catch(e){}
 function pwaBanner(){if(document.getElementById('pwaUp'))return;const d=document.createElement('div');d.id='pwaUp';d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));width:calc(100% - 24px);max-width:456px;z-index:90;display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;background:var(--btn,var(--ink,#1C1B19));color:#fff;box-shadow:0 6px 20px rgba(0,0,0,.25)';d.innerHTML='<span style="flex:1;font-size:13px;line-height:1.35"><b style="display:block;font-size:14px">Hay una versión nueva</b>Actualiza para ver lo último.</span><button id="pwaUpB" style="border:0;border-radius:99px;padding:9px 14px;font-weight:700;background:var(--red,#C0392B);color:#fff;cursor:pointer">Actualizar</button><button id="pwaUpX" aria-label="Luego" style="border:0;background:transparent;color:#bbb;padding:6px;cursor:pointer">✕</button>';document.body.appendChild(d);document.getElementById('pwaUpB').onclick=()=>pwaHard();document.getElementById('pwaUpX').onclick=()=>d.remove();}
-async function pwaCheck(){try{if(!navigator.onLine||location.protocol==='file:')return;const r=await fetch('index.html?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text(),m=t.match(/const APP_VER='([^']+)'/);if(m&&m[1]!==APP_VER&&m[1]!=='15dec-1533'){if((performance.now()<25000||_away>=20000)&&!sessionStorage.getItem('erre_rl_'+m[1])){sessionStorage.setItem('erre_rl_'+m[1],'1');pwaHard();return;}NEWV=true;pwaBanner();}else if(m){NEWV=false;}}catch(e){}}
+async function pwaCheck(){try{if(!navigator.onLine||location.protocol==='file:')return;const r=await fetch('index.html?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text(),m=t.match(/const APP_VER='([^']+)'/);if(m&&m[1]!==APP_VER&&m[1]!=='16dec-1032'){if((performance.now()<25000||_away>=20000)&&!sessionStorage.getItem('erre_rl_'+m[1])){sessionStorage.setItem('erre_rl_'+m[1],'1');pwaHard();return;}NEWV=true;pwaBanner();}else if(m){NEWV=false;}}catch(e){}}
 const pwaCheckT=()=>{const n=Date.now();if(n-_pcT<5000)return;_pcT=n;pwaCheck();};
 setTimeout(pwaCheckT,1500);setInterval(pwaCheck,45*1000);['visibilitychange','focus','pageshow','online'].forEach(ev=>window.addEventListener(ev,()=>{if(document.visibilityState==='visible')pwaCheckT();}));
 setInterval(()=>{try{if(!NEWV)return;document.querySelectorAll('.top .who small, .top small').forEach(s=>{if(s.querySelector('.newv'))return;const b=document.createElement('button');b.className='newv';b.setAttribute('data-act','pwaup');b.textContent='● Nueva versión';s.appendChild(b);});}catch(e){}},800);
