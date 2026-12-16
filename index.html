@@ -2232,7 +2232,7 @@ function realDB(){
         sb.from('chat_messages').select('id,sender_id,kind,body,created_at').eq('client_id',cid).order('created_at').then(ok),
         sb.from('calls').select('starts_at').eq('client_id',cid).gte('starts_at',new Date(Date.now()-36e5).toISOString()).order('starts_at').limit(1).then(ok),
         sb.from('progress_photos').select('month,angle,taken_at').eq('client_id',cid).then(ok)]);
-      let extra=[];try{extra=ok(await sb.from('client_data').select('key,value').eq('client_id',cid).in('key',['wnotes','sleep','excom','coachcom','logs','swaps','extras','cardio','cardioX','warmFA','fb','user','tasks','prefs','ctasks','freeOk','prio','alimplan','sore','rec','refw']));}catch(e){}
+      let extra=[];try{extra=ok(await sb.from('client_data').select('key,value').eq('client_id',cid).in('key',['wnotes','sleep','excom','coachcom','logs','swaps','extras','cardio','cardioX','warmFA','fb','user','tasks','prefs','ctasks','freeOk','prio','alimplan','sore','rec','refw','bolt']));}catch(e){}
       const xv=k=>((extra.find(r=>r.key===k)||{}).value)||{};
       const data={};extra.forEach(r=>data[r.key]=r.value);
       return {profile,weights,steps,fb,chat,data,photos,call:calls[0]||null,wnotes:xv('wnotes'),sleep:xv('sleep'),excom:xv('excom')};
@@ -3847,12 +3847,12 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-act]
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}
 
 /* ---------- aviso de versión nueva ---------- */
-const APP_VER='16dec-1134';
+const APP_VER='16dec-1148';
 let NEWV=false,_pcT=0,_away=0,_hidAt=0;document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')_hidAt=Date.now();else if(_hidAt){_away=Date.now()-_hidAt;_hidAt=0;setTimeout(()=>{_away=0;},8000);}});
 async function pwaHard(){try{const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)));}catch(e){}try{const r=await navigator.serviceWorker.getRegistration();if(r)await r.update();}catch(e){}location.replace(location.pathname+'?u='+Date.now());}
 try{if(/[?&]u=\d+/.test(location.search))history.replaceState(history.state,'',location.pathname+location.hash);}catch(e){}
 function pwaBanner(){if(document.getElementById('pwaUp'))return;const d=document.createElement('div');d.id='pwaUp';d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));width:calc(100% - 24px);max-width:456px;z-index:90;display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;background:var(--btn,var(--ink,#1C1B19));color:#fff;box-shadow:0 6px 20px rgba(0,0,0,.25)';d.innerHTML='<span style="flex:1;font-size:13px;line-height:1.35"><b style="display:block;font-size:14px">Hay una versión nueva</b>Actualiza para ver lo último.</span><button id="pwaUpB" style="border:0;border-radius:99px;padding:9px 14px;font-weight:700;background:var(--red,#C0392B);color:#fff;cursor:pointer">Actualizar</button><button id="pwaUpX" aria-label="Luego" style="border:0;background:transparent;color:#bbb;padding:6px;cursor:pointer">✕</button>';document.body.appendChild(d);document.getElementById('pwaUpB').onclick=()=>pwaHard();document.getElementById('pwaUpX').onclick=()=>d.remove();}
-async function pwaCheck(){try{if(!navigator.onLine||location.protocol==='file:')return;const r=await fetch('index.html?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text(),m=t.match(/const APP_VER='([^']+)'/);if(m&&m[1]!==APP_VER&&m[1]!=='16dec-1134'){if((performance.now()<25000||_away>=20000)&&!sessionStorage.getItem('erre_rl_'+m[1])){sessionStorage.setItem('erre_rl_'+m[1],'1');pwaHard();return;}NEWV=true;pwaBanner();}else if(m){NEWV=false;}}catch(e){}}
+async function pwaCheck(){try{if(!navigator.onLine||location.protocol==='file:')return;const r=await fetch('index.html?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text(),m=t.match(/const APP_VER='([^']+)'/);if(m&&m[1]!==APP_VER&&m[1]!=='16dec-1148'){if((performance.now()<25000||_away>=20000)&&!sessionStorage.getItem('erre_rl_'+m[1])){sessionStorage.setItem('erre_rl_'+m[1],'1');pwaHard();return;}NEWV=true;pwaBanner();}else if(m){NEWV=false;}}catch(e){}}
 const pwaCheckT=()=>{const n=Date.now();if(n-_pcT<5000)return;_pcT=n;pwaCheck();};
 setTimeout(pwaCheckT,1500);setInterval(pwaCheck,45*1000);['visibilitychange','focus','pageshow','online'].forEach(ev=>window.addEventListener(ev,()=>{if(document.visibilityState==='visible')pwaCheckT();}));
 setInterval(()=>{try{if(!NEWV)return;document.querySelectorAll('.top .who small, .top small').forEach(s=>{if(s.querySelector('.newv'))return;const b=document.createElement('button');b.className='newv';b.setAttribute('data-act','pwaup');b.textContent='● Nueva versión';s.appendChild(b);});}catch(e){}},800);
@@ -10442,6 +10442,79 @@ try{COMU_OWNERS.length=0;}catch(e){}
 const cc=cpComuPage;cpComuPage=function(){let h=cc.apply(this,arguments);
   try{h=h.replace('Borrador · solo tú lo ves',(COMU||[]).filter(x=>!x.opt_out).length+' participan').replace(/<div class="note" style="margin-top:12px"><b>Cómo se suma:<\/b>[\s\S]*?<\/div>/,'<div class="note" style="margin-top:12px"><b>Cómo se suma:</b> entreno completo +10 · comidas del día registradas +4 · peso +2 · meta de pasos +2 · hábitos y respiración hasta +5 por día. Premia constancia, no comer menos. Solo aparecen quienes crearon su perfil de comunidad. Los retos se administran en Inicio.</div>');}catch(e){}
   return h;};
+})();
+
+/* ===== BOLT: tolerancia al CO2 en Respiración (16 dic) ===== */
+(function(){
+if(!SLICES.includes('bolt'))SLICES.push('bolt');
+const COLB='#3F6B86',CTX={ok:['✅','En reposo: ayunas o 2 h+ después de comer'],comi:['🍽️','Comí hace menos de 2 h'],entr:['🏋️','Vengo de entrenar (menos de 1 h)']};
+const B={st:'home',ctx:'ok',tm:null,t0:0,pe:0,res:null};
+const all=()=>{S.bolt=S.bolt&&typeof S.bolt==='object'?S.bolt:{};return S.bolt;};
+const flat=()=>{const o=all(),r=[];Object.keys(o).sort().forEach(d=>(o[d]||[]).forEach(e=>r.push({d,s:e.s,ctx:e.ctx||'ok',at:e.at||''})));return r;};
+const fd=d=>{try{return fmtL(d).split(',').slice(-1)[0].trim();}catch(e){return d;}};
+function tier(s){return s>=40?['Muy buen nivel','#2E8B57']:s>=30?['Buen nivel','#3F8F6B']:s>=20?['En camino','#B7791F']:['Punto de partida','#5B6B86'];}
+function chart(L,w,h){if(L.length<2)return '';w=w||300;h=h||110;const mx=Math.max(45,...L.map(x=>x.s))+5,pad=14,n=L.length,X=i=>pad+(w-2*pad)*(n===1?.5:i/(n-1)),Y=v=>h-pad-(h-2*pad)*v/mx;
+  const ref=Y(40);return `<svg viewBox="0 0 ${w} ${h}" class="blch"><line x1="${pad}" x2="${w-pad}" y1="${ref}" y2="${ref}" stroke="#2E8B57" stroke-dasharray="4 4" opacity=".5"/><text x="${w-pad}" y="${ref-3}" text-anchor="end" font-size="9" fill="#2E8B57">40 s</text>
+  <polyline fill="none" stroke="${COLB}" stroke-width="2.5" stroke-linejoin="round" points="${L.map((x,i)=>X(i)+','+Y(x.s)).join(' ')}"/>${L.map((x,i)=>`<circle cx="${X(i)}" cy="${Y(x.s)}" r="4.5" fill="${x.ctx==='ok'?COLB:'#fff'}" stroke="${COLB}" stroke-width="2"/>`).join('')}</svg>`;}
+function lastOk(){const L=flat().filter(x=>x.ctx==='ok');return L[L.length-1]||null;}
+function cardHTML(){const l=lastOk(),all_=flat();
+  return `<button class="bltc" data-act="boltopen"><span class="bltI">🫁</span><div><b>Tolerancia al CO₂ · BOLT</b><small>${l?`Tu último: <u>${l.s} s</u> · ${fd(l.d)}`:'Mide cuánto aguantas con calma · 1 vez por semana'}</small></div><i>›</i></button>`;}
+const GUIDE=`<details class="blg"><summary>Cuándo medirlo y cuándo no</summary>
+<p><b>Mejor momento:</b> en la mañana, sentado, después de 5 minutos de reposo.</p>
+<p><b>En ayunas:</b> sí, es el momento ideal.</p>
+<p><b>Después de comer:</b> espera mínimo 2 horas. Con el estómago lleno el diafragma se mueve menos y el número sale más bajo.</p>
+<p><b>Antes de entrenar:</b> mejor no. La activación del cuerpo cambia el resultado.</p>
+<p><b>Después de entrenar:</b> espera al menos 1 hora. Si lo haces antes, la app lo guarda marcado y no lo compara.</p>
+<p><b>Cuántas veces:</b> 1 vez por semana, siempre a la misma hora. 1 intento (máximo 2, con 3 minutos de reposo entre ellos). Los cambios reales se ven cada 4 a 6 semanas.</p>
+<p class="blw">Seguridad: sin respirar rápido ni profundo antes de aguantar. Nunca en el agua, manejando ni de pie. Si te mareas, respira normal. No es un diagnóstico ni reemplaza a un profesional de la salud.</p></details>`;
+function homeHTML(){const L=flat(),l=lastOk(),ok=L.filter(x=>x.ctx==='ok'),prev=ok.length>1?ok[ok.length-2]:null,dl=l&&prev?l.s-prev.s:null;
+  return `<div class="blhero"><small>${l?'Tu último BOLT':'Aún no has medido'}</small><b>${l?l.s+' s':'—'}</b>${l?`<em style="color:${tier(l.s)[1]}">${tier(l.s)[0]}${dl!==null?` · ${dl>0?'+':''}${dl} s vs. la vez anterior`:''}</em>`:'<em>Tu primera medición es tu punto de partida</em>'}</div>
+  ${chart(L)}
+  <div class="bll">Cómo estás ahora</div>
+  <div class="blcx">${Object.keys(CTX).map(k=>`<button class="blc${B.ctx===k?' on':''}" data-act="boltctx" data-k="${k}"><span>${CTX[k][0]}</span>${CTX[k][1]}</button>`).join('')}</div>
+  ${B.ctx!=='ok'?`<div class="blnote">Se guarda, pero marcado con círculo vacío y no se compara con tus otras mediciones. Para que sea justo, mídelo en reposo.</div>`:''}
+  <button class="btn solid blgo" data-act="boltgo">Empezar medición</button>
+  ${GUIDE}
+  ${L.length?`<div class="bll" style="margin-top:14px">Historial</div>${L.slice().reverse().slice(0,12).map(x=>`<div class="blrow"><span>${fd(x.d)}</span><b>${x.s} s</b><i>${CTX[x.ctx]?CTX[x.ctx][0]:''}</i></div>`).join('')}`:''}`;}
+function prepHTML(){return `<div class="blst"><small>Paso 1 de 2 · Prepara</small><b id="blpt">Respira suave</b><div class="blorb"><i id="blor"></i><span id="blot">Inhala</span></div><p id="blpp">Ronda 1 de 3 · inhala 4 s, exhala 6 s por la nariz, sin forzar</p><button class="btn" data-act="boltback">Cancelar</button></div>`;}
+function holdHTML(){return `<div class="blst"><small>Paso 2 de 2 · Aguanta</small><b>Exhala normal, tapa la nariz y empieza</b><div class="blorb big"><span id="blsec">0</span></div><p id="blhp">Cuando termines de exhalar con calma, toca empezar. No inhales antes.</p><button class="btn solid blgo" id="blmain" data-act="boltstart">Ya exhalé, empezar</button><button class="btn" data-act="boltback">Cancelar</button></div>`;}
+function resHTML(){const r=B.res,t=tier(r.s),L=flat(),ok=L.filter(x=>x.ctx==='ok'),prev=r.ctx==='ok'&&ok.length>1?ok[ok.length-2]:null,dl=prev?r.s-prev.s:null;
+  return `<div class="blhero"><small>Tu BOLT de hoy</small><b>${r.s} s</b><em style="color:${t[1]}">${t[0]}${dl!==null?` · ${dl>0?'+':''}${dl} s vs. la vez anterior`:''}</em></div>${chart(L)}
+  <p class="blnote blok">Ya quedó guardado. Ahora respira normal por la nariz durante 1 minuto. Los cambios reales se ven en semanas, no de un día para otro.</p>
+  ${r.s>=120?'<p class="blnote">Se detuvo a los 2 minutos por seguridad.</p>':''}
+  <button class="btn solid blgo" data-act="boltdone">Listo</button>`;}
+function paint(){const o=document.getElementById('nmbolt');if(!o)return;const c=o.querySelector('.nmc');if(!c)return;const sc=c.scrollTop;c.innerHTML=B.st==='home'?homeHTML():B.st==='prep'?prepHTML():B.st==='hold'?holdHTML():resHTML();c.scrollTop=B.st==='home'?sc:0;}
+function stop(){if(B.tm){clearInterval(B.tm);B.tm=null;}}
+function open(){stop();B.st='home';B.res=null;nmOpen('nmbolt','Tolerancia al CO₂ · BOLT',homeHTML(),'blsh');}
+function prep(){stop();B.st='prep';paint();B.t0=Date.now();
+  B.tm=setInterval(()=>{if(!document.getElementById('nmbolt')){stop();return;}const e=(Date.now()-B.t0)/1000;if(e>=30){stop();B.st='hold';paint();return;}
+    const r=Math.floor(e/10),p=e%10,inh=p<4,orb=document.getElementById('blor'),tx=document.getElementById('blot'),pp=document.getElementById('blpp');
+    if(orb)orb.style.transform='scale('+(inh?.55+.45*(p/4):1-.45*((p-4)/6))+')';if(tx)tx.textContent=inh?'Inhala':'Exhala';if(pp)pp.textContent='Ronda '+(r+1)+' de 3 · inhala 4 s, exhala 6 s por la nariz, sin forzar';},100);}
+function start(){stop();B.t0=Date.now();const b=document.getElementById('blmain'),h=document.getElementById('blhp');if(b){b.textContent='Ya sentí la primera señal';b.dataset.act='boltstop';}if(h)h.textContent='Toca en cuanto sientas el primer deseo claro de respirar. No es una competencia: no aguantes hasta el límite.';
+  B.tm=setInterval(()=>{if(!document.getElementById('nmbolt')){stop();return;}const s=Math.floor((Date.now()-B.t0)/1000),e=document.getElementById('blsec');if(e)e.textContent=s;if(s>=120)fin(120);},200);}
+function fin(s){stop();s=s==null?Math.max(1,Math.round((Date.now()-B.t0)/1000)):s;const d=today(),o=all();o[d]=(o[d]||[]).concat([{s,ctx:B.ctx,at:new Date().toISOString()}]);B.res={s,ctx:B.ctx,d};B.st='res';try{save();}catch(e){}paint();try{if(navigator.vibrate)navigator.vibrate(30);}catch(e){}}
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-act^="bolt"]');if(!t)return;const a=t.dataset.act;e.stopPropagation();
+  if(a==='boltopen')open();else if(a==='boltctx'){B.ctx=t.dataset.k;paint();}else if(a==='boltgo')prep();else if(a==='boltstart')start();else if(a==='boltstop')fin();
+  else if(a==='boltback'){stop();B.st='home';paint();}else if(a==='boltdone'){stop();nmClose('nmbolt');try{render();}catch(x){}}},true);
+const pv=pillarView;pillarView=function(p){const h=pv.apply(this,arguments);if(p!=='recovery'||S.role==='coach')return h;try{return h.replace(/(<button class="rbnow"[\s\S]*?<\/button>)/,'$1'+cardHTML());}catch(e){console.warn('bolt',e);return h;}};
+/* vista del coach */
+const rs=window.recSec;window.recSec=function(){let h=typeof rs==='function'?rs.apply(this,arguments):'';try{const bl=(CP.d.blobs||[]).find(x=>x.key==='bolt'),o=(bl&&bl.value)||{},L=[];Object.keys(o).sort().forEach(d=>(o[d]||[]).forEach(e=>L.push({d,s:e.s,ctx:e.ctx||'ok'})));
+  if(!L.length)return h+`<section class="sec"><div class="sec-h"><b>BOLT · tolerancia al CO₂</b></div><div class="note">Aún no ha medido.</div></section>`;
+  const ok=L.filter(x=>x.ctx==='ok'),f=ok[0],l=ok[ok.length-1];
+  return h+`<section class="sec"><div class="sec-h"><b>BOLT · tolerancia al CO₂</b></div>${l&&f?`<div class="note" style="margin-bottom:6px">Primero: <b>${f.s} s</b> · Último: <b>${l.s} s</b>${ok.length>1?` · cambio <b>${l.s-f.s>0?'+':''}${l.s-f.s} s</b>`:''}</div>`:''}${chart(L)}${L.slice().reverse().slice(0,8).map(x=>`<div class="blrow"><span>${fd(x.d)}</span><b>${x.s} s</b><i>${CTX[x.ctx]?CTX[x.ctx][0]:''}</i></div>`).join('')}</section>`;}catch(e){return h;}};
+const st=document.createElement('style');st.textContent=`
+.bltc{display:flex;align-items:center;gap:12px;width:100%;border:1.5px solid color-mix(in srgb,${COLB} 35%,transparent);background:var(--card,#fff);border-radius:18px;padding:13px 16px;margin:0 0 14px;text-align:left;font-family:Archivo,sans-serif;color:var(--ink,var(--ink,#1C1B19))}
+.bltc .bltI{font-size:28px}.bltc b{display:block;font-size:15px}.bltc small{color:var(--gray,var(--gray,#5A554E));font-size:12px}.bltc u{text-decoration:none;font-weight:700;color:${COLB}}.bltc>i{margin-left:auto;font-size:24px;font-style:normal;color:${COLB}}
+.blhero{text-align:center;padding:6px 0 4px}.blhero small{display:block;font-size:12px;color:var(--gray,var(--gray,#5A554E));text-transform:uppercase;letter-spacing:.06em}.blhero b{display:block;font:700 54px Oswald,Archivo,sans-serif;color:${COLB};line-height:1.1}.blhero em{font-style:normal;font-size:13px;font-weight:600}
+.blch{width:100%;height:auto;margin:4px 0 8px}.bll{font:700 12px Archivo,sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--gray,var(--gray,#5A554E));margin:6px 0}
+.blcx{display:grid;gap:8px}.blc{display:flex;align-items:center;gap:10px;text-align:left;border:1.5px solid rgba(128,128,128,.3);background:transparent;color:inherit;border-radius:14px;padding:11px 12px;font:600 13px Archivo,sans-serif}.blc span{font-size:20px}.blc.on{border-color:${COLB};background:color-mix(in srgb,${COLB} 14%,transparent)}
+.blnote{font-size:12.5px;background:color-mix(in srgb,#E0A030 18%,transparent);border-radius:12px;padding:10px 12px;margin:10px 0;color:inherit}.blnote.blok{background:color-mix(in srgb,#3F6B86 20%,transparent)}
+.btn.solid.blgo{width:100%;margin:12px 0 8px;background:${COLB};border-color:${COLB};color:#fff}
+.blg{margin:8px 0;font-size:13px}.blg summary{font-weight:700;padding:8px 0;color:${COLB}}.blg p{margin:6px 0;line-height:1.4}.blw{color:#8A4B2E}
+.blrow{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid rgba(128,128,128,.2);font-size:13px}.blrow span{flex:1}.blrow b{font-size:15px}.blrow i{font-style:normal;width:24px;text-align:center}
+.blst{text-align:center;padding:6px 0}.blst small{display:block;font-size:12px;color:var(--gray,var(--gray,#5A554E));text-transform:uppercase;letter-spacing:.06em}.blst>b{display:block;font-size:18px;margin:4px 0 10px}.blst p{font-size:13px;color:var(--gray,var(--gray,#5A554E));margin:10px 0}
+.blorb{width:190px;height:190px;margin:10px auto;border-radius:50%;display:flex;align-items:center;justify-content:center;position:relative;background:color-mix(in srgb,${COLB} 10%,transparent)}.blorb i{position:absolute;inset:0;border-radius:50%;background:color-mix(in srgb,${COLB} 45%,transparent);transform:scale(.55);transition:transform .12s linear}.blorb span{position:relative;font:700 24px Archivo,sans-serif}.blorb.big span{font:700 64px Oswald,Archivo,sans-serif;color:${COLB}}
+`;document.head.appendChild(st);
 })();
 
 /* ================= ERRE · Rutinas del coach: editor + plantillas + biblioteca ================= */
