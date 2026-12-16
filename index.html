@@ -2232,7 +2232,7 @@ function realDB(){
         sb.from('chat_messages').select('id,sender_id,kind,body,created_at').eq('client_id',cid).order('created_at').then(ok),
         sb.from('calls').select('starts_at').eq('client_id',cid).gte('starts_at',new Date(Date.now()-36e5).toISOString()).order('starts_at').limit(1).then(ok),
         sb.from('progress_photos').select('month,angle,taken_at').eq('client_id',cid).then(ok)]);
-      let extra=[];try{extra=ok(await sb.from('client_data').select('key,value').eq('client_id',cid).in('key',['wnotes','sleep','excom','coachcom','logs','swaps','extras','cardio','cardioX','warmFA','fb','user','tasks','prefs','ctasks','freeOk','prio','alimplan','sore','rec','refw','bolt']));}catch(e){}
+      let extra=[];try{extra=ok(await sb.from('client_data').select('key,value').eq('client_id',cid).in('key',['wnotes','sleep','excom','coachcom','logs','swaps','extras','cardio','cardioX','warmFA','fb','user','tasks','prefs','ctasks','freeOk','prio','alimplan','sore','rec','refw','bolt','boltp']));}catch(e){}
       const xv=k=>((extra.find(r=>r.key===k)||{}).value)||{};
       const data={};extra.forEach(r=>data[r.key]=r.value);
       return {profile,weights,steps,fb,chat,data,photos,call:calls[0]||null,wnotes:xv('wnotes'),sleep:xv('sleep'),excom:xv('excom')};
@@ -3847,12 +3847,12 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-act]
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}
 
 /* ---------- aviso de versión nueva ---------- */
-const APP_VER='16dec-1148';
+const APP_VER='16dec-1200';
 let NEWV=false,_pcT=0,_away=0,_hidAt=0;document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')_hidAt=Date.now();else if(_hidAt){_away=Date.now()-_hidAt;_hidAt=0;setTimeout(()=>{_away=0;},8000);}});
 async function pwaHard(){try{const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)));}catch(e){}try{const r=await navigator.serviceWorker.getRegistration();if(r)await r.update();}catch(e){}location.replace(location.pathname+'?u='+Date.now());}
 try{if(/[?&]u=\d+/.test(location.search))history.replaceState(history.state,'',location.pathname+location.hash);}catch(e){}
 function pwaBanner(){if(document.getElementById('pwaUp'))return;const d=document.createElement('div');d.id='pwaUp';d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));width:calc(100% - 24px);max-width:456px;z-index:90;display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;background:var(--btn,var(--ink,#1C1B19));color:#fff;box-shadow:0 6px 20px rgba(0,0,0,.25)';d.innerHTML='<span style="flex:1;font-size:13px;line-height:1.35"><b style="display:block;font-size:14px">Hay una versión nueva</b>Actualiza para ver lo último.</span><button id="pwaUpB" style="border:0;border-radius:99px;padding:9px 14px;font-weight:700;background:var(--red,#C0392B);color:#fff;cursor:pointer">Actualizar</button><button id="pwaUpX" aria-label="Luego" style="border:0;background:transparent;color:#bbb;padding:6px;cursor:pointer">✕</button>';document.body.appendChild(d);document.getElementById('pwaUpB').onclick=()=>pwaHard();document.getElementById('pwaUpX').onclick=()=>d.remove();}
-async function pwaCheck(){try{if(!navigator.onLine||location.protocol==='file:')return;const r=await fetch('index.html?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text(),m=t.match(/const APP_VER='([^']+)'/);if(m&&m[1]!==APP_VER&&m[1]!=='16dec-1148'){if((performance.now()<25000||_away>=20000)&&!sessionStorage.getItem('erre_rl_'+m[1])){sessionStorage.setItem('erre_rl_'+m[1],'1');pwaHard();return;}NEWV=true;pwaBanner();}else if(m){NEWV=false;}}catch(e){}}
+async function pwaCheck(){try{if(!navigator.onLine||location.protocol==='file:')return;const r=await fetch('index.html?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text(),m=t.match(/const APP_VER='([^']+)'/);if(m&&m[1]!==APP_VER&&m[1]!=='16dec-1200'){if((performance.now()<25000||_away>=20000)&&!sessionStorage.getItem('erre_rl_'+m[1])){sessionStorage.setItem('erre_rl_'+m[1],'1');pwaHard();return;}NEWV=true;pwaBanner();}else if(m){NEWV=false;}}catch(e){}}
 const pwaCheckT=()=>{const n=Date.now();if(n-_pcT<5000)return;_pcT=n;pwaCheck();};
 setTimeout(pwaCheckT,1500);setInterval(pwaCheck,45*1000);['visibilitychange','focus','pageshow','online'].forEach(ev=>window.addEventListener(ev,()=>{if(document.visibilityState==='visible')pwaCheckT();}));
 setInterval(()=>{try{if(!NEWV)return;document.querySelectorAll('.top .who small, .top small').forEach(s=>{if(s.querySelector('.newv'))return;const b=document.createElement('button');b.className='newv';b.setAttribute('data-act','pwaup');b.textContent='● Nueva versión';s.appendChild(b);});}catch(e){}},800);
@@ -10446,9 +10446,9 @@ const cc=cpComuPage;cpComuPage=function(){let h=cc.apply(this,arguments);
 
 /* ===== BOLT: tolerancia al CO2 en Respiración (16 dic) ===== */
 (function(){
-if(!SLICES.includes('bolt'))SLICES.push('bolt');
+if(!SLICES.includes('bolt'))SLICES.push('bolt');if(!SLICES.includes('boltp'))SLICES.push('boltp');
 const COLB='#3F6B86',CTX={ok:['✅','En reposo: ayunas o 2 h+ después de comer'],comi:['🍽️','Comí hace menos de 2 h'],entr:['🏋️','Vengo de entrenar (menos de 1 h)']};
-const B={st:'home',ctx:'ok',tm:null,t0:0,pe:0,res:null};
+const B={st:'home',tab:'med',ctx:'ok',tm:null,t0:0,pe:0,res:null};
 const all=()=>{S.bolt=S.bolt&&typeof S.bolt==='object'?S.bolt:{};return S.bolt;};
 const flat=()=>{const o=all(),r=[];Object.keys(o).sort().forEach(d=>(o[d]||[]).forEach(e=>r.push({d,s:e.s,ctx:e.ctx||'ok',at:e.at||''})));return r;};
 const fd=d=>{try{return fmtL(d).split(',').slice(-1)[0].trim();}catch(e){return d;}};
@@ -10467,7 +10467,7 @@ const GUIDE=`<details class="blg"><summary>Cuándo medirlo y cuándo no</summary
 <p><b>Después de entrenar:</b> espera al menos 1 hora. Si lo haces antes, la app lo guarda marcado y no lo compara.</p>
 <p><b>Cuántas veces:</b> 1 vez por semana, siempre a la misma hora. 1 intento (máximo 2, con 3 minutos de reposo entre ellos). Los cambios reales se ven cada 4 a 6 semanas.</p>
 <p class="blw">Seguridad: sin respirar rápido ni profundo antes de aguantar. Nunca en el agua, manejando ni de pie. Si te mareas, respira normal. No es un diagnóstico ni reemplaza a un profesional de la salud.</p></details>`;
-function homeHTML(){const L=flat(),l=lastOk(),ok=L.filter(x=>x.ctx==='ok'),prev=ok.length>1?ok[ok.length-2]:null,dl=l&&prev?l.s-prev.s:null;
+function medHTML(){const L=flat(),l=lastOk(),ok=L.filter(x=>x.ctx==='ok'),prev=ok.length>1?ok[ok.length-2]:null,dl=l&&prev?l.s-prev.s:null;
   return `<div class="blhero"><small>${l?'Tu último BOLT':'Aún no has medido'}</small><b>${l?l.s+' s':'—'}</b>${l?`<em style="color:${tier(l.s)[1]}">${tier(l.s)[0]}${dl!==null?` · ${dl>0?'+':''}${dl} s vs. la vez anterior`:''}</em>`:'<em>Tu primera medición es tu punto de partida</em>'}</div>
   ${chart(L)}
   <div class="bll">Cómo estás ahora</div>
@@ -10476,6 +10476,32 @@ function homeHTML(){const L=flat(),l=lastOk(),ok=L.filter(x=>x.ctx==='ok'),prev=
   <button class="btn solid blgo" data-act="boltgo">Empezar medición</button>
   ${GUIDE}
   ${L.length?`<div class="bll" style="margin-top:14px">Historial</div>${L.slice().reverse().slice(0,12).map(x=>`<div class="blrow"><span>${fd(x.d)}</span><b>${x.s} s</b><i>${CTX[x.ctx]?CTX[x.ctx][0]:''}</i></div>`).join('')}`:''}`;}
+
+const mon=d=>{const t=new Date(d+'T00:00:00Z'),w=(t.getUTCDay()+6)%7;t.setUTCDate(t.getUTCDate()-w);return t.toISOString().slice(0,10);};
+const pall=()=>{S.boltp=S.boltp&&typeof S.boltp==='object'?S.boltp:{};return S.boltp;};
+const pflat=()=>{const o=pall(),r=[];Object.keys(o).sort().forEach(d=>(o[d]||[]).forEach(e=>r.push({d,n:e.n,h:e.h,full:e.full})));return r;};
+const RESTS=[120,105,90,75,60,45],fm=s=>Math.floor(s/60)+':'+('0'+(s%60)).slice(-2);
+const P={r:0,ph:'rest',end:0,hold:0,done:0,cnt:0,beeped:0};
+function beep(f,d){try{const A=window.AudioContext||window.webkitAudioContext;if(!A)return;const c=window._ac=window._ac||new A();if(c.state==='suspended')c.resume();const o=c.createOscillator(),g=c.createGain();o.frequency.value=f;g.gain.value=.25;o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+d);}catch(e){}try{navigator.vibrate&&navigator.vibrate(d>.2?[60,40,60]:30);}catch(e){}}
+function tabsHTML(){return `<div class="bltb"><button class="${B.tab==='pra'?'':'on'}" data-act="bolttab" data-k="med">Medir</button><button class="${B.tab==='pra'?'on':''}" data-act="bolttab" data-k="pra">Practicar</button></div>`;}
+function praHTML(){const l=lastOk(),ps=pflat(),w0=mon(today()),wk=new Set(ps.filter(x=>x.d>=w0).map(x=>x.d)).size,y=addD(today(),-1),ayer=ps.some(x=>x.d===y),hoy=ps.some(x=>x.d===today());
+  if(!l)return `<div class="blnote blok">Primero mide tu BOLT. La práctica se arma con tu último resultado en reposo.</div><button class="btn solid blgo" data-act="bolttab" data-k="med">Ir a medir</button>`+GUIDEP;
+  const h=l.s;
+  return `<div class="blcd"><small>Esta semana</small><div class="bldots">${[0,1,2].map(i=>`<i class="${i<wk?'on':''}"></i>`).join('')}<span>${wk} de 3 sesiones</span></div><p>${hoy?'Hoy ya practicaste. Descansa.':ayer?'Ayer practicaste: hoy es día de descanso (puedes hacerla si quieres).':wk>=3?'Meta de la semana cumplida.':'Hoy toca.'}</p></div>
+  <div class="blcd"><b>Tu sesión de hoy</b><small>Según tu último BOLT: ${h} s (${fd(l.d)})</small>
+  <table class="blt"><tr><td>Ronda</td><td>Aguantas</td><td>Descansas antes</td></tr>${RESTS.map((r,i)=>`<tr><td>${i+1}</td><td>${h} s</td><td>${fm(r)}</td></tr>`).join('')}</table><small>Unos ${Math.round((RESTS.reduce((a,b)=>a+b,0)+h*6)/60)} minutos. Sentado o acostado, en reposo. Si cambia tu BOLT, la sesión se ajusta sola.</small></div>
+  <button class="btn solid blgo" data-act="boltpgo">Empezar práctica</button>`+GUIDEP+(ps.length?`<div class="bll" style="margin-top:14px">Historial de práctica</div>${ps.slice().reverse().slice(0,10).map(x=>`<div class="blrow"><span>${fd(x.d)}</span><b>${x.n} de 6 rondas</b><i>${x.full?'✓':''}</i></div>`).join('')}`:'');}
+const GUIDEP=`<details class="blg"><summary>Cuándo practicar y cuándo no</summary><p><b>Frecuencia:</b> 3 veces por semana, con un día de descanso entre sesiones.</p><p><b>Mejor momento:</b> en reposo, sentado o acostado. En ayunas está bien. Después de comer espera 2 horas.</p><p><b>Con el entrenamiento:</b> mejor en día de descanso o varias horas después de entrenar. No la hagas antes de entrenar.</p><p class="blw">Seguridad: sin respirar rápido ni profundo antes. Nunca en el agua, manejando ni de pie. Si te mareas, para y respira normal. No es un diagnóstico ni reemplaza a un profesional de la salud.</p></details>`;
+function runHTML(){return `<div class="blst"><small id="blrl">Ronda 1 de 6</small><b id="blph">Descansa y respira normal</b><div class="blorb big"><span id="blcn">2:00</span></div><p id="blhn">Suena y vibra 3 s antes de aguantar.</p><button class="btn solid blgo" id="blpb" data-act="boltpnext" style="display:none">Necesito respirar</button><button class="btn" data-act="boltpend">Terminar</button></div>`;}
+function pendHTML(){return `<div class="blhero"><small>Sesión de práctica</small><b>${P.done} de 6</b><em>${P.done>=6?'Sesión completa':'Rondas completadas'}</em></div><p class="blnote blok">Ya quedó guardada. Respira normal por la nariz durante 1 minuto.</p><button class="btn solid blgo" data-act="boltpdone">Listo</button>`;}
+function homeHTML(){return tabsHTML()+(B.tab==='pra'?praHTML():medHTML());}
+function pstart(){stop();const l=lastOk();if(!l)return;P.hold=l.s;P.r=0;P.done=0;P.ph='rest';P.beeped=0;P.end=Date.now()+RESTS[0]*1000;B.st='pr';paint();pdraw();B.tm=setInterval(ptick,200);}
+function pdraw(){const g=id=>document.getElementById(id);if(!g('blcn'))return;const left=Math.max(0,Math.ceil((P.end-Date.now())/1000));g('blrl').textContent='Ronda '+(P.r+1)+' de 6';g('blph').textContent=P.ph==='rest'?'Descansa y respira normal':'Aguanta con calma';g('blcn').textContent=P.ph==='rest'?fm(left):left;g('blhn').textContent=P.ph==='rest'?'Suena y vibra 3 s antes de aguantar.':'Si sientes la primera señal, toca "Necesito respirar". No aguantes al límite.';g('blpb').style.display=P.ph==='hold'?'':'none';}
+function ptick(){if(!document.getElementById('nmbolt')){stop();return;}const left=(P.end-Date.now())/1000;if(P.ph==='rest'&&left<=3&&!P.beeped){P.beeped=1;beep(660,.15);}
+  if(left<=0)pnext(false);else pdraw();}
+function pnext(early){if(P.ph==='rest'){P.ph='hold';P.end=Date.now()+P.hold*1000;beep(880,.4);P.beeped=0;pdraw();return;}
+  P.done++;beep(520,.3);if(P.r>=5){pfinish();return;}P.r++;P.ph='rest';P.end=Date.now()+RESTS[P.r]*1000;P.beeped=0;pdraw();}
+function pfinish(){stop();if(P.done>0){const d=today(),o=pall();o[d]=(o[d]||[]).concat([{n:P.done,h:P.hold,full:P.done>=6,at:new Date().toISOString()}]);try{save();}catch(e){}}B.st='pe';paint();}
 function prepHTML(){return `<div class="blst"><small>Paso 1 de 2 · Prepara</small><b id="blpt">Respira suave</b><div class="blorb"><i id="blor"></i><span id="blot">Inhala</span></div><p id="blpp">Ronda 1 de 3 · inhala 4 s, exhala 6 s por la nariz, sin forzar</p><button class="btn" data-act="boltback">Cancelar</button></div>`;}
 function holdHTML(){return `<div class="blst"><small>Paso 2 de 2 · Aguanta</small><b>Exhala normal, tapa la nariz y empieza</b><div class="blorb big"><span id="blsec">0</span></div><p id="blhp">Cuando termines de exhalar con calma, toca empezar. No inhales antes.</p><button class="btn solid blgo" id="blmain" data-act="boltstart">Ya exhalé, empezar</button><button class="btn" data-act="boltback">Cancelar</button></div>`;}
 function resHTML(){const r=B.res,t=tier(r.s),L=flat(),ok=L.filter(x=>x.ctx==='ok'),prev=r.ctx==='ok'&&ok.length>1?ok[ok.length-2]:null,dl=prev?r.s-prev.s:null;
@@ -10483,9 +10509,9 @@ function resHTML(){const r=B.res,t=tier(r.s),L=flat(),ok=L.filter(x=>x.ctx==='ok
   <p class="blnote blok">Ya quedó guardado. Ahora respira normal por la nariz durante 1 minuto. Los cambios reales se ven en semanas, no de un día para otro.</p>
   ${r.s>=120?'<p class="blnote">Se detuvo a los 2 minutos por seguridad.</p>':''}
   <button class="btn solid blgo" data-act="boltdone">Listo</button>`;}
-function paint(){const o=document.getElementById('nmbolt');if(!o)return;const c=o.querySelector('.nmc');if(!c)return;const sc=c.scrollTop;c.innerHTML=B.st==='home'?homeHTML():B.st==='prep'?prepHTML():B.st==='hold'?holdHTML():resHTML();c.scrollTop=B.st==='home'?sc:0;}
+function paint(){const o=document.getElementById('nmbolt');if(!o)return;const c=o.querySelector('.nmc');if(!c)return;const sc=c.scrollTop;c.innerHTML=B.st==='home'?homeHTML():B.st==='prep'?prepHTML():B.st==='hold'?holdHTML():B.st==='pr'?runHTML():B.st==='pe'?pendHTML():resHTML();c.scrollTop=B.st==='home'?sc:0;}
 function stop(){if(B.tm){clearInterval(B.tm);B.tm=null;}}
-function open(){stop();B.st='home';B.res=null;nmOpen('nmbolt','Tolerancia al CO₂ · BOLT',homeHTML(),'blsh');}
+function open(){stop();B.st='home';B.res=null;B.tab='med';nmOpen('nmbolt','Tolerancia al CO₂ · BOLT',homeHTML(),'blsh');}
 function prep(){stop();B.st='prep';paint();B.t0=Date.now();
   B.tm=setInterval(()=>{if(!document.getElementById('nmbolt')){stop();return;}const e=(Date.now()-B.t0)/1000;if(e>=30){stop();B.st='hold';paint();return;}
     const r=Math.floor(e/10),p=e%10,inh=p<4,orb=document.getElementById('blor'),tx=document.getElementById('blot'),pp=document.getElementById('blpp');
@@ -10495,14 +10521,19 @@ function start(){stop();B.t0=Date.now();const b=document.getElementById('blmain'
 function fin(s){stop();s=s==null?Math.max(1,Math.round((Date.now()-B.t0)/1000)):s;const d=today(),o=all();o[d]=(o[d]||[]).concat([{s,ctx:B.ctx,at:new Date().toISOString()}]);B.res={s,ctx:B.ctx,d};B.st='res';try{save();}catch(e){}paint();try{if(navigator.vibrate)navigator.vibrate(30);}catch(e){}}
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-act^="bolt"]');if(!t)return;const a=t.dataset.act;e.stopPropagation();
   if(a==='boltopen')open();else if(a==='boltctx'){B.ctx=t.dataset.k;paint();}else if(a==='boltgo')prep();else if(a==='boltstart')start();else if(a==='boltstop')fin();
+  else if(a==='bolttab'){B.tab=t.dataset.k;paint();}else if(a==='boltpgo')pstart();else if(a==='boltpnext')pnext(true);else if(a==='boltpend')pfinish();else if(a==='boltpdone'){stop();B.st='home';paint();}
   else if(a==='boltback'){stop();B.st='home';paint();}else if(a==='boltdone'){stop();nmClose('nmbolt');try{render();}catch(x){}}},true);
 const pv=pillarView;pillarView=function(p){const h=pv.apply(this,arguments);if(p!=='recovery'||S.role==='coach')return h;try{return h.replace(/(<button class="rbnow"[\s\S]*?<\/button>)/,'$1'+cardHTML());}catch(e){console.warn('bolt',e);return h;}};
 /* vista del coach */
 const rs=window.recSec;window.recSec=function(){let h=typeof rs==='function'?rs.apply(this,arguments):'';try{const bl=(CP.d.blobs||[]).find(x=>x.key==='bolt'),o=(bl&&bl.value)||{},L=[];Object.keys(o).sort().forEach(d=>(o[d]||[]).forEach(e=>L.push({d,s:e.s,ctx:e.ctx||'ok'})));
   if(!L.length)return h+`<section class="sec"><div class="sec-h"><b>BOLT · tolerancia al CO₂</b></div><div class="note">Aún no ha medido.</div></section>`;
   const ok=L.filter(x=>x.ctx==='ok'),f=ok[0],l=ok[ok.length-1];
-  return h+`<section class="sec"><div class="sec-h"><b>BOLT · tolerancia al CO₂</b></div>${l&&f?`<div class="note" style="margin-bottom:6px">Primero: <b>${f.s} s</b> · Último: <b>${l.s} s</b>${ok.length>1?` · cambio <b>${l.s-f.s>0?'+':''}${l.s-f.s} s</b>`:''}</div>`:''}${chart(L)}${L.slice().reverse().slice(0,8).map(x=>`<div class="blrow"><span>${fd(x.d)}</span><b>${x.s} s</b><i>${CTX[x.ctx]?CTX[x.ctx][0]:''}</i></div>`).join('')}</section>`;}catch(e){return h;}};
+  const bp=(CP.d.blobs||[]).find(x=>x.key==='boltp'),po=(bp&&bp.value)||{},pl=[];Object.keys(po).sort().forEach(d=>(po[d]||[]).forEach(e=>pl.push({d,n:e.n,full:e.full})));const pw=pl.filter(x=>x.d>=addD(today(),-27)).length;
+  return h+`<section class="sec"><div class="sec-h"><b>BOLT · tolerancia al CO₂</b></div>${pl.length?`<div class="note" style="margin-bottom:6px">Práctica: <b>${pw}</b> sesiones en 4 semanas · última ${fd(pl[pl.length-1].d)} (${pl[pl.length-1].n} de 6 rondas)</div>`:''}${l&&f?`<div class="note" style="margin-bottom:6px">Primero: <b>${f.s} s</b> · Último: <b>${l.s} s</b>${ok.length>1?` · cambio <b>${l.s-f.s>0?'+':''}${l.s-f.s} s</b>`:''}</div>`:''}${chart(L)}${L.slice().reverse().slice(0,8).map(x=>`<div class="blrow"><span>${fd(x.d)}</span><b>${x.s} s</b><i>${CTX[x.ctx]?CTX[x.ctx][0]:''}</i></div>`).join('')}</section>`;}catch(e){return h;}};
 const st=document.createElement('style');st.textContent=`
+.bltb{display:flex;gap:6px;margin:0 0 12px}.bltb button{flex:1;border:1.5px solid rgba(128,128,128,.3);background:transparent;color:inherit;border-radius:12px;padding:9px;font:600 14px Archivo,sans-serif}.bltb button.on{border-color:${COLB};background:color-mix(in srgb,${COLB} 16%,transparent)}
+.blcd{border:1px solid rgba(128,128,128,.25);border-radius:14px;padding:12px 14px;margin:0 0 10px}.blcd small{display:block;font-size:12px;color:var(--gray,var(--gray,#5A554E));margin:2px 0}.blcd b{font-size:15px}.blcd p{font-size:13px;margin:4px 0 0}.bldots{display:flex;gap:8px;align-items:center;margin:8px 0}.bldots i{width:22px;height:22px;border-radius:50%;border:2px solid ${COLB}}.bldots i.on{background:${COLB}}.bldots span{font-size:13px;margin-left:4px}
+.blt{width:100%;font-size:13px;border-collapse:collapse;margin:8px 0}.blt td{padding:4px 0}.blt tr:first-child{color:var(--gray,var(--gray,#5A554E))}
 .bltc{display:flex;align-items:center;gap:12px;width:100%;border:1.5px solid color-mix(in srgb,${COLB} 35%,transparent);background:var(--card,#fff);border-radius:18px;padding:13px 16px;margin:0 0 14px;text-align:left;font-family:Archivo,sans-serif;color:var(--ink,var(--ink,#1C1B19))}
 .bltc .bltI{font-size:28px}.bltc b{display:block;font-size:15px}.bltc small{color:var(--gray,var(--gray,#5A554E));font-size:12px}.bltc u{text-decoration:none;font-weight:700;color:${COLB}}.bltc>i{margin-left:auto;font-size:24px;font-style:normal;color:${COLB}}
 .blhero{text-align:center;padding:6px 0 4px}.blhero small{display:block;font-size:12px;color:var(--gray,var(--gray,#5A554E));text-transform:uppercase;letter-spacing:.06em}.blhero b{display:block;font:700 54px Oswald,Archivo,sans-serif;color:${COLB};line-height:1.1}.blhero em{font-style:normal;font-size:13px;font-weight:600}
