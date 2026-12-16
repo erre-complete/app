@@ -53,8 +53,8 @@ const R_GRPX=['Espalda','Pecho','Hombro','Brazos','Pierna','Glúteo','Core','Ful
 const LVN={1:'Principiante',2:'Intermedio',3:'Avanzado'};
 
 /* ---------- plantillas N1 de fábrica (molde aprobado, Plantillas_Base_N1_Molde) ---------- */
-const R_UP={warm:['mov_tor','band_apart'],calm:[['h_estiramientos_tren_superior_7_min','Video completo'],['resp_sigh','1 min']]};
-const R_LO={warm:['mov_cadera','mov_tobillo'],calm:[['h_estiramientos_tren_inferior_6_min','Video completo'],['resp_sigh','1 min']]};
+const R_UP={warm:['mov_tor','band_apart'],calm:[['resp_sigh','1 min'],['h_estiramientos_tren_superior_7_min','Video completo']]};
+const R_LO={warm:['mov_cadera','mov_tobillo'],calm:[['resp_sigh','1 min'],['h_estiramientos_tren_inferior_6_min','Video completo']]};
 const R_NOTE={};
 function rtDay(i,name,main,acc,lower,core,cardio){
   const W=(lower?R_LO:R_UP);
@@ -594,13 +594,13 @@ const E_SIN={};
     if(o.pat==='Respiración'||/^Movilidad/.test(o.pat||'')||o.pat==='Activación escapular'||o.pat==='Trapecio')return null;
     const c=Object.keys(E).filter(x=>E[x].yt&&!/\(ANTIGUO\)/i.test(E[x].n)&&E[x].pat===o.pat);
     const r=c.find(x=>E[x].eq===o.eq)||c[0];return r||null;};
-  /* Vuelta a la calma (29 nov): UN solo estiramiento guiado (video completo, 1 serie) + UNA respiración (suspiro fisiológico por defecto) */
+  /* Vuelta a la calma (29 nov; orden 16 dic: PRIMERO la respiración, luego el estiramiento): UNA respiración + UN solo estiramiento guiado (video completo, 1 serie) (suspiro fisiológico por defecto) */
   const calmFix=b=>{const its=(b.items||[]).filter(it=>it&&it.ex&&E[it.ex]);if(!its.length)return;
     const isR=it=>/^resp_/.test(it.ex)||E[it.ex].pat==='Respiración';
     const st=its.filter(it=>!isR(it)),rs=its.filter(isR);
     const out=[];
-    if(st.length){const s=st[0],fa=exFA(s.ex)||/^Estiramientos/i.test(E[s.ex].n||'');s.fixed=Object.assign({},s.fixed||{},{sets:'1'});if(fa||!s.fixed.reps)s.fixed.reps='Video completo';out.push(s);
-      const q=rs[0]||{ex:'resp_sigh',kind:'calm',fixed:{sets:'1',reps:'1 min'},note:''};q.fixed=Object.assign({},q.fixed||{},{sets:'1'});if(!q.fixed.reps)q.fixed.reps='1 min';out.push(q);}
+    if(st.length){const s=st[0],fa=exFA(s.ex)||/^Estiramientos/i.test(E[s.ex].n||'');s.fixed=Object.assign({},s.fixed||{},{sets:'1'});if(fa||!s.fixed.reps)s.fixed.reps='Video completo';
+      const q=rs[0]||{ex:'resp_sigh',kind:'calm',fixed:{sets:'1',reps:'1 min'},note:''};q.fixed=Object.assign({},q.fixed||{},{sets:'1'});if(!q.fixed.reps)q.fixed.reps='1 min';out.push(q);out.push(s);}
     else if(rs.length){const q=rs[0];q.fixed=Object.assign({},q.fixed||{},{sets:'1'});out.push(q);}
     b.items=out;};
   window.exClean=function(days){

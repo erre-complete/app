@@ -88,8 +88,8 @@ header.top .who small{display:block;color:var(--gray);font-size:12px}
 .setwrap.done .set input{background:var(--red-tint)}
 .setlabels{display:grid;grid-template-columns:24px 1fr 1fr 1fr 40px;gap:6px;font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--gray);text-align:center;margin-bottom:4px}
 .lblbtn{background:none;border:0;padding:0;font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--red-strong);font-weight:600}
-.dropt{display:inline-flex;align-items:center;gap:6px;margin:6px 0 0 30px;font-size:12px;color:var(--gray)}
-.dropt input{width:16px;height:16px;accent-color:var(--red)}
+.dropt{display:inline-flex;align-items:center;gap:6px;margin:8px 0 0 30px;padding:7px 12px;border-radius:999px;border:1px dashed var(--line);background:transparent;font-size:12.5px;font-weight:600;color:var(--gray);cursor:pointer}
+.dropt.on{border:1px solid var(--red);background:var(--red-tint);color:var(--red-strong)}
 .drop{display:grid;grid-template-columns:24px 1fr 1fr 1fr 40px;gap:6px;align-items:center;margin-top:6px}
 .drop span{grid-column:1/3;font-size:12px;color:var(--red-strong);font-weight:600;padding-left:30px}
 .drop input{grid-column:auto}
@@ -796,8 +796,8 @@ const DAYS = [
     {ex:'shrug_man',kind:'acc',ref:16,tempo:'1-1-1-0',rir:'2',rest:60,note:''}]},
   {k:'cardio',t:'Cardio',cardio:true},
   {k:'calm',t:'Vuelta a la calma',items:[
-    {ex:'h_estiramientos_tren_superior_7_min',kind:'calm',fixed:{sets:'1',reps:'Video completo'},note:''},
-    {ex:'resp_sigh',kind:'calm',fixed:{sets:'1',reps:'1 min'},note:'Exhala largo por la nariz.'}]}
+    {ex:'resp_sigh',kind:'calm',fixed:{sets:'1',reps:'1 min'},note:'Exhala largo por la nariz.'},
+    {ex:'h_estiramientos_tren_superior_7_min',kind:'calm',fixed:{sets:'1',reps:'Video completo'},note:''}]}
  ]},
  {id:'d3',label:'Día 3',name:'Empuje',cardioDefault:'bici_est',blocks:[
   {k:'warm',t:'Calentamiento específico',items:[
@@ -813,8 +813,8 @@ const DAYS = [
     {ex:'tri_sobre',kind:'acc',ref:12,tempo:'3-0-1-0',rir:'1',rest:60,note:'Recuerda bajar lento.'}]},
   {k:'cardio',t:'Cardio',cardio:true},
   {k:'calm',t:'Vuelta a la calma',items:[
-    {ex:'h_estiramientos_tren_superior_7_min',kind:'calm',fixed:{sets:'1',reps:'Video completo'},note:''},
-    {ex:'resp_sigh',kind:'calm',fixed:{sets:'1',reps:'1 min'},note:''}]}
+    {ex:'resp_sigh',kind:'calm',fixed:{sets:'1',reps:'1 min'},note:''},
+    {ex:'h_estiramientos_tren_superior_7_min',kind:'calm',fixed:{sets:'1',reps:'Video completo'},note:''}]}
  ]}
 ];
 
@@ -884,7 +884,7 @@ function blockCount(d,b,wk){
   itemsOf(d,b).forEach((it,i)=>{const pr=presc(it),L=S.logs[ikey(d,b.k,i)]||[];total+=pr.sets;for(let s=0;s<pr.sets;s++)if(L[s]&&L[s].done)done++;});
   return {done,total};
 }
-const SUBT={warm:'Calentamiento',main:'Rutina central',acc:'Accesorios',calm:'Estiramientos y respiración'};
+const SUBT={warm:'Calentamiento',main:'Rutina central',acc:'Accesorios',calm:'Respiración y estiramientos'};
 function subBlock(d,b,wk){
   const c=blockCount(d,b,wk), fa=b.k==='warm'&&(S.wm||'fa')==='fa';
   const items=()=>itemsOf(d,b).map((it,i)=>exHTML(d,b,i,it,presc(it),ikey(d,b.k,i),S.logs[ikey(d,b.k,i)]||[])).join('')+`<button class="btn" data-act="add" data-b="${b.k}" style="width:100%;margin-top:12px">+ Añadir ejercicio</button>`;
@@ -1409,7 +1409,7 @@ function exHTML(d,b,i,it,pr,key,L){
       <input type="text" inputmode="decimal" autocomplete="off" placeholder="${showRef?fkg(it.ref):'kg'}" value="${fkg(l.kg)}" data-k="${key}" data-s="${s}" data-f="kg">
       <button class="rpeb${l.rpe?' on':''}" data-act="rpeo" data-k="${key}" data-s="${s}" aria-label="Esfuerzo">${rpeFace(l.rpe)}</button>
       <button data-act="done" data-k="${key}" data-s="${s}" data-rest="${restSecs(it)}" aria-label="Serie hecha">✓</button></div>
-      <label class="dropt"><input type="checkbox" data-act="drop" data-k="${key}" data-s="${s}" ${l.drop?'checked':''}> Dropset <button class="lblbtn" data-act="info" data-v="dropset" style="margin-left:2px">ⓘ</button></label>
+      <button class="dropt${l.drop?' on':''}" data-act="drop" data-k="${key}" data-s="${s}" aria-pressed="${l.drop?'true':'false'}">${l.drop?'↓ DROPSET activado':'＋ Marcar como dropset'}</button><button class="lblbtn" data-act="info" data-v="dropset" style="margin-left:2px" aria-label="¿Qué es un dropset?">ⓘ</button>
       ${l.drop?`<div class="drop"><span>↳ Dropset</span><input type="number" inputmode="numeric" placeholder="reps" value="${l.dreps??''}" data-k="${key}" data-s="${s}" data-f="dreps"><input type="text" inputmode="decimal" autocomplete="off" placeholder="kg" value="${fkg(l.dkg)}" data-k="${key}" data-s="${s}" data-f="dkg"></div>`:''}
     </div>`;
   }).join(''):'';
@@ -3274,7 +3274,7 @@ function preList(k){
         return `<div class="prerow">${typeof thumb==='function'?thumb(id):''}<span><b>${esc(e.n||id)}</b><small>${esc(meta)}</small></span></div>`;}).join('');});
   }else if(k==='g_calm'){
     const b=d.blocks.find(x=>x.k==='calm');
-    h=((b&&b.items)||[]).map((it,i)=>{const id=curEx(d,'calm',i,it),e=E[id]||{},m=(it.fixed&&it.fixed.reps)||'';return `<div class="prerow">${typeof thumb==='function'?thumb(id):''}<span><b>${esc(e.n||id)}</b><small>${esc(m)}</small></span></div>`;}).join('')||'<div class="prerow"><span><b>Estiramientos y respiración</b></span></div>';
+    h=((b&&b.items)||[]).map((it,i)=>{const id=curEx(d,'calm',i,it),e=E[id]||{},m=(it.fixed&&it.fixed.reps)||'';return `<div class="prerow">${typeof thumb==='function'?thumb(id):''}<span><b>${esc(e.n||id)}</b><small>${esc(m)}</small></span></div>`;}).join('')||'<div class="prerow"><span><b>Respiración y estiramientos</b></span></div>';
   }else{
     const dflt=d.cardioDefault;
     h=Object.entries(CMODS).sort((a,b)=>(b[0]===dflt)-(a[0]===dflt)).map(([id,x])=>`<div class="prerow${id===dflt?' coach':''}"><span><b>${esc(x.n)}</b>${id===dflt?'<small>Tu coach lo eligió para hoy</small>':''}</span>${id===dflt?'<em class="coachtag">Elegida por el coach hoy</em>':''}</div>`).join('');
@@ -3847,12 +3847,12 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-act]
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}
 
 /* ---------- aviso de versión nueva ---------- */
-const APP_VER='16dec-1032';
+const APP_VER='16dec-1129';
 let NEWV=false,_pcT=0,_away=0,_hidAt=0;document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')_hidAt=Date.now();else if(_hidAt){_away=Date.now()-_hidAt;_hidAt=0;setTimeout(()=>{_away=0;},8000);}});
 async function pwaHard(){try{const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)));}catch(e){}try{const r=await navigator.serviceWorker.getRegistration();if(r)await r.update();}catch(e){}location.replace(location.pathname+'?u='+Date.now());}
 try{if(/[?&]u=\d+/.test(location.search))history.replaceState(history.state,'',location.pathname+location.hash);}catch(e){}
 function pwaBanner(){if(document.getElementById('pwaUp'))return;const d=document.createElement('div');d.id='pwaUp';d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));width:calc(100% - 24px);max-width:456px;z-index:90;display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;background:var(--btn,var(--ink,#1C1B19));color:#fff;box-shadow:0 6px 20px rgba(0,0,0,.25)';d.innerHTML='<span style="flex:1;font-size:13px;line-height:1.35"><b style="display:block;font-size:14px">Hay una versión nueva</b>Actualiza para ver lo último.</span><button id="pwaUpB" style="border:0;border-radius:99px;padding:9px 14px;font-weight:700;background:var(--red,#C0392B);color:#fff;cursor:pointer">Actualizar</button><button id="pwaUpX" aria-label="Luego" style="border:0;background:transparent;color:#bbb;padding:6px;cursor:pointer">✕</button>';document.body.appendChild(d);document.getElementById('pwaUpB').onclick=()=>pwaHard();document.getElementById('pwaUpX').onclick=()=>d.remove();}
-async function pwaCheck(){try{if(!navigator.onLine||location.protocol==='file:')return;const r=await fetch('index.html?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text(),m=t.match(/const APP_VER='([^']+)'/);if(m&&m[1]!==APP_VER&&m[1]!=='16dec-1032'){if((performance.now()<25000||_away>=20000)&&!sessionStorage.getItem('erre_rl_'+m[1])){sessionStorage.setItem('erre_rl_'+m[1],'1');pwaHard();return;}NEWV=true;pwaBanner();}else if(m){NEWV=false;}}catch(e){}}
+async function pwaCheck(){try{if(!navigator.onLine||location.protocol==='file:')return;const r=await fetch('index.html?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text(),m=t.match(/const APP_VER='([^']+)'/);if(m&&m[1]!==APP_VER&&m[1]!=='16dec-1129'){if((performance.now()<25000||_away>=20000)&&!sessionStorage.getItem('erre_rl_'+m[1])){sessionStorage.setItem('erre_rl_'+m[1],'1');pwaHard();return;}NEWV=true;pwaBanner();}else if(m){NEWV=false;}}catch(e){}}
 const pwaCheckT=()=>{const n=Date.now();if(n-_pcT<5000)return;_pcT=n;pwaCheck();};
 setTimeout(pwaCheckT,1500);setInterval(pwaCheck,45*1000);['visibilitychange','focus','pageshow','online'].forEach(ev=>window.addEventListener(ev,()=>{if(document.visibilityState==='visible')pwaCheckT();}));
 setInterval(()=>{try{if(!NEWV)return;document.querySelectorAll('.top .who small, .top small').forEach(s=>{if(s.querySelector('.newv'))return;const b=document.createElement('button');b.className='newv';b.setAttribute('data-act','pwaup');b.textContent='● Nueva versión';s.appendChild(b);});}catch(e){}},800);
@@ -7441,7 +7441,7 @@ function aiPrompt(){
   return `Eres el asistente de programación de ERRE Complete (Método Complete). Te voy a escribir mi rutina con mis palabras y quiero que la conviertas en un ${one?'workout de UN día':'programa'} para mi app.
 
 REGLAS
-- Cada día tiene 4 bloques, en este orden: "warm" (calentamiento específico, 2 a 3 ejercicios de movilidad o activación), "main" (rutina central: 2 a 3 ejercicios básicos multiarticulares), "acc" (accesorios, 3 a 5 ejercicios) y "calm" (vuelta a la calma: UN solo estiramiento guiado completo —un video follow along de estiramientos, de tren superior o inferior según el día— y, al final, UNA respiración: resp_sigh, el suspiro fisiológico).
+- Cada día tiene 4 bloques, en este orden: "warm" (calentamiento específico, 2 a 3 ejercicios de movilidad o activación), "main" (rutina central: 2 a 3 ejercicios básicos multiarticulares), "acc" (accesorios, 3 a 5 ejercicios) y "calm" (vuelta a la calma: UNA respiración primero: resp_sigh, el suspiro fisiológico, y después UN solo estiramiento guiado completo —un video follow along de estiramientos, de tren superior o inferior según el día—).
 - Usa SOLO ids del CATÁLOGO que está al final. No inventes ids. Si un ejercicio mío no existe, elige el más parecido del catálogo.
 - Respeta mi orden y mis ejercicios. Si no dije calentamiento o vuelta a la calma, complétalos tú de forma coherente con lo que trabajo ese día.
 - No pongas series ni repeticiones si yo no las escribí: las define el mesociclo de la app. Si yo las escribí, ponlas en ese ejercicio.
@@ -10497,8 +10497,8 @@ const R_GRPX=['Espalda','Pecho','Hombro','Brazos','Pierna','Glúteo','Core','Ful
 const LVN={1:'Principiante',2:'Intermedio',3:'Avanzado'};
 
 /* ---------- plantillas N1 de fábrica (molde aprobado, Plantillas_Base_N1_Molde) ---------- */
-const R_UP={warm:['mov_tor','band_apart'],calm:[['h_estiramientos_tren_superior_7_min','Video completo'],['resp_sigh','1 min']]};
-const R_LO={warm:['mov_cadera','mov_tobillo'],calm:[['h_estiramientos_tren_inferior_6_min','Video completo'],['resp_sigh','1 min']]};
+const R_UP={warm:['mov_tor','band_apart'],calm:[['resp_sigh','1 min'],['h_estiramientos_tren_superior_7_min','Video completo']]};
+const R_LO={warm:['mov_cadera','mov_tobillo'],calm:[['resp_sigh','1 min'],['h_estiramientos_tren_inferior_6_min','Video completo']]};
 const R_NOTE={};
 function rtDay(i,name,main,acc,lower,core,cardio){
   const W=(lower?R_LO:R_UP);
@@ -11038,13 +11038,13 @@ const E_SIN={};
     if(o.pat==='Respiración'||/^Movilidad/.test(o.pat||'')||o.pat==='Activación escapular'||o.pat==='Trapecio')return null;
     const c=Object.keys(E).filter(x=>E[x].yt&&!/\(ANTIGUO\)/i.test(E[x].n)&&E[x].pat===o.pat);
     const r=c.find(x=>E[x].eq===o.eq)||c[0];return r||null;};
-  /* Vuelta a la calma (29 nov): UN solo estiramiento guiado (video completo, 1 serie) + UNA respiración (suspiro fisiológico por defecto) */
+  /* Vuelta a la calma (29 nov; orden 16 dic: PRIMERO la respiración, luego el estiramiento): UNA respiración + UN solo estiramiento guiado (video completo, 1 serie) (suspiro fisiológico por defecto) */
   const calmFix=b=>{const its=(b.items||[]).filter(it=>it&&it.ex&&E[it.ex]);if(!its.length)return;
     const isR=it=>/^resp_/.test(it.ex)||E[it.ex].pat==='Respiración';
     const st=its.filter(it=>!isR(it)),rs=its.filter(isR);
     const out=[];
-    if(st.length){const s=st[0],fa=exFA(s.ex)||/^Estiramientos/i.test(E[s.ex].n||'');s.fixed=Object.assign({},s.fixed||{},{sets:'1'});if(fa||!s.fixed.reps)s.fixed.reps='Video completo';out.push(s);
-      const q=rs[0]||{ex:'resp_sigh',kind:'calm',fixed:{sets:'1',reps:'1 min'},note:''};q.fixed=Object.assign({},q.fixed||{},{sets:'1'});if(!q.fixed.reps)q.fixed.reps='1 min';out.push(q);}
+    if(st.length){const s=st[0],fa=exFA(s.ex)||/^Estiramientos/i.test(E[s.ex].n||'');s.fixed=Object.assign({},s.fixed||{},{sets:'1'});if(fa||!s.fixed.reps)s.fixed.reps='Video completo';
+      const q=rs[0]||{ex:'resp_sigh',kind:'calm',fixed:{sets:'1',reps:'1 min'},note:''};q.fixed=Object.assign({},q.fixed||{},{sets:'1'});if(!q.fixed.reps)q.fixed.reps='1 min';out.push(q);out.push(s);}
     else if(rs.length){const q=rs[0];q.fixed=Object.assign({},q.fixed||{},{sets:'1'});out.push(q);}
     b.items=out;};
   window.exClean=function(days){

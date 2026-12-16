@@ -1172,7 +1172,7 @@ function preList(k){
         return `<div class="prerow">${typeof thumb==='function'?thumb(id):''}<span><b>${esc(e.n||id)}</b><small>${esc(meta)}</small></span></div>`;}).join('');});
   }else if(k==='g_calm'){
     const b=d.blocks.find(x=>x.k==='calm');
-    h=((b&&b.items)||[]).map((it,i)=>{const id=curEx(d,'calm',i,it),e=E[id]||{},m=(it.fixed&&it.fixed.reps)||'';return `<div class="prerow">${typeof thumb==='function'?thumb(id):''}<span><b>${esc(e.n||id)}</b><small>${esc(m)}</small></span></div>`;}).join('')||'<div class="prerow"><span><b>Estiramientos y respiración</b></span></div>';
+    h=((b&&b.items)||[]).map((it,i)=>{const id=curEx(d,'calm',i,it),e=E[id]||{},m=(it.fixed&&it.fixed.reps)||'';return `<div class="prerow">${typeof thumb==='function'?thumb(id):''}<span><b>${esc(e.n||id)}</b><small>${esc(m)}</small></span></div>`;}).join('')||'<div class="prerow"><span><b>Respiración y estiramientos</b></span></div>';
   }else{
     const dflt=d.cardioDefault;
     h=Object.entries(CMODS).sort((a,b)=>(b[0]===dflt)-(a[0]===dflt)).map(([id,x])=>`<div class="prerow${id===dflt?' coach':''}"><span><b>${esc(x.n)}</b>${id===dflt?'<small>Tu coach lo eligió para hoy</small>':''}</span>${id===dflt?'<em class="coachtag">Elegida por el coach hoy</em>':''}</div>`).join('');
@@ -5339,7 +5339,7 @@ function aiPrompt(){
   return `Eres el asistente de programación de ERRE Complete (Método Complete). Te voy a escribir mi rutina con mis palabras y quiero que la conviertas en un ${one?'workout de UN día':'programa'} para mi app.
 
 REGLAS
-- Cada día tiene 4 bloques, en este orden: "warm" (calentamiento específico, 2 a 3 ejercicios de movilidad o activación), "main" (rutina central: 2 a 3 ejercicios básicos multiarticulares), "acc" (accesorios, 3 a 5 ejercicios) y "calm" (vuelta a la calma: UN solo estiramiento guiado completo —un video follow along de estiramientos, de tren superior o inferior según el día— y, al final, UNA respiración: resp_sigh, el suspiro fisiológico).
+- Cada día tiene 4 bloques, en este orden: "warm" (calentamiento específico, 2 a 3 ejercicios de movilidad o activación), "main" (rutina central: 2 a 3 ejercicios básicos multiarticulares), "acc" (accesorios, 3 a 5 ejercicios) y "calm" (vuelta a la calma: UNA respiración primero: resp_sigh, el suspiro fisiológico, y después UN solo estiramiento guiado completo —un video follow along de estiramientos, de tren superior o inferior según el día—).
 - Usa SOLO ids del CATÁLOGO que está al final. No inventes ids. Si un ejercicio mío no existe, elige el más parecido del catálogo.
 - Respeta mi orden y mis ejercicios. Si no dije calentamiento o vuelta a la calma, complétalos tú de forma coherente con lo que trabajo ese día.
 - No pongas series ni repeticiones si yo no las escribí: las define el mesociclo de la app. Si yo las escribí, ponlas en ese ejercicio.
