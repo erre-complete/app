@@ -130,7 +130,7 @@ function realDB(){
         sb.from('chat_messages').select('id,sender_id,kind,body,created_at').eq('client_id',cid).order('created_at').then(ok),
         sb.from('calls').select('starts_at').eq('client_id',cid).gte('starts_at',new Date(Date.now()-36e5).toISOString()).order('starts_at').limit(1).then(ok),
         sb.from('progress_photos').select('month,angle,taken_at').eq('client_id',cid).then(ok)]);
-      let extra=[];try{extra=ok(await sb.from('client_data').select('key,value').eq('client_id',cid).in('key',['wnotes','sleep','excom','coachcom','logs','swaps','extras','cardio','cardioX','warmFA','fb','user','tasks','prefs','ctasks','freeOk','prio','alimplan','sore','rec','refw','bolt','boltp']));}catch(e){}
+      let extra=[];try{extra=ok(await sb.from('client_data').select('key,value').eq('client_id',cid).in('key',['wnotes','sleep','excom','coachcom','logs','swaps','extras','cardio','cardioX','warmFA','fb','user','tasks','prefs','ctasks','freeOk','prio','alimplan','sore','rec','refw','bolt','boltp','mood']));}catch(e){}
       const xv=k=>((extra.find(r=>r.key===k)||{}).value)||{};
       const data={};extra.forEach(r=>data[r.key]=r.value);
       return {profile,weights,steps,fb,chat,data,photos,call:calls[0]||null,wnotes:xv('wnotes'),sleep:xv('sleep'),excom:xv('excom')};
@@ -8452,5 +8452,35 @@ const st=document.createElement('style');st.textContent=`
 .blrow{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid rgba(128,128,128,.2);font-size:13px}.blrow span{flex:1}.blrow b{font-size:15px}.blrow i{font-style:normal;width:24px;text-align:center}
 .blst{text-align:center;padding:6px 0}.blst small{display:block;font-size:12px;color:var(--gray,#5A554E);text-transform:uppercase;letter-spacing:.06em}.blst>b{display:block;font-size:18px;margin:4px 0 10px}.blst p{font-size:13px;color:var(--gray,#5A554E);margin:10px 0}
 .blorb{width:190px;height:190px;margin:10px auto;border-radius:50%;display:flex;align-items:center;justify-content:center;position:relative;background:color-mix(in srgb,${COLB} 10%,transparent)}.blorb i{position:absolute;inset:0;border-radius:50%;background:color-mix(in srgb,${COLB} 45%,transparent);transform:scale(.55);transition:transform .12s linear}.blorb span{position:relative;font:700 24px Archivo,sans-serif}.blorb.big span{font:700 64px Oswald,Archivo,sans-serif;color:${COLB}}
+`;document.head.appendChild(st);
+})();
+
+
+/* ===== Panel del coach, pestaña Hoy: alertas, entrenos de la semana, ánimo y secciones cerradas (16 dic) ===== */
+(function(){
+const DL=['L','M','M','J','V','S','D'],EM=['','😣','😕','😐','🙂','😄'];
+const mon=s=>{const d=new Date(s+'T12:00:00'),w=(d.getDay()+6)%7;d.setDate(d.getDate()-w);return toISO(d);};
+const ad=(s,n)=>{const d=new Date(s+'T12:00:00');d.setDate(d.getDate()+n);return toISO(d);};
+function weekHTML(d){const p=d.profile,t=today(),m0=mon(t),sch=(p.train_days||[]).map(Number),fb=d.fb||[];let hecho=0;
+  const cells=[0,1,2,3,4,5,6].map(i=>{const dy=ad(m0,i),rows=fb.filter(f=>f.log_date===dy&&f.grp==='fuerza'),ok=rows.some(f=>!f.skip_reason),sk=rows.some(f=>f.skip_reason),pl=sch.includes(i);
+    let c='',cls='';if(ok){hecho++;c='✓';cls='ok';}else if(sk){c='✕';cls='no';}else if(dy===t){c=pl?'hoy':'·';cls='hoy';}else if(dy<t){c=pl?'✕':'·';cls=pl?'no':'';}else{c=pl?'○':'·';cls='';}
+    return `<span class="cpw ${cls}">${c}</span>`;}).join('');
+  const last=fb.filter(f=>f.grp==='fuerza'&&!f.skip_reason).sort((a,b)=>a.log_date<b.log_date?1:-1)[0],n=last?Math.round((Date.parse(t)-Date.parse(last.log_date))/864e5):null;
+  return `<div class="cphs"><div class="cphs-h"><b>Entrenos de esta semana</b><em>${hecho}${sch.length?' de '+sch.length:''}</em></div><div class="cpwk"><div class="cpwd">${DL.map(x=>`<span>${x}</span>`).join('')}</div><div class="cpwr">${cells}</div>${last?`<small>Último entreno: ${n===0?'hoy':n===1?'ayer':'hace '+n+' días'}${last.duration_min?' · Fuerza '+last.duration_min+' min':''}</small>`:'<small>Sin entrenos registrados todavía.</small>'}</div></div>`;}
+function moodHTML(d){const mo=(d.data&&d.data.mood)||{},m0=mon(today());
+  const cells=[0,1,2,3,4,5,6].map(i=>{const x=mo[ad(m0,i)],v=x&&x.m;return `<span class="cpmo${v?'':' e'}">${v?EM[v]:'·'}</span>`;}).join('');
+  return `<div class="cphs"><div class="cphs-h"><b>Ánimo de la semana</b></div><div class="cpwk"><div class="cpwd">${DL.map(x=>`<span>${x}</span>`).join('')}</div><div class="cpwr">${cells}</div></div></div>`;}
+const dt=(t,b,open)=>`<details class="cphd"${open?' open':''}><summary>${t}</summary><div class="cphd-b">${b}</div></details>`;
+const h0=cpHoy;cpHoy=function(d){const h=h0.apply(this,arguments);try{
+  const i1=h.indexOf('<div class="cphk4">'),i2=h.indexOf('<div class="cpqa">'),i3=h.indexOf('<section class="sec"><div class="sec-h"><b>Llamada 1:1');if(i1<0||i2<0||i3<0)return h;
+  const head=h.slice(0,i1),k4=h.slice(i1,i2),qa=h.slice(i2,i3),call=h.slice(i3);
+  return head+weekHTML(d)+moodHTML(d)+'<div class="cphs-h" style="margin:14px 2px 6px"><b>Más datos</b></div>'+dt('Números: peso, pasos y entrenos',k4)+dt('Acciones rápidas',qa)+dt('Llamada 1:1',call);}catch(e){console.warn('cpHoy2',e);return h;}};
+const st=document.createElement('style');st.textContent=`
+.cphs{margin:10px 0}.cphs-h{display:flex;justify-content:space-between;align-items:baseline;margin:0 2px 6px}.cphs-h b{font-size:14px}.cphs-h em{font-style:normal;color:#5A554E;font-size:13px}
+.cpwk{border:1px solid #DCD6CC;border-radius:14px;background:var(--card,#FBFAF8);padding:10px 8px}.cpwk small{display:block;color:#5A554E;font-size:12px;margin:8px 4px 0}
+.cpwd,.cpwr{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}.cpwd{font-size:12px;color:#5A554E}.cpwr{margin-top:6px}
+.cpw{height:32px;border-radius:9px;background:#EFEDE8;color:#8A857D;display:flex;align-items:center;justify-content:center;font:600 12px Archivo,sans-serif}.cpw.ok{background:#E4F3EA;color:#1F7A4D;font-size:15px}.cpw.no{background:#FBEAE7;color:#C0392B;font-size:14px}.cpw.hoy{background:transparent;border:1.5px solid #1C1B19;color:#1C1B19}
+.cpmo{height:32px;display:flex;align-items:center;justify-content:center;font-size:23px}.cpmo.e{font-size:16px;color:#B5AFA5}
+.cphd{border:1px solid #DCD6CC;border-radius:14px;background:var(--card,#FBFAF8);margin:0 0 8px;overflow:hidden}.cphd>summary{list-style:none;cursor:pointer;padding:13px 14px;font:600 14px Archivo,sans-serif;display:flex;justify-content:space-between}.cphd>summary::-webkit-details-marker{display:none}.cphd>summary:after{content:'▾';color:#5A554E}.cphd[open]>summary:after{content:'▴'}.cphd-b{padding:0 12px 12px}.cphd-b .sec{border:0;padding:0;margin:0;background:none;box-shadow:none}
 `;document.head.appendChild(st);
 })();
