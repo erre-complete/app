@@ -8511,13 +8511,21 @@ const NAME=/plancha|isom[eé]tric|colgarse|dead ?hang|hollow|wall ?sit|en pared|
 window.isTimeEx=function(exId,it,pr){const m=(S.tmode||{})[exId];if(m)return m==='s';if(it&&it.tm)return it.tm==='s';
   const r=String((pr&&pr.reps)||(it&&((it.ov&&it.ov.reps)||(it.fixed&&it.fixed.reps)))||'');if(/[a-zA-Z]/.test(r)&&/\b(s|seg|segs|segundos|min)\b/i.test(r))return true;
   const nm=((E[exId]||{}).n)||'';if(/^(elevaci|abducci)/i.test(nm)&&!/isom[eé]tric/i.test(nm))return false;return NAME.test(nm);};
+/* meta de segundos por semana y nivel (16 dic) */
+const TMT={Principiante:[20,25,30,30,20],Intermedio:[30,35,40,40,30],Avanzado:[40,45,50,50,35]};
+window.tmGoal=function(pr){try{const r=String((pr&&pr.reps)||''),n=r.match(/\d+/);if(n&&/\b(s|seg|segs|segundos)\b/i.test(r))return {s:Math.min(60,+n[0]),de:false,coach:true};
+  const P=PERIOD[S.program]||PERIOD.basic,W=P.weeks,w=Math.min(S.week||1,W),lv=['Principiante','Intermedio','Avanzado'].includes((PROFILE&&PROFILE.level)||(S.user&&S.user.level))?((PROFILE&&PROFILE.level)||S.user.level):'Principiante',b=TMT[lv];
+  let v;if(W===6){v=[b[0],b[1],b[2],b[3],b[3],b[4]][w-1];}else v=b[Math.min(w,5)-1];return {s:Math.min(60,v),de:w===W};}catch(e){return {s:30,de:false};}};
 const eh0=exHTML;exHTML=function(d,b,i,it,pr,key,L){let h=eh0.apply(this,arguments);try{
   if(h.indexOf('class="setlabels"')<0)return h;const exId=curEx(d,b.k,i,it);if(b.k==='warm'||b.k==='calm'||it.fixed)return h;
   const t=window.isTimeEx(exId,it,pr),num=String(pr.reps||'').match(/\d+/),tog=`<div class="tmod"><span>Medir en</span><button class="${t?'':'on'}" data-act="tmode" data-ex="${exId}" data-v="r">Repeticiones</button><button class="${t?'on':''}" data-act="tmode" data-ex="${exId}" data-v="s">Segundos</button></div>`;
   h=h.replace('<div class="sets"><div class="setlabels">',tog+'<div class="sets"><div class="setlabels">');
   if(!t)return h;
   h=h.replace('<span>#</span><span>Reps</span>','<span>#</span><span>Seg</span>');
-  h=h.replace(/(<input type="number" inputmode="numeric" placeholder=")[^"]*(" value="[^"]*" data-k="[^"]*" data-s="(\d+)" data-f="reps">)/g,(m,a,c,s)=>a+((/s|seg/i.test(pr.reps)&&num)?num[0]:'seg')+c);
+  const G=window.tmGoal(pr);
+  h=h.replace(tog,tog+`<div class="tmgoal"><i>🎯</i><span>Meta de hoy: <b>${G.s} s</b> por serie${G.de?' · semana de descarga':''}</span></div>`);
+  try{const lf=loggedLifts()[exId],lp=lf&&lf.filter(x=>x.date<S.sel).pop();if(G.s>=60||(lp&&+lp.reps>=60))h=h.replace('<div class="sets"><div class="setlabels">','<div class="tmup">Ya llegas a 60 s. Prueba una variación más difícil en vez de más tiempo.</div><div class="sets"><div class="setlabels">');}catch(e){}
+  h=h.replace(/(<input type="number" inputmode="numeric" placeholder=")[^"]*(" value="[^"]*" data-k="[^"]*" data-s="(\d+)" data-f="reps">)/g,(m,a,c,s)=>a+('Meta: '+G.s+' s')+c);
   h=h.replace(/<button class="dropt[\s\S]*?<\/button><button class="lblbtn" data-act="info" data-v="dropset"[\s\S]*?<\/button>\s*(<div class="drop">[\s\S]*?<\/div>)?/g,(m,dd,off)=>{return '';});
   // botón de cronómetro por serie
   h=h.replace(/(<button data-act="done" data-k="([^"]*)" data-s="(\d+)"[^>]*>✓<\/button><\/div>)/g,(m,a,k,s)=>a+`<button class="tmrb" data-act="tmr" data-k="${k}" data-s="${s}">⏱ Cronómetro</button>`);
@@ -8541,7 +8549,7 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
   if(TM.k!==null)stop(false);TM.k=t.dataset.k;TM.s=t.dataset.s;TM.t0=Date.now();clearInterval(TM.iv);TM.iv=setInterval(tick,250);tick();},true);
 const st=document.createElement('style');st.textContent=`
 .tmod{display:flex;align-items:center;gap:6px;margin:6px 0 8px;font-size:12px;color:var(--gray,#5A554E)}.tmod button{border:1px solid rgba(128,128,128,.35);background:transparent;color:inherit;border-radius:99px;padding:5px 11px;font:600 12px Archivo,sans-serif}.tmod button.on{background:var(--ink,#1C1B19);color:var(--card,#fff);border-color:var(--ink,#1C1B19)}
-.tmrb{display:block;margin:6px 0 2px 30px;border:1px dashed rgba(128,128,128,.5);background:transparent;color:inherit;border-radius:99px;padding:7px 14px;font:600 12.5px Archivo,sans-serif}.tmrb.on{border:1px solid #3F6B86;background:color-mix(in srgb,#3F6B86 18%,transparent)}
+.tmgoal{display:flex;align-items:center;gap:7px;margin:0 0 8px;padding:8px 11px;border-radius:10px;background:color-mix(in srgb,#3F6B86 14%,transparent);font-size:13px}.tmgoal i{font-style:normal}.tmup{margin:0 0 8px;padding:8px 11px;border-radius:10px;background:color-mix(in srgb,#2F7D4F 16%,transparent);font-size:12.5px}.tmrb{display:block;margin:6px 0 2px 30px;border:1px dashed rgba(128,128,128,.5);background:transparent;color:inherit;border-radius:99px;padding:7px 14px;font:600 12.5px Archivo,sans-serif}.tmrb.on{border:1px solid #3F6B86;background:color-mix(in srgb,#3F6B86 18%,transparent)}
 .rttm{display:flex;align-items:center;gap:6px;margin:8px 0 0;font-size:12px;color:#5A554E}.rttm button{border:1px solid #DCD6CC;background:transparent;border-radius:99px;padding:5px 11px;font:600 12px Archivo,sans-serif}.rttm button.on{background:#1C1B19;color:#fff;border-color:#1C1B19}
 `;document.head.appendChild(st);
 })();
