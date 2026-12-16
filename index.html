@@ -3847,12 +3847,12 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-act]
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}
 
 /* ---------- aviso de versión nueva ---------- */
-const APP_VER='16dec-1253';
+const APP_VER='16dec-1305';
 let NEWV=false,_pcT=0,_away=0,_hidAt=0;document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')_hidAt=Date.now();else if(_hidAt){_away=Date.now()-_hidAt;_hidAt=0;setTimeout(()=>{_away=0;},8000);}});
 async function pwaHard(){try{const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)));}catch(e){}try{const r=await navigator.serviceWorker.getRegistration();if(r)await r.update();}catch(e){}location.replace(location.pathname+'?u='+Date.now());}
 try{if(/[?&]u=\d+/.test(location.search))history.replaceState(history.state,'',location.pathname+location.hash);}catch(e){}
 function pwaBanner(){if(document.getElementById('pwaUp'))return;const d=document.createElement('div');d.id='pwaUp';d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));width:calc(100% - 24px);max-width:456px;z-index:90;display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;background:var(--btn,var(--ink,#1C1B19));color:#fff;box-shadow:0 6px 20px rgba(0,0,0,.25)';d.innerHTML='<span style="flex:1;font-size:13px;line-height:1.35"><b style="display:block;font-size:14px">Hay una versión nueva</b>Actualiza para ver lo último.</span><button id="pwaUpB" style="border:0;border-radius:99px;padding:9px 14px;font-weight:700;background:var(--red,#C0392B);color:#fff;cursor:pointer">Actualizar</button><button id="pwaUpX" aria-label="Luego" style="border:0;background:transparent;color:#bbb;padding:6px;cursor:pointer">✕</button>';document.body.appendChild(d);document.getElementById('pwaUpB').onclick=()=>pwaHard();document.getElementById('pwaUpX').onclick=()=>d.remove();}
-async function pwaCheck(){try{if(!navigator.onLine||location.protocol==='file:')return;const r=await fetch('index.html?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text(),m=t.match(/const APP_VER='([^']+)'/);if(m&&m[1]!==APP_VER&&m[1]!=='16dec-1253'){if((performance.now()<25000||_away>=20000)&&!sessionStorage.getItem('erre_rl_'+m[1])){sessionStorage.setItem('erre_rl_'+m[1],'1');pwaHard();return;}NEWV=true;pwaBanner();}else if(m){NEWV=false;}}catch(e){}}
+async function pwaCheck(){try{if(!navigator.onLine||location.protocol==='file:')return;const r=await fetch('index.html?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text(),m=t.match(/const APP_VER='([^']+)'/);if(m&&m[1]!==APP_VER&&m[1]!=='16dec-1305'){if((performance.now()<25000||_away>=20000)&&!sessionStorage.getItem('erre_rl_'+m[1])){sessionStorage.setItem('erre_rl_'+m[1],'1');pwaHard();return;}NEWV=true;pwaBanner();}else if(m){NEWV=false;}}catch(e){}}
 const pwaCheckT=()=>{const n=Date.now();if(n-_pcT<5000)return;_pcT=n;pwaCheck();};
 setTimeout(pwaCheckT,1500);setInterval(pwaCheck,45*1000);['visibilitychange','focus','pageshow','online'].forEach(ev=>window.addEventListener(ev,()=>{if(document.visibilityState==='visible')pwaCheckT();}));
 setInterval(()=>{try{if(!NEWV)return;document.querySelectorAll('.top .who small, .top small').forEach(s=>{if(s.querySelector('.newv'))return;const b=document.createElement('button');b.className='newv';b.setAttribute('data-act','pwaup');b.textContent='● Nueva versión';s.appendChild(b);});}catch(e){}},800);
@@ -10606,6 +10606,48 @@ const h0=cpHomeData;cpHomeData=function(){const r=h0.apply(this,arguments);try{
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-act="cpdis"]');if(!t)return;const ids=(window.__notesGrp||{})[t.dataset.k];if(!ids)return;const o=cpDisGet();ids.forEach(i=>o[i]=Date.now());cpDisSet(o);setTimeout(()=>{try{coachRender();}catch(x){}},0);},true);
 })();
 
+/* ===== Ejercicios por tiempo: segundos en vez de repeticiones, con cronómetro (16 dic) ===== */
+(function(){
+if(!SLICES.includes('tmode'))SLICES.push('tmode');
+const NAME=/plancha|isom[eé]tric|colgarse|dead ?hang|hollow|wall ?sit|en pared|\bhold\b|farmer|paseo del granjero|carry|bicicleta|caminadora|trote|el[ií]ptica|cuerda|sprint|escaladora|remo erg/i;
+window.isTimeEx=function(exId,it,pr){const m=(S.tmode||{})[exId];if(m)return m==='s';if(it&&it.tm)return it.tm==='s';
+  const r=String((pr&&pr.reps)||(it&&((it.ov&&it.ov.reps)||(it.fixed&&it.fixed.reps)))||'');if(/[a-zA-Z]/.test(r)&&/\b(s|seg|segs|segundos|min)\b/i.test(r))return true;
+  const nm=((E[exId]||{}).n)||'';if(/^(elevaci|abducci)/i.test(nm)&&!/isom[eé]tric/i.test(nm))return false;return NAME.test(nm);};
+const eh0=exHTML;exHTML=function(d,b,i,it,pr,key,L){let h=eh0.apply(this,arguments);try{
+  if(h.indexOf('class="setlabels"')<0)return h;const exId=curEx(d,b.k,i,it);if(b.k==='warm'||b.k==='calm'||it.fixed)return h;
+  const t=window.isTimeEx(exId,it,pr),num=String(pr.reps||'').match(/\d+/),tog=`<div class="tmod"><span>Medir en</span><button class="${t?'':'on'}" data-act="tmode" data-ex="${exId}" data-v="r">Repeticiones</button><button class="${t?'on':''}" data-act="tmode" data-ex="${exId}" data-v="s">Segundos</button></div>`;
+  h=h.replace('<div class="sets"><div class="setlabels">',tog+'<div class="sets"><div class="setlabels">');
+  if(!t)return h;
+  h=h.replace('<span>#</span><span>Reps</span>','<span>#</span><span>Seg</span>');
+  h=h.replace(/(<input type="number" inputmode="numeric" placeholder=")[^"]*(" value="[^"]*" data-k="[^"]*" data-s="(\d+)" data-f="reps">)/g,(m,a,c,s)=>a+((/s|seg/i.test(pr.reps)&&num)?num[0]:'seg')+c);
+  h=h.replace(/<button class="dropt[\s\S]*?<\/button><button class="lblbtn" data-act="info" data-v="dropset"[\s\S]*?<\/button>\s*(<div class="drop">[\s\S]*?<\/div>)?/g,(m,dd,off)=>{return '';});
+  // botón de cronómetro por serie
+  h=h.replace(/(<button data-act="done" data-k="([^"]*)" data-s="(\d+)"[^>]*>✓<\/button><\/div>)/g,(m,a,k,s)=>a+`<button class="tmrb" data-act="tmr" data-k="${k}" data-s="${s}">⏱ Cronómetro</button>`);
+  h=h.replace(/(· )[^<·]*? reps(<\/small>)/,'$1por tiempo$2');
+}catch(e){console.warn('tmode',e);}return h;};
+const pl0=prevLine;prevLine=function(exId){const h=pl0.apply(this,arguments);try{if(!h||!window.isTimeEx(exId))return h;const m=loggedLifts()[exId],p=m&&m.filter(x=>x.date<S.sel).pop();if(!p||!p.reps)return h;
+  return `<div class="prevl">Última vez: <b>${p.reps} s${+p.kg>0?' · '+p.kg+' kg':''}</b> · ${fshort(p.date)}</div>`;}catch(e){return h;}};
+/* cronómetro */
+const TM={k:null,s:null,t0:0,iv:null};
+const fm=s=>Math.floor(s/60)+':'+('0'+(s%60)).slice(-2);
+function btn(){return TM.k===null?null:document.querySelector('.tmrb[data-k="'+TM.k+'"][data-s="'+TM.s+'"]');}
+function tick(){const b=btn();if(!b)return;b.textContent='■ Parar y guardar · '+fm(Math.floor((Date.now()-TM.t0)/1000));b.classList.add('on');}
+function stop(save){clearInterval(TM.iv);TM.iv=null;const secs=Math.max(1,Math.round((Date.now()-TM.t0)/1000)),k=TM.k,s=TM.s;TM.k=null;TM.s=null;
+  if(!save)return;const inp=document.querySelector('input[data-k="'+k+'"][data-s="'+s+'"][data-f="reps"]');
+  if(inp){inp.value=secs;inp.dispatchEvent(new Event('input',{bubbles:true}));inp.dispatchEvent(new Event('change',{bubbles:true}));}
+  else{const L=S.logs[k]=S.logs[k]||[];L[s]=L[s]||{};L[s].reps=secs;save();}
+  try{navigator.vibrate&&navigator.vibrate([40,30,40]);}catch(e){}try{render();}catch(e){}}
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-act="tmode"],[data-act="tmr"]');if(!t)return;e.stopPropagation();
+  if(t.dataset.act==='tmode'){S.tmode=S.tmode||{};S.tmode[t.dataset.ex]=t.dataset.v;save();render();return;}
+  if(TM.k!==null&&TM.k===t.dataset.k&&TM.s===t.dataset.s){stop(true);return;}
+  if(TM.k!==null)stop(false);TM.k=t.dataset.k;TM.s=t.dataset.s;TM.t0=Date.now();clearInterval(TM.iv);TM.iv=setInterval(tick,250);tick();},true);
+const st=document.createElement('style');st.textContent=`
+.tmod{display:flex;align-items:center;gap:6px;margin:6px 0 8px;font-size:12px;color:var(--gray,var(--gray,#5A554E))}.tmod button{border:1px solid rgba(128,128,128,.35);background:transparent;color:inherit;border-radius:99px;padding:5px 11px;font:600 12px Archivo,sans-serif}.tmod button.on{background:var(--ink,var(--ink,#1C1B19));color:var(--card,#fff);border-color:var(--ink,var(--ink,#1C1B19))}
+.tmrb{display:block;margin:6px 0 2px 30px;border:1px dashed rgba(128,128,128,.5);background:transparent;color:inherit;border-radius:99px;padding:7px 14px;font:600 12.5px Archivo,sans-serif}.tmrb.on{border:1px solid #3F6B86;background:color-mix(in srgb,#3F6B86 18%,transparent)}
+.rttm{display:flex;align-items:center;gap:6px;margin:8px 0 0;font-size:12px;color:var(--gray,#5A554E)}.rttm button{border:1px solid var(--line,#DCD6CC);background:transparent;border-radius:99px;padding:5px 11px;font:600 12px Archivo,sans-serif}.rttm button.on{background:var(--btn,var(--ink,#1C1B19));color:#fff;border-color:var(--ink,#1C1B19)}
+`;document.head.appendChild(st);
+})();
+
 /* ================= ERRE · Rutinas del coach: editor + plantillas + biblioteca ================= */
 /* Ejercicios extra (se suman a la biblioteca base E) */
 const E_EXTRA={
@@ -10729,7 +10771,8 @@ function rtItemHTML(di,bk,ii,it,num){
    <span class="rtbtns"><button class="rtb" data-act="rtmove" data-d="-1" ${pre} aria-label="Subir">↑</button><button class="rtb" data-act="rtmove" data-d="1" ${pre} aria-label="Bajar">↓</button>${mvb}<button class="rtb" data-act="rtdel" ${pre} aria-label="Quitar">✕</button></span></div>
    ${fixed?`<div class="rtgrid"><label>Series<input class="fld" data-rt="fsets" ${pre} inputmode="numeric" value="${esc(it.fixed.sets)}"></label><label>Reps / tiempo<input class="fld" data-rt="freps" ${pre} value="${esc(it.fixed.reps)}"></label></div>`:
    `<div class="rtgrid g3"><label>Series<input class="fld" data-rt="ovs" ${pre} inputmode="numeric" placeholder="auto" value="${esc(ov.sets||'')}"></label><label>Reps<input class="fld" data-rt="ovr" ${pre} placeholder="auto" value="${esc(ov.reps||'')}"></label>
-   <label>Carga kg<input class="fld" data-rt="ref" ${pre} inputmode="decimal" value="${esc(it.ref||'')}"></label></div>`}
+   <label>Carga kg<input class="fld" data-rt="ref" ${pre} inputmode="decimal" value="${esc(it.ref||'')}"></label></div>
+   <div class="rttm"><span>Medir en</span>${(()=>{const tm=(typeof window.isTimeEx==='function')?window.isTimeEx(it.ex,it)?'s':'r':(it.tm||'r');return `<button class="${tm==='r'?'on':''}" data-act="rttm" data-v="r" ${pre}>Repeticiones</button><button class="${tm==='s'?'on':''}" data-act="rttm" data-v="s" ${pre}>Segundos</button>`;})()}</div>`}
    <input class="fld rtnote" data-rt="note" ${pre} placeholder="📝 Nota para el cliente (la verá en su app)" value="${esc(it.note||'')}">
    ${fixed?'':`<button class="lblbtn rtmore" data-act="rtmore" ${pre}>${more?'Menos ▴':'Tempo y descanso ▾'}</button>`}
    ${more&&!fixed?`<div class="rtgrid g3"><label>Tempo<input class="fld" data-rt="tempo" ${pre} value="${esc(it.tempo||'')}"></label><label>RIR<input class="fld" data-rt="rir" ${pre} value="${esc(it.rir||'')}"></label><label>Descanso s<input class="fld" data-rt="rest" ${pre} inputmode="numeric" value="${esc(it.rest||'')}"></label></div>`:''}</div>`;
@@ -11111,6 +11154,7 @@ document.addEventListener('click',async e=>{
     if(P.mode==='replace'){RT.days[P.di].blocks.find(b=>b.k===P.bk).items[P.ii].ex=id;}
     else{P.pend={id};pkRender();return;}
     RT.dirty=true;closeSheet();rtShow();}
+  else if(a==='rttm'){const b=rtBlock(RT.days[di],bk),it=b.items[ii];if(it){it.tm=t.dataset.v;RT.dirty=true;rtShow();}}
   else if(a==='rtdel'){const b=rtBlock(RT.days[di],bk);b.items.splice(ii,1);RT.dirty=true;rtShow();}
   else if(a==='rtmvb'){const b0=rtBlock(RT.days[di],bk),to=bk==='main'?'acc':'main',b1=rtBlock(RT.days[di],to);if(!b0||!b1)return;rtMoveItem(di,bk,ii,to,b1.items.length);toast(to==='main'?'Movido a Central':'Movido a Accesorios');}
   else if(a==='rtmove'){const b=rtBlock(RT.days[di],bk),j=ii+(+t.dataset.d);if(j<0||j>=b.items.length)return;const x=b.items.splice(ii,1)[0];b.items.splice(j,0,x);RT.dirty=true;rtShow();}

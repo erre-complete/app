@@ -121,7 +121,8 @@ function rtItemHTML(di,bk,ii,it,num){
    <span class="rtbtns"><button class="rtb" data-act="rtmove" data-d="-1" ${pre} aria-label="Subir">↑</button><button class="rtb" data-act="rtmove" data-d="1" ${pre} aria-label="Bajar">↓</button>${mvb}<button class="rtb" data-act="rtdel" ${pre} aria-label="Quitar">✕</button></span></div>
    ${fixed?`<div class="rtgrid"><label>Series<input class="fld" data-rt="fsets" ${pre} inputmode="numeric" value="${esc(it.fixed.sets)}"></label><label>Reps / tiempo<input class="fld" data-rt="freps" ${pre} value="${esc(it.fixed.reps)}"></label></div>`:
    `<div class="rtgrid g3"><label>Series<input class="fld" data-rt="ovs" ${pre} inputmode="numeric" placeholder="auto" value="${esc(ov.sets||'')}"></label><label>Reps<input class="fld" data-rt="ovr" ${pre} placeholder="auto" value="${esc(ov.reps||'')}"></label>
-   <label>Carga kg<input class="fld" data-rt="ref" ${pre} inputmode="decimal" value="${esc(it.ref||'')}"></label></div>`}
+   <label>Carga kg<input class="fld" data-rt="ref" ${pre} inputmode="decimal" value="${esc(it.ref||'')}"></label></div>
+   <div class="rttm"><span>Medir en</span>${(()=>{const tm=(typeof window.isTimeEx==='function')?window.isTimeEx(it.ex,it)?'s':'r':(it.tm||'r');return `<button class="${tm==='r'?'on':''}" data-act="rttm" data-v="r" ${pre}>Repeticiones</button><button class="${tm==='s'?'on':''}" data-act="rttm" data-v="s" ${pre}>Segundos</button>`;})()}</div>`}
    <input class="fld rtnote" data-rt="note" ${pre} placeholder="📝 Nota para el cliente (la verá en su app)" value="${esc(it.note||'')}">
    ${fixed?'':`<button class="lblbtn rtmore" data-act="rtmore" ${pre}>${more?'Menos ▴':'Tempo y descanso ▾'}</button>`}
    ${more&&!fixed?`<div class="rtgrid g3"><label>Tempo<input class="fld" data-rt="tempo" ${pre} value="${esc(it.tempo||'')}"></label><label>RIR<input class="fld" data-rt="rir" ${pre} value="${esc(it.rir||'')}"></label><label>Descanso s<input class="fld" data-rt="rest" ${pre} inputmode="numeric" value="${esc(it.rest||'')}"></label></div>`:''}</div>`;
@@ -503,6 +504,7 @@ document.addEventListener('click',async e=>{
     if(P.mode==='replace'){RT.days[P.di].blocks.find(b=>b.k===P.bk).items[P.ii].ex=id;}
     else{P.pend={id};pkRender();return;}
     RT.dirty=true;closeSheet();rtShow();}
+  else if(a==='rttm'){const b=rtBlock(RT.days[di],bk),it=b.items[ii];if(it){it.tm=t.dataset.v;RT.dirty=true;rtShow();}}
   else if(a==='rtdel'){const b=rtBlock(RT.days[di],bk);b.items.splice(ii,1);RT.dirty=true;rtShow();}
   else if(a==='rtmvb'){const b0=rtBlock(RT.days[di],bk),to=bk==='main'?'acc':'main',b1=rtBlock(RT.days[di],to);if(!b0||!b1)return;rtMoveItem(di,bk,ii,to,b1.items.length);toast(to==='main'?'Movido a Central':'Movido a Accesorios');}
   else if(a==='rtmove'){const b=rtBlock(RT.days[di],bk),j=ii+(+t.dataset.d);if(j<0||j>=b.items.length)return;const x=b.items.splice(ii,1)[0];b.items.splice(j,0,x);RT.dirty=true;rtShow();}
