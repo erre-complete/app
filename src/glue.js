@@ -166,7 +166,7 @@ function realDB(){
     async accessAll(){return ok(await sb.from('client_access').select('client_id,email,tier,period,paid_until,payment_failed_at,cancel_at_period_end,source').not('client_id','is',null));},
     async clientInfo(){const r=await sb.rpc('coach_client_info');if(r.error)throw r.error;const o={};(r.data||[]).forEach(x=>o[x.id]=x);return o;},
     async claimInvite(code){const r=await sb.functions.invoke('claim-invite',{body:{code}});if(r.error)throw r.error;return (r.data||{}).r;},
-    async clients(uid){return ok(await sb.from('profiles').select('id,full_name,plan,goal,level,status,birth_date,member_since,created_at').eq('role','client').order('full_name'));},
+    async clients(uid){return ok(await sb.from('profiles').select('id,full_name,plan,goal,level,status,birth_date,member_since,created_at,coach_id').eq('role','client').order('full_name'));},
     async coachesOverview(m){return ok(await sb.rpc('admin_coaches_overview',m?{p_month:m}:{}));},
     async registerPro(a){return ok(await sb.rpc('register_professional',a));},
     async approveCoach(id){return ok(await sb.rpc('admin_approve_coach',{p_user:id}));},
@@ -407,7 +407,7 @@ function consentView(){
 
 /* ---------- Panel del coach ---------- */
 const CP={view:'list',sec:'inicio',home:null,q:'',pf:'todos',meta:{rt:{},last:{}},cid:null,tab:'rutina',d:null,clients:[],err:'',poll:null};
-const PNAME={basic:'Basic',complete:'Complete',elite:'Elite'};
+const PNAME={basic:'Basic',complete:'Complete',elite:'Elite',pro:'Profesional'};
 const GRN={fuerza:'Fuerza',cardio:'Cardio',calma:'Vuelta a la calma'};
 const cpBodyTxt=m=>{const b=String((m&&m.body)||'');if(m&&m.kind==='session'||b[0]==='{'&&/"g":"g_/.test(b)){try{const p=JSON.parse(b),n={g_fuerza:'💪 Fuerza',g_cardio:'🏃 Cardio',g_calm:'🧘 Vuelta a la calma'}[p.g]||'Sesión';return n+' terminada'+(p.rpe?' · esfuerzo '+p.rpe+'/10':'')+(p.text?' · '+p.text:'');}catch(e){const gm=b.match(/"g":"(g_\w+)"/);if(gm)return ({g_fuerza:'💪 Fuerza',g_cardio:'🏃 Cardio',g_calm:'🧘 Vuelta a la calma'}[gm[1]]||'Sesión')+' terminada';}}return b;};
 function sparkOf(L,W=260,H=44){
@@ -533,11 +533,18 @@ const REGL={quick:['Registro rápido','#B87400'],full:['Registro completo','#1F8
 function regTag(i,c){if(c&&c.status==='pending')return '';const r=REGL[i.reg];return r?`<em class="cpreg" style="color:${r[1]};border-color:${r[1]}">${r[0]}</em>`:'<em class="cpreg">Sin registro</em>';}
 function cpClientsPage(){
   const q=nrm(CP.q),m=CP.meta,all=CP.clients;
-  const cl=all.filter(c=>(CP.pf==='arch'?c.status==='archived':(c.status!=='archived'&&(CP.pf==='todos'||c.plan===CP.pf)))&&(!q||nrm((c.full_name||'')+' '+(c.level||'')+' '+((CP.info&&CP.info[c.id]||{}).email||'')).includes(q)));
-  const cnt=k=>k==='arch'?all.filter(c=>c.status==='archived').length:k==='todos'?all.filter(c=>c.status!=='archived').length:all.filter(c=>c.status!=='archived'&&c.plan===k).length;
+  const ADM=!!(PROFILE&&PROFILE.is_admin),MID=ME&&ME.id,mine=c=>!c.coach_id||c.coach_id===MID;
+  if(ADM&&!['mios','basic','coaches','arch'].includes(CP.pf))CP.pf='mios';
+  CP.cn=CP.cn||{};
+  const inG=(c,k)=>k==='arch'?c.status==='archived':c.status==='archived'?false:k==='basic'?c.plan==='basic':k==='coaches'?!mine(c):(mine(c)&&c.plan!=='basic');
+  const coIds=[...new Set(all.filter(c=>c.status!=='archived'&&!mine(c)).map(c=>c.coach_id))];
+  if(ADM)coIds.forEach(i=>{if(CP.cn[i]===undefined){CP.cn[i]=null;DB.coachInfo(i).then(r=>{CP.cn[i]=(r&&r.full_name)||'Coach';coachRender();}).catch(()=>{CP.cn[i]='Coach';});}});
+  const cl=all.filter(c=>(ADM?(inG(c,CP.pf)&&(CP.pf!=='coaches'||!CP.cf||c.coach_id===CP.cf)):(CP.pf==='arch'?c.status==='archived':(c.status!=='archived'&&(CP.pf==='todos'||c.plan===CP.pf))))&&(!q||nrm((c.full_name||'')+' '+(c.level||'')+' '+((CP.info&&CP.info[c.id]||{}).email||'')).includes(q)));
+  const cnt=k=>ADM?all.filter(c=>inG(c,k)).length:k==='arch'?all.filter(c=>c.status==='archived').length:k==='todos'?all.filter(c=>c.status!=='archived').length:all.filter(c=>c.status!=='archived'&&c.plan===k).length;
   return `<div class="cphead"><h2 class="h2" style="margin:0">Clientes</h2><em class="cpcount">${cnt('todos')}</em></div>
    ${PROFILE&&!PROFILE.is_admin&&PROFILE.invite_code?'<button class="btn solid" data-act="cpinv" style="width:100%;margin:10px 0 0">Invitar cliente</button>':''}
-   <div class="cptabs">${(PROFILE&&PROFILE.is_admin?['todos','basic','complete','elite']:['todos']).concat(['arch']).map(k=>`<button class="cptab${CP.pf===k?' on':''}" data-act="cppf" data-v="${k}">${k==='todos'?'Todos':k==='arch'?'Archivados':PNAME[k]} <em>${cnt(k)}</em></button>`).join('')}</div>
+   <div class="cptabs">${(ADM?['mios','basic','coaches']:['todos']).concat(['arch']).map(k=>`<button class="cptab${CP.pf===k?' on':''}" data-act="cppf" data-v="${k}">${k==='todos'?'Todos':k==='arch'?'Archivados':k==='mios'?'Míos':k==='basic'?'Basic':k==='coaches'?'De coaches':PNAME[k]} <em>${cnt(k)}</em></button>`).join('')}</div>
+   ${ADM&&CP.pf==='coaches'?`<div class="cptabs" style="margin-top:8px"><button class="cptab${!CP.cf?' on':''}" data-act="cpcf" data-v="">Todos <em>${cnt('coaches')}</em></button>${coIds.map(i=>`<button class="cptab${CP.cf===i?' on':''}" data-act="cpcf" data-v="${i}">${esc(CP.cn[i]||'…')} <em>${all.filter(c=>c.status!=='archived'&&c.coach_id===i).length}</em></button>`).join('')}</div>`:''}
    <input class="fld" id="cpQ" placeholder="Buscar cliente…" value="${esc(CP.q)}" autocomplete="off" style="margin:10px 0">
    ${cl.length?`<div class="cptable"><div class="cptr head"><span>Cliente</span><span>Plan</span><span>Nivel</span><span>Programa</span><span>Última sesión</span></div>${cl.map(c=>{const r=m.rt[c.id],ini=(c.full_name||'?').split(' ').map(x=>x[0]).slice(0,2).join('').toUpperCase();return `<div class="cptr cprow"><span class="cpcl" data-act="cpopen" data-id="${c.id}" style="cursor:pointer"><i class="cpav">${esc(ini)}</i><span class="cpnm"><b>${esc(c.full_name||'Sin nombre')}</b><small class="cpem">${esc(((CP.info&&CP.info[c.id])||{}).email||'')}</small>${regTag((CP.info&&CP.info[c.id])||{},c)}</span>${(m.hito&&m.hito[c.id]&&Date.now()-Date.parse(m.hito[c.id].at)<864e5*3)?`<em class="cphito" title="${esc(m.hito[c.id].body)}">🏆</em>`:''}</span><span>${PROFILE&&PROFILE.is_admin?`<em class="cpbadge ${c.plan}">${PNAME[c.plan]||c.plan}</em>`:''}${c.status==='pending'?' <em class="cpwarn">Pendiente</em>':''}${c.status==='archived'?' <em class="cpwarn">Archivado</em>':''}${c.status==='pending'?`<small style="display:block;color:var(--gray);font-size:11px;margin-top:3px">Se registró ${c.created_at?fdate(bogota(c.created_at).date):'—'}</small>`:`<small style="display:block;color:var(--gray);font-size:11px;margin-top:3px">Activo desde ${(c.member_since||c.created_at)?fdate(c.member_since||bogota(c.created_at).date):'—'}</small>`}</span><span>${esc(c.level||'—')}</span><span>${r?`${r.n} ${r.n===1?'día':'días'}`:'<em class="cpwarn">Sin programa</em>'}</span><span>${dAgo(m.last[c.id])}</span><button class="cpkb" data-act="cpmenu" data-id="${c.id}" aria-label="Más acciones">⋮</button></div>`;}).join('')}</div>`:'<div class="note">No hay clientes con ese filtro.</div>'}`;
 }
@@ -942,7 +949,8 @@ document.addEventListener('click',async e=>{
   if(a==='cpopen'){CP.err='';coachOpen(t.dataset.id);}
   else if(a==='cpchat'){CP.err='';try{localStorage.setItem('cpread_'+t.dataset.id,String(Date.now()));}catch(x){}coachOpen(t.dataset.id,'chat');}
   else if(a==='cpnav'){CP.sec=t.dataset.v;if(CP.sec==='comu')comuLoad();if(CP.sec==='lecc'){CP.ls=null;lessonsLoad(true);}if(CP.sec==='chat')cpInboxLoad();clearInterval(CP.poll);if(CP.view!=='list'){CP.view='list';}coachRender();}
-  else if(a==='cppf'){CP.pf=t.dataset.v;coachRender();}
+  else if(a==='cppf'){CP.pf=t.dataset.v;if(CP.pf!=='coaches')CP.cf='';coachRender();}
+  else if(a==='cpcf'){CP.cf=t.dataset.v||'';coachRender();}
   else if(a==='cpback'){clearInterval(CP.poll);CP.err='';CP.sec='clientes';coachHome();}
   else if(a==='cptab'){CP.tab=t.dataset.v;coachRender();}
   else if(a==='cphreset'){const ok=document.getElementById('cphok');if(!ok||!ok.checked){toast('Marca "Entiendo" primero');return;}const tt=t.dataset.t,bl=(CP.d.blobs||[]).find(x=>x.key==='msSeen'),L=Array.isArray(bl&&bl.value)?bl.value:[];if(!confirm(tt==='*'?'¿Reiniciar TODOS los hitos de este cliente?':'¿Reiniciar el hito "'+tt+'"?'))return;const nx=tt==='*'?[]:L.filter(x=>x!==tt);try{await DB.upsert('client_data',[{client_id:CP.cid,key:'msSeen',value:nx,updated_at:new Date().toISOString()}],'client_id,key');if(tt==='*')await DB.upsert('client_data',[{client_id:CP.cid,key:'lvSeen',value:0,updated_at:new Date().toISOString()}],'client_id,key');if(bl)bl.value=nx;else CP.d.blobs.push({key:'msSeen',value:nx});CP.err='';coachRender();toast('Hito reiniciado ✓');}catch(x){CP.err='No se pudo reiniciar el hito.';coachRender();}}
