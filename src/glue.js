@@ -8375,7 +8375,7 @@ const ph=cpHomePage;cpHomePage=function(){let h=ph.apply(this,arguments);
     const R=CP.retos||[],last=R.reduce((m,r)=>r.created_at>m?r.created_at:m,''),old=last&&(Date.now()-new Date(last).getTime())>183*864e5,cur=R.length?R[new Date().getMonth()%R.length]:null;
     const rows=R.length?R.map(r=>`<div class="cpvr"><span><b>${esc(r.title)}</b><br><small style="color:var(--gray)">${KL[r.kind]||r.kind} · meta ${r.target}</small></span><button data-rt="off" data-id="${r.id}" aria-label="Quitar reto">✕</button></div>`).join(''):'<div class="note">Aún no hay retos activos.</div>';
     const sec=`<section class="sec"><div class="sec-h"><b>Retos de la Comunidad</b><em>${R.length}</em></div>${old?'<div class="cpvb"><b>Toca renovar los retos.</b> Llevan más de 6 meses sin cambios. Agrega uno nuevo o quita los que ya no sirvan.</div>':''}${cur?`<div class="note" style="margin-bottom:6px">Este mes sale: <b>${esc(cur.title)}</b></div>`:''}${rows}<button class="btn" data-rt="add" style="width:100%;margin-top:10px">Agregar un reto</button></section>`;
-    const m='<section class="sec"><div class="sec-h"><b>Actividad reciente';const i=h.indexOf(m);if(i>=0)h=h.slice(0,i)+sec+h.slice(i);else h+=sec;}catch(e){console.warn('cpv',e);}
+    const m='<section class="sec"><div class="sec-h"><b>Actividad reciente';const i=h.indexOf(m);if(PROFILE&&PROFILE.is_admin){if(i>=0)h=h.slice(0,i)+sec+h.slice(i);else h+=sec;}}catch(e){console.warn('cpv',e);}
   return h;};
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-rt]');if(!b)return;e.stopPropagation();e.preventDefault();const a=b.dataset.rt;
   const reload=async()=>{try{const rr=await DB.retos();CP.retos=(rr&&rr.data)||[];}catch(x){}try{coachRender();}catch(x){}};
