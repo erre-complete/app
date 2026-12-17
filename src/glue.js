@@ -4517,7 +4517,7 @@ window.erreTheme=apply;window.erreThemeGet=get;
 function picker(){const cur=get();return `<div class="thpk"><b>Tema de la app</b><div>${Object.keys(TH).map(k=>`<button class="thc th-${k}${cur===k?' on':''}" data-theme="${k}"><span>${TH[k][0]}</span><i>${TH[k][1]}</i></button>`).join('')}</div>${fsRow()}</div>`;}
 window.erreThemePicker=picker;
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-theme]');if(!t)return;apply(t.dataset.theme);document.querySelectorAll('.thpk').forEach(x=>x.outerHTML=picker());});
-const pv=profileView;profileView=function(){let h=pv.apply(this,arguments);try{return h.replace(/(<details class="sec acc" data-pk="Mi plan"[\s\S]*?<\/details>)/,m=>m+`<section class="sec">${picker()}</section>`);}catch(e){return h;}};
+const pv=profileView;profileView=function(){let h=pv.apply(this,arguments);try{if(h.indexOf('class="thpk"')>-1)return h;const r=h.replace(/(<details class="sec acc" data-pk="Mi plan"[\s\S]*?<\/details>)/,m=>m+`<section class="sec">${picker()}</section>`);if(r!==h)return r;const i=h.indexOf('<details class="sec acc"');return i>-1?h.slice(0,i)+`<section class="sec">${picker()}</section>`+h.slice(i):h;}catch(e){return h;}};
 const cs=cpShell;cpShell=function(){let h=cs.apply(this,arguments);return h.replace('<div class="cpfoot">','<div class="cpfoot">'+picker());};
 const st=document.createElement('style');st.textContent=`
 .thpk b{display:block;font:700 14px Archivo,sans-serif;margin-bottom:8px}.thpk>div{display:flex;gap:8px}.fsb{justify-content:flex-end}.fsb span{line-height:1}
