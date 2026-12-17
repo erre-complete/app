@@ -77,6 +77,7 @@ header.top .who small{display:block;color:var(--gray);font-size:12px}
 .setlabels{display:grid;grid-template-columns:24px 1fr 1fr 1fr 40px;gap:6px;font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--gray);text-align:center;margin-bottom:4px}
 .lblbtn{background:none;border:0;padding:0;font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--red-strong);font-weight:600}
 .dropt{display:inline-flex;align-items:center;gap:6px;margin:8px 0 0 30px;padding:7px 12px;border-radius:999px;border:1px dashed var(--line);background:transparent;font-size:12.5px;font-weight:600;color:var(--gray);cursor:pointer}
+.dropq{background:none;border:0;padding:7px 4px;margin-left:6px;font-size:12.5px;font-weight:600;color:var(--red-strong);text-decoration:underline}
 .dropt.on{border:1px solid var(--red);background:var(--red-tint);color:var(--red-strong)}
 .drop{display:grid;grid-template-columns:24px 1fr 1fr 1fr 40px;gap:6px;align-items:center;margin-top:6px}
 .drop span{grid-column:1/3;font-size:12px;color:var(--red-strong);font-weight:600;padding-left:30px}
@@ -1189,7 +1190,7 @@ function exHTML(d,b,i,it,pr,key,L){
       <input type="number" inputmode="decimal" placeholder="${showRef?it.ref:'kg'}" value="${l.kg??''}" data-k="${key}" data-s="${s}" data-f="kg">
       <input type="number" inputmode="decimal" min="1" max="10" step="0.5" placeholder="6-8" value="${l.rpe??''}" data-k="${key}" data-s="${s}" data-f="rpe">
       <button data-act="done" data-k="${key}" data-s="${s}" data-rest="${restSecs(it)}" aria-label="Serie hecha">✓</button></div>
-      <button class="dropt${l.drop?' on':''}" data-act="drop" data-k="${key}" data-s="${s}" aria-pressed="${l.drop?'true':'false'}">${l.drop?'↓ DROPSET activado':'＋ Marcar como dropset'}</button><button class="lblbtn" data-act="info" data-v="dropset" style="margin-left:2px" aria-label="¿Qué es un dropset?">ⓘ</button>
+      <button class="dropt${l.drop?' on':''}" data-act="drop" data-k="${key}" data-s="${s}" aria-pressed="${l.drop?'true':'false'}">${l.drop?'↓ DROPSET activado':'＋ Marcar como dropset'}</button><button class="dropq" data-act="info" data-v="dropset" aria-label="¿Qué es un dropset?">¿Qué es? ⓘ</button>
       ${l.drop?`<div class="drop"><span>↳ Dropset</span><input type="number" inputmode="numeric" placeholder="reps" value="${l.dreps??''}" data-k="${key}" data-s="${s}" data-f="dreps"><input type="number" inputmode="decimal" placeholder="kg" value="${l.dkg??''}" data-k="${key}" data-s="${s}" data-f="dkg"></div>`:''}
     </div>`;
   }).join(''):'';
