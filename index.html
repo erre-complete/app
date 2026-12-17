@@ -2270,6 +2270,9 @@ function realDB(){
     async claimInvite(code){const r=await sb.functions.invoke('claim-invite',{body:{code}});if(r.error)throw r.error;return (r.data||{}).r;},
     async clients(uid){return ok(await sb.from('profiles').select('id,full_name,plan,goal,level,status,birth_date,member_since,created_at').eq('role','client').order('full_name'));},
     async coachesOverview(m){return ok(await sb.rpc('admin_coaches_overview',m?{p_month:m}:{}));},
+    async registerPro(a){return ok(await sb.rpc('register_professional',a));},
+    async approveCoach(id){return ok(await sb.rpc('admin_approve_coach',{p_user:id}));},
+    async rejectCoach(id){return ok(await sb.rpc('admin_reject_coach',{p_user:id}));},
     async setCoach(id,st,m,paid){return ok(await sb.rpc('admin_set_coach',{p_coach:id,p_status:st||null,p_month:m||null,p_paid:paid==null?null:paid}));}
   };
 }
@@ -3850,12 +3853,12 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-act]
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}
 
 /* ---------- aviso de versión nueva ---------- */
-const APP_VER='17dec-1439';
+const APP_VER='17dec-1523';
 let NEWV=false,_pcT=0,_away=0,_hidAt=0;document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')_hidAt=Date.now();else if(_hidAt){_away=Date.now()-_hidAt;_hidAt=0;setTimeout(()=>{_away=0;},8000);}});
 async function pwaHard(){try{const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)));}catch(e){}try{const r=await navigator.serviceWorker.getRegistration();if(r)await r.update();}catch(e){}location.replace(location.pathname+'?u='+Date.now());}
 try{if(/[?&]u=\d+/.test(location.search))history.replaceState(history.state,'',location.pathname+location.hash);}catch(e){}
 function pwaBanner(){if(document.getElementById('pwaUp'))return;const d=document.createElement('div');d.id='pwaUp';d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));width:calc(100% - 24px);max-width:456px;z-index:90;display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;background:var(--btn,var(--ink,#1C1B19));color:#fff;box-shadow:0 6px 20px rgba(0,0,0,.25)';d.innerHTML='<span style="flex:1;font-size:13px;line-height:1.35"><b style="display:block;font-size:14px">Hay una versión nueva</b>Actualiza para ver lo último.</span><button id="pwaUpB" style="border:0;border-radius:99px;padding:9px 14px;font-weight:700;background:var(--red,#C0392B);color:#fff;cursor:pointer">Actualizar</button><button id="pwaUpX" aria-label="Luego" style="border:0;background:transparent;color:#bbb;padding:6px;cursor:pointer">✕</button>';document.body.appendChild(d);document.getElementById('pwaUpB').onclick=()=>pwaHard();document.getElementById('pwaUpX').onclick=()=>d.remove();}
-async function pwaCheck(){try{if(!navigator.onLine||location.protocol==='file:')return;const r=await fetch('index.html?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text(),m=t.match(/const APP_VER='([^']+)'/);if(m&&m[1]!==APP_VER&&m[1]!=='17dec-1439'){if((performance.now()<25000||_away>=20000)&&!sessionStorage.getItem('erre_rl_'+m[1])){sessionStorage.setItem('erre_rl_'+m[1],'1');pwaHard();return;}NEWV=true;pwaBanner();}else if(m){NEWV=false;}}catch(e){}}
+async function pwaCheck(){try{if(!navigator.onLine||location.protocol==='file:')return;const r=await fetch('index.html?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text(),m=t.match(/const APP_VER='([^']+)'/);if(m&&m[1]!==APP_VER&&m[1]!=='17dec-1523'){if((performance.now()<25000||_away>=20000)&&!sessionStorage.getItem('erre_rl_'+m[1])){sessionStorage.setItem('erre_rl_'+m[1],'1');pwaHard();return;}NEWV=true;pwaBanner();}else if(m){NEWV=false;}}catch(e){}}
 const pwaCheckT=()=>{const n=Date.now();if(n-_pcT<5000)return;_pcT=n;pwaCheck();};
 setTimeout(pwaCheckT,1500);setInterval(pwaCheck,45*1000);['visibilitychange','focus','pageshow','online'].forEach(ev=>window.addEventListener(ev,()=>{if(document.visibilityState==='visible')pwaCheckT();}));
 setInterval(()=>{try{if(!NEWV)return;document.querySelectorAll('.top .who small, .top small').forEach(s=>{if(s.querySelector('.newv'))return;const b=document.createElement('button');b.className='newv';b.setAttribute('data-act','pwaup');b.textContent='● Nueva versión';s.appendChild(b);});}catch(e){}},800);
@@ -10918,28 +10921,36 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
 /* ===== Panel del admin: pestaña "Coaches" (17 dic). Solo números y alertas, nunca fichas de salud de clientes ajenos ===== */
 (function(){
   const money=n=>'$'+(Math.round(n*100)/100).toString().replace('.',',');
-  const TIPO={trainer:'Entrenador',nutri:'Nutricionista',both:'Entrenador y nutricionista'},EST={activo:'Activo',pausado:'Pausado',suspendido:'Suspendido'};
+  const TIPO={trainer:'Entrenador',nutri:'Nutricionista',coach:'Coach',both:'Entrenador y nutricionista'},EST={activo:'Activo',pausado:'Pausado',suspendido:'Suspendido',pendiente:'Por aprobar',rechazado:'Rechazado'};
   const ago=d=>{if(!d)return 'nunca ha entrado';const n=Math.round((new Date(today())-new Date(d))/864e5);return n<=0?'hoy':n===1?'ayer':'hace '+n+' días';};
   const load=async()=>{try{CP.coachesL=await DB.coachesOverview();}catch(e){CP.coachesL=[];CP.coachesErr=true;}try{if(CP.view==='list'&&CP.sec==='coaches')coachRender(true);}catch(e){}};
+  const proLink=()=>((typeof APPURL==='function'&&APPURL())||location.origin+location.pathname)+'?pro=1';
   window.cpCoachesPage=function(){
     if(!CP.coachesL){load();return '<div class="cphead"><h2 class="h2" style="margin:0">Coaches</h2></div><div class="note">Cargando…</div>';}
-    const L=CP.coachesL,tot=L.reduce((a,c)=>a+c.clientes,0),cob=L.reduce((a,c)=>a+Number(c.cobro||0),0);
+    const ALL=CP.coachesL,pend=ALL.filter(c=>c.pro_status==='pendiente'),L=ALL.filter(c=>c.pro_status!=='pendiente'),act=L.filter(c=>c.pro_status!=='rechazado'),tot=act.reduce((a,c)=>a+c.clientes,0),cob=act.reduce((a,c)=>a+Number(c.cobro||0),0);
     const card=c=>`<button class="xqcc" data-act="cpcoach" data-id="${c.coach_id}"><span class="xqcl"><b>${esc(c.full_name||'Sin nombre')}</b><em class="xqcs ${c.pro_status}">${EST[c.pro_status]||c.pro_status}</em></span><small>${TIPO[c.pro_type]||'Tipo sin definir'} · último ingreso ${ago(c.last_login)}</small><span class="xqcm"><s>${c.clientes} cliente${c.clientes===1?'':'s'}</s><s>Cobro ${money(Number(c.cobro))}${c.pagado?' · pagado':''}</s></span>${(c.con_molestia||c.sin_entrenar)?`<span class="xqca">${c.con_molestia?c.con_molestia+' con molestia':''}${c.con_molestia&&c.sin_entrenar?' · ':''}${c.sin_entrenar?c.sin_entrenar+' sin entrenar':''}</span>`:''}</button>`;
-    return `<div class="cphead"><h2 class="h2" style="margin:0">Coaches</h2><em class="cpcount">${L.length}</em></div>
-     <div class="xqcsum"><span><b>${L.length} coach${L.length===1?'':'es'}</b><small>${tot} cliente${tot===1?'':'s'}</small></span><span><b>${money(cob)}</b><small>a cobrar este mes</small></span></div>
-     ${L.length?L.map(card).join(''):'<div class="note">Aún no hay profesionales externos. Cuando des de alta al primero aparecerá aquí.</div>'}
+    const pcard=c=>`<div class="xqcc" style="border-color:#E8A317"><span class="xqcl"><b>${esc(c.full_name||'Sin nombre')}</b><em class="xqcs pendiente">Por aprobar</em></span><small>${TIPO[c.pro_type]||''} · ${esc(c.pro_country||'')} · registrado ${esc(c.registrado||'')}</small><small>${esc(c.email||'')}</small><small>WhatsApp ${esc(c.pro_whatsapp||'—')}${c.pro_referral?' · Referido: '+esc(c.pro_referral):''}</small><span class="xqcm" style="gap:8px;margin-top:6px"><button class="btn solid" data-act="cpcapprove" data-id="${c.coach_id}" style="flex:1">Aprobar</button><button class="btn ghost" data-act="cpcreject" data-id="${c.coach_id}" style="flex:1">Rechazar</button></span></div>`;
+    return `<div class="cphead"><h2 class="h2" style="margin:0">Coaches</h2><em class="cpcount">${act.length}</em></div>
+     <div class="xqcsum"><span><b>${act.length} coach${act.length===1?'':'es'}</b><small>${tot} cliente${tot===1?'':'s'}</small></span><span><b>${money(cob)}</b><small>a cobrar este mes</small></span></div>
+     <div class="xqcb" style="margin-bottom:10px"><small>Link de registro para profesionales</small><b>${esc(proLink())}</b><button class="btn" data-act="cpclink" style="width:100%;margin-top:8px">Copiar link</button></div>
+     ${pend.length?`<div class="sec-h" style="margin-top:6px"><b>Por aprobar</b><em>${pend.length}</em></div>${pend.map(pcard).join('')}`:''}
+     ${L.length?L.map(card).join(''):'<div class="note">Aún no hay profesionales aprobados.</div>'}
      <div class="note" style="margin-top:10px">Aquí ves números y alertas. Las fichas de salud de los clientes de cada coach no se muestran.</div>
      <button class="btn" data-act="cpcref" style="width:100%;margin-top:12px">Actualizar</button>`;};
   const detail=id=>{const c=(CP.coachesL||[]).find(x=>x.coach_id===id);if(!c)return;
     const pa=c.pro_status==='activo';
     nmOpen('nmcoach',esc(c.full_name||'Coach'),`<div class="note">${TIPO[c.pro_type]||'Tipo sin definir'} · ${EST[c.pro_status]}</div>
      <div class="xqcsum" style="margin:10px 0"><span><b>${c.clientes}</b><small>Clientes</small></span><span><b>${money(Number(c.cobro))}</b><small>Cobro del mes</small></span><span><b>${c.clientes}/50</b><small>Límite</small></span></div>
-     <div class="xqcb"><small>Link de invitación</small>${c.invite_code?`<b>${esc(location.origin+location.pathname)}?coach=${esc(c.invite_code)}</b>`:'<b style="color:var(--gray)">Aún no tiene código. Se crea al dar de alta.</b>'}</div>
+     <div class="xqcb"><small>Código personal del coach</small>${c.invite_code?`<b>${esc(c.invite_code)}</b><small style="margin-top:4px">El link para que registre clientes se activa en el siguiente paso.</small>`:'<b style="color:var(--gray)">Aún no tiene código.</b>'}</div>
      <button class="btn" data-act="cpcpaid" data-id="${c.coach_id}" data-v="${c.pagado?'0':'1'}" style="width:100%;margin-top:10px">${c.pagado?'Cobro pagado · deshacer':'Marcar cobro del mes como pagado'}</button>
      <button class="btn ghost" data-act="cpcpause" data-id="${c.coach_id}" style="width:100%;margin-top:8px;border-color:var(--red,#C0392B);color:var(--red,#C0392B)">${pa?'Pausar acceso':'Reactivar acceso'}</button>
      <div class="note" style="margin-top:10px">Solo números y alertas: nunca las fichas de salud de sus clientes.</div>`);};
   document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('[data-act^="cpc"]');if(!t||!PROFILE||!PROFILE.is_admin)return;const a=t.dataset.act;
     if(a==='cpcoach'){e.stopPropagation();detail(t.dataset.id);}
+    else if(a==='cpclink'){e.stopPropagation();const v=proLink();try{await navigator.clipboard.writeText(v);toast('Link copiado ✓');}catch(x){try{const ta=document.createElement('textarea');ta.value=v;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();toast('Link copiado ✓');}catch(y){toast(v);}}}
+    else if(a==='cpcapprove'||a==='cpcreject'){e.stopPropagation();const ap=a==='cpcapprove';
+      if(!t.dataset.ok){t.dataset.ok='1';t.textContent=ap?'Toca otra vez para aprobar':'Toca otra vez para rechazar';return;}
+      t.disabled=true;try{if(ap){const code=await DB.approveCoach(t.dataset.id);toast('Aprobado ✓ Código: '+code);}else{await DB.rejectCoach(t.dataset.id);toast('Solicitud rechazada');}await load();}catch(x){toast('No se pudo completar');t.disabled=false;}}
     else if(a==='cpcref'){e.stopPropagation();CP.coachesL=null;coachRender(true);}
     else if(a==='cpcpaid'){e.stopPropagation();try{await DB.setCoach(t.dataset.id,null,today().slice(0,7),t.dataset.v==='1');toast(t.dataset.v==='1'?'Cobro marcado como pagado':'Cobro desmarcado');await load();nmClose('nmcoach');}catch(x){toast('No se pudo guardar');}}
     else if(a==='cpcpause'){e.stopPropagation();const c=(CP.coachesL||[]).find(x=>x.coach_id===t.dataset.id);if(!c)return;const to=c.pro_status==='activo'?'pausado':'activo';
@@ -10947,6 +10958,71 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
       try{await DB.setCoach(c.coach_id,to);toast(to==='pausado'?'Coach pausado':'Coach reactivado');await load();nmClose('nmcoach');}catch(x){toast('No se pudo guardar');}}
   },true);
   const st=document.createElement('style');st.textContent=`.xqcc{display:flex;flex-direction:column;gap:4px;width:100%;text-align:left;padding:12px;margin-bottom:8px;border:1px solid var(--line);border-radius:14px;background:var(--card,#fff);color:inherit}.xqcl{display:flex;justify-content:space-between;align-items:center}.xqcs{font-style:normal;font-size:11px;font-weight:700;padding:2px 9px;border-radius:999px;background:var(--line)}.xqcs.activo{background:rgba(31,143,83,.2);color:#1F8F53}.xqcs.suspendido{background:rgba(192,57,43,.2);color:var(--red,#C0392B)}.xqcc small{color:var(--gray);font-size:12.5px}.xqcm{display:flex;gap:14px}.xqcm s{text-decoration:none;font-size:13px;font-weight:600}.xqca{color:var(--red,#C0392B);font-size:12.5px;font-weight:600}.xqcsum{display:flex;gap:8px;margin:10px 0}.xqcsum span{flex:1;background:var(--card,#fff);border:1px solid var(--line);border-radius:12px;padding:10px 12px}.xqcsum b{display:block;font-size:20px}.xqcsum small{color:var(--gray);font-size:12px}.xqcb{border:1px solid var(--line);border-radius:12px;padding:10px;word-break:break-all}.xqcb small{display:block;color:var(--gray);margin-bottom:2px}`;document.head.appendChild(st);
+})();
+
+
+/* ===== Registro de profesionales (17 dic): link ?pro=1 -> cuenta -> formulario -> pendiente hasta que Juanjo apruebe ===== */
+(function(){
+  const VER='v1-2026-12';
+  const T={
+   t:['Términos del servicio para profesionales',`<p>ERRE Complete te da acceso a la plataforma para gestionar a tus clientes: rutinas, seguimiento, alimentación y chat.</p><p><b>Cobro:</b> pagas a ERRE USD 3 al mes por cada cliente activo del 1 al 20, y USD 2,50 por cada cliente desde el 21. El máximo es de 50 clientes (USD 135 al mes). Cliente activo es cualquier cliente asignado a ti que no esté archivado.</p><p><b>Tus clientes:</b> tú les cobras por tu cuenta y fijas tus propios precios. ERRE no cobra ni intermedia esos pagos, y tus clientes no ven los planes ni precios de ERRE.</p><p>ERRE puede pausar tu cuenta por falta de pago o uso indebido. No hay exclusividad ni relación laboral entre tú y ERRE.</p>`],
+   d:['Tratamiento de datos personales (Ley 1581 de 2012)',`<p>Tú eres el responsable del tratamiento de los datos de tus clientes. ERRE actúa como encargado: los guarda y trata solo para prestar la plataforma, con medidas de seguridad, sin venderlos ni usarlos para otros fines.</p><p>ERRE no muestra los datos de tus clientes a otros profesionales, salvo los que tú mismo agregues a un cliente. Al terminar la relación puedes pedir la exportación o el borrado de los datos.</p>`],
+   c:['Autorización de tus clientes',`<p>Declaras que cuentas con la autorización informada de cada cliente para registrar sus datos, incluidos los de salud y sus fotos de progreso, y para compartirlos con los demás profesionales que tú agregues a ese cliente.</p><p>También declaras que tienes la formación o idoneidad para ofrecer los servicios que prestas.</p>`],
+   p:['Política de privacidad',`<p>Tus datos de profesional (nombre, correo, país y WhatsApp) se usan para gestionar tu cuenta, el cobro y la comunicación contigo. No se venden ni se comparten con terceros, salvo los proveedores técnicos necesarios para operar la plataforma.</p><p>Puedes pedir ver, corregir o eliminar tus datos escribiendo a ERRE.</p>`]};
+  const TYPES=[['trainer','Entrenador'],['nutri','Nutricionista'],['coach','Coach'],['both','Entrenador y nutricionista']];
+  const F=window.__proF={type:'',open:''};
+  const isPro=()=>{try{return localStorage.getItem('erre_pro')==='1';}catch(e){return false;}};
+  try{if(/[?&]pro=1/.test(location.search)){localStorage.setItem('erre_pro','1');history.replaceState(history.state,'',location.pathname+location.hash);}}catch(e){}
+
+  const lv0=loginView;loginView=function(){try{if(isPro()&&!LG._proSet){LG._proSet=true;if(!LG.mode)LG.mode='signup';}}catch(e){}const h=lv0.apply(this,arguments);try{if(isPro()&&LG.mode!=='forgot'&&LG.mode!=='code')return h.replace('Empiezas con el plan Basic. Activamos tu cuenta y te asignamos tu plan.','Crea tu cuenta de acceso. En el siguiente paso llenas tu registro de profesional.').replace('</header>','</header><div class="invbn"><span>Registro para profesionales</span><b>Entrenadores, nutricionistas y coaches</b><small>Crea tu cuenta y llena el formulario. Revisamos tu solicitud y te activamos.</small></div>');}catch(e){}return h;};
+
+  const wait=(extra)=>authHead()+`<h2 class="h2" style="margin-top:14px">${extra[0]}</h2><p class="lead">${extra[1]}</p><button class="btn" data-act="proref" style="width:100%;padding:14px;margin-top:10px">Revisar de nuevo</button><button class="lblbtn" data-act="prolo" style="color:var(--gray);margin-top:10px">Salir</button>`;
+  function form(err){
+    const v=id=>esc((document.getElementById(id)||{value:(PROFILE&&PROFILE.full_name)||''}).value||'');
+    const keep=window.__proKeep||{};
+    const chk=k=>`<div class="pfrow" style="gap:10px;align-items:flex-start"><input type="checkbox" id="pro_${k}" style="width:22px;height:22px;flex:none;margin-top:2px" ${keep['pro_'+k]?'checked':''}><span style="font-size:14px;flex:1;line-height:1.35">${k==='t'?'Acepto los ':k==='d'?'Acepto el ':k==='c'?'Declaro tener la ':'Acepto la '}${T[k][0].toLowerCase()}. <button type="button" data-act="proread" data-k="${k}" style="display:inline;background:none;border:0;padding:0;font:inherit;font-weight:600;color:var(--red,#C0392B);text-decoration:underline">${F.open===k?'Ocultar':'Leer'}</button></span></div>${F.open===k?`<div class="note" style="margin:0 0 8px">${T[k][1]}</div>`:''}`;
+    return authHead()+`<h2 class="h2" style="margin-top:14px">Registro de profesional</h2><p class="lead">Cuéntanos quién eres. Revisamos tu solicitud y te avisamos cuando tu cuenta esté activa.</p>${err?`<div class="note" style="color:var(--red,#C0392B);margin-bottom:8px">${esc(err)}</div>`:''}
+     <label class="pfl">Nombre completo</label><input class="fld" id="pro_name" autocomplete="name" value="${esc(keep.pro_name!=null?keep.pro_name:((PROFILE&&PROFILE.full_name)||''))}">
+     <label class="pfl" style="margin-top:10px">País</label><input class="fld" id="pro_country" value="${esc(keep.pro_country||'')}" placeholder="Colombia">
+     <label class="pfl" style="margin-top:10px">WhatsApp (con indicativo)</label><input class="fld" id="pro_wa" inputmode="tel" value="${esc(keep.pro_wa||'')}" placeholder="+57 300 000 0000">
+     <label class="pfl" style="margin-top:10px">Eres</label><div class="chips">${TYPES.map(t=>`<button type="button" class="chip${F.type===t[0]?' on':''}" data-act="protype" data-v="${t[0]}">${t[1]}</button>`).join('')}</div>
+     <label class="pfl" style="margin-top:10px">¿Cómo nos conociste o quién te refirió?</label><input class="fld" id="pro_ref" value="${esc(keep.pro_ref||'')}" placeholder="Instagram, un colega, un cliente…">
+     <section class="sec" style="margin-top:14px">${chk('t')}${chk('d')}${chk('c')}${chk('p')}</section>
+     <button class="btn solid" data-act="prosend" style="width:100%;padding:14px;margin-top:8px">Enviar solicitud</button>
+     <button class="lblbtn" data-act="prolo" style="color:var(--gray);margin-top:10px">Salir</button>`;
+  }
+  const keepVals=()=>{const k={};['pro_name','pro_country','pro_wa','pro_ref'].forEach(i=>{const e=document.getElementById(i);if(e)k[i]=e.value;});['t','d','c','p'].forEach(i=>{const e=document.getElementById('pro_'+i);if(e)k['pro_'+i]=e.checked;});window.__proKeep=k;};
+  const paint=h=>{$('#app').innerHTML=h;};
+  const e0=enter;
+  enter=async function(ses){
+    try{
+      const p=await DB.profile(ses.user.id);
+      if(p&&p.role==='client'){
+        if(p.pro_status==='pendiente'){ME=ses.user;PROFILE=p;paint(wait(['Solicitud en revisión','Recibimos tu registro. Cuando la aprobemos podrás entrar a tu panel de profesional. Si pasa tiempo y no te llega nada, escríbenos.']));return;}
+        if(p.pro_status==='rechazado'){ME=ses.user;PROFILE=p;paint(wait(['Solicitud no aprobada','Por ahora no pudimos activar tu cuenta de profesional. Si crees que es un error, escríbenos.']));return;}
+        if(isPro()&&p.status==='pending'){ME=ses.user;PROFILE=p;window.__proKeep=null;F.type=F.type||'';paint(form());return;}
+      }
+    }catch(e){console.warn('pro',e);}
+    return e0.apply(this,arguments);
+  };
+  document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('[data-act^="pro"]');if(!t)return;const a=t.dataset.act;
+    if(!['protype','proread','prosend','proref','prolo'].includes(a))return;e.stopPropagation();
+    if(a==='protype'){keepVals();F.type=t.dataset.v;paint(form());}
+    else if(a==='proread'){keepVals();F.open=F.open===t.dataset.k?'':t.dataset.k;paint(form());}
+    else if(a==='proref'){try{await enter({user:ME});}catch(x){toast('No se pudo revisar');}}
+    else if(a==='prolo'){try{localStorage.removeItem('erre_pro');}catch(x){}try{await DB.signOut();}catch(x){}location.reload();}
+    else if(a==='prosend'){keepVals();const k=window.__proKeep;
+      if(!(k.pro_name||'').trim()||(k.pro_name||'').trim().length<3)return paint(form('Escribe tu nombre completo.'));
+      if((k.pro_country||'').trim().length<2)return paint(form('Escribe tu país.'));
+      if((k.pro_wa||'').trim().length<6)return paint(form('Escribe tu WhatsApp con indicativo.'));
+      if(!F.type)return paint(form('Elige qué tipo de profesional eres.'));
+      if(!(k.pro_t&&k.pro_d&&k.pro_c&&k.pro_p))return paint(form('Marca las cuatro casillas para continuar.'));
+      t.disabled=true;
+      try{const r=await DB.registerPro({p_name:k.pro_name,p_country:k.pro_country,p_whatsapp:k.pro_wa,p_type:F.type,p_referral:k.pro_ref||'',p_terms_version:VER,p_terms:true,p_data:true,p_consent:true,p_privacy:true});
+        if(r==='ok'||r==='pending'){try{localStorage.removeItem('erre_pro');}catch(x){}PROFILE=await DB.profile(ME.id);paint(wait(['Solicitud enviada','Recibimos tu registro. Lo revisamos y te activamos pronto. Puedes cerrar la app y volver más tarde.']));}
+        else paint(form(r==='must_accept'?'Marca las cuatro casillas para continuar.':'No pudimos guardar tu solicitud. Revisa los datos e inténtalo otra vez.'));
+      }catch(x){paint(form('No pudimos guardar tu solicitud. Revisa tu conexión e inténtalo otra vez.'));}}
+  },true);
 })();
 
 /* ================= ERRE · Rutinas del coach: editor + plantillas + biblioteca ================= */
