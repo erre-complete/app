@@ -54,11 +54,11 @@ function realDB(){
     async saveRoutine(cid,name,days,uid){const ex=await sb.from('routines').select('id').eq('client_id',cid).eq('is_template',false).maybeSingle();if(ex.error)throw ex.error;
       const row={name,days,updated_at:new Date().toISOString()};
       if(ex.data){ok(await sb.from('routines').update(row).eq('id',ex.data.id));}else{ok(await sb.from('routines').insert(Object.assign({client_id:cid,is_template:false,created_by:uid},row)));}},
-    async templates(){return ok(await sb.from('routines').select('id,name,days,tkind,folder_id').eq('is_template',true).order('name'));},
+    async templates(){return ok(await sb.from('routines').select('id,name,days,tkind,folder_id,created_by').eq('is_template',true).order('name'));},
     async saveTemplate(id,name,days,uid,tkind,folder_id){const row={name,days,updated_at:new Date().toISOString()};if(tkind)row.tkind=tkind;if(folder_id!==undefined)row.folder_id=folder_id;
       if(id){ok(await sb.from('routines').update(row).eq('id',id));return {id};}
       return ok(await sb.from('routines').insert(Object.assign({client_id:null,is_template:true,created_by:uid},row)).select('id').single());},
-    async folders(){return ok(await sb.from('routine_folders').select('id,kind,parent_id,name').order('name'));},
+    async folders(){return ok(await sb.from('routine_folders').select('id,kind,parent_id,name,created_by').order('name'));},
     async addFolder(kind,parent_id,name,uid){return ok(await sb.from('routine_folders').insert({kind,parent_id,name,created_by:uid}).select('id,kind,parent_id,name').single());},
     async renameFolder(id,name){ok(await sb.from('routine_folders').update({name}).eq('id',id));},
     async delFolder(id){ok(await sb.from('routine_folders').delete().eq('id',id));},
@@ -577,7 +577,7 @@ function coachRender(keepInput){
        <section class="sec"><div class="sec-h"><b>Archivar o eliminar</b></div>${p.status==='archived'?'<div class="note" style="margin-bottom:8px">Cuenta archivada: no puede entrar a la app y no recibe avisos. Conservas todo su historial.</div><button class="btn solid" data-act="cparch" data-on="0" style="width:100%">Restaurar cliente</button>':'<div class="note" style="margin-bottom:8px">Archivar: deja de entrar a la app y sale de tu lista, pero conservas todo su historial y puedes restaurarlo cuando quieras.</div><button class="btn" data-act="cparch" data-on="1" style="width:100%">Archivar cliente</button>'}<div class="note" style="margin:14px 0 8px">Eliminar: borra la cuenta y TODOS sus datos para siempre (rutinas, registros, chat, fotos). Antes se guarda una copia de seguridad automática. No cancela su pago en Whop.</div><button class="btn" data-act="cpdelacc" style="width:100%;border-color:#B3261E;color:#B3261E">Eliminar cuenta y datos</button></section>
        ${(()=>{const bl=(CP.d.blobs||[]).find(x=>x.key==='freeOk'),on=!!(bl&&bl.value===true);return `<section class="sec"><div class="sec-h"><b>Entreno libre</b><em>${on?'Activado':'Desactivado'}</em></div><div class="note" style="margin-bottom:8px">Si lo activas, esta persona ve en Entrenar el botón "Crear mi entreno" y usa el mismo editor que tú para armar sesiones extra. No cambia su programa. Tú ves lo que arma en su calendario.</div><button class="btn${on?'':' solid'}" data-act="cpfreeok" style="width:100%">${on?'Desactivar entreno libre':'Activar entreno libre'}</button></section>`;})()}
        ${accSec()}
-       ${prioSec()}${typeof soreSec==="function"?soreSec():""}${typeof recSec==="function"?recSec():""}${typeof wtSec==="function"?wtSec():""}${typeof cycSec==="function"?cycSec():""}${cpMedSec()}
+       ${prioSec()}${cpMedSec()}
        ${cpGripsSec(d)}
        <section class="sec"><div class="sec-h"><b>Hitos celebrados</b></div><div class="note" style="margin-bottom:8px">Reinicia la celebración de un hito para que el cliente la vuelva a ver (y pueda compartirla). No borra sus registros.</div>
         ${(()=>{const bl=(CP.d.blobs||[]).find(x=>x.key==='msSeen'),L=Array.isArray(bl&&bl.value)?bl.value:[];return L.length?`<div class="chips">${L.map(t=>`<button class="chip" data-act="cphreset" data-t="${esc(t)}">↺ ${esc(t)}</button>`).join('')}</div>`:'<div class="note">Aún no tiene hitos celebrados.</div>';})()}
@@ -603,8 +603,8 @@ function coachRender(keepInput){
 <!--M3--><section class="sec"><div class="sec-h"><b>Pasos</b><em>${avg!=null?avg.toLocaleString('es-CO'):'—'}</em></div><div class="note">Promedio de los últimos ${S7.length||0} días registrados. Meta: ${(p.step_goal||0).toLocaleString('es-CO')}.</div></section>
        <section class="sec"><div class="sec-h"><b>Sesiones recientes</b></div>${d.fb.length?d.fb.map(f=>`<div class="pfrow"><span><b>${GRN[f.grp]||f.grp} · ${fdate(f.log_date)}</b><small>${f.intensity?INT(f.intensity)+' ('+f.intensity+'/10)':'Sin intensidad'}${f.feel?' · '+(R_FEELR[f.feel]||f.feel):''}${f.feel==='molestia'?' ⚠':''}${f.duration_min?' · '+f.duration_min+' min':''}${f.skip_reason?'<br>No hizo todo: '+esc(f.skip_reason):''}${f.note?'<br>“'+esc(f.note)+'”':''}</small></span>${f.intensity?`<span class="rb" style="background:${RC[f.intensity-1]}">${f.intensity}</span>`:''}</div>`).join(''):'<div class="pfrow"><small>Aún no hay sesiones registradas.</small></div>'}</section>`;
       const P1=all.split('<!--M1-->'),P2=P1[1].split('<!--M2-->'),P3=P2[1].split('<!--M3-->');
-      body=CP.tab==='evol'?cpChkSec()+P2[0]+P3[0]+(()=>{try{return cpWith(()=>fzSeries());}catch(e){return '';}})()+P3[1]:cpAjustes(P1[0]);
-    }else if(CP.tab==='alim'){body=cpAlimTab();
+      body=CP.tab==='evol'?cpChkSec()+P2[0]+P3[0]+(()=>{try{return cpWith(()=>fzSeries());}catch(e){return '';}})()+P3[1]+(()=>{try{return (typeof wtSec==='function'?wtSec():'')+(typeof soreSec==='function'?soreSec():'')+(typeof recSec==='function'?recSec():'');}catch(e){return '';}})():cpAjustes(P1[0]);
+    }else if(CP.tab==='alim'){body=cpAlimTab()+(()=>{try{return typeof cycSec==='function'?cycSec():'';}catch(e){return '';}})();
     }else if(CP.tab==='plan'){body=cpEntSeg()+cpPlanBody();
     }else if(CP.tab==='rutina'){body=cpEntSeg()+rtClientTab();
     }else if(CP.tab==='pesos'){body=cpEntSeg()+cpPesosTab();

@@ -336,16 +336,26 @@ function bibSection(){
 }
 function rtTplList(){
   const L=RT.lb,k=L.kind,cur=L.folder,crumbs=[];let f=RT.fo.find(x=>x.id===cur);while(f){crumbs.unshift(f);f=RT.fo.find(x=>x.id===f.parent_id);}
-  const subs=RT.fo.filter(x=>x.kind===k&&(x.parent_id||null)===(cur||null)).sort((a,b)=>a.name.localeCompare(b.name));
-  const items=RT.tpls.filter(x=>(x.tkind||'program')===k&&(x.folder_id||null)===(cur||null));
+  const ADM=!!(PROFILE&&PROFILE.is_admin),MEID=ME&&ME.id,own=x=>!x.created_by||x.created_by===MEID,CO=L.coach||null;
+  RT.cn=RT.cn||{};
+  const ocs=[...new Set(RT.tpls.concat(RT.fo).filter(x=>!own(x)).map(x=>x.created_by))];
+  if(ADM){ocs.forEach(i=>{if(RT.cn[i]===undefined){RT.cn[i]=null;DB.coachInfo(i).then(r=>{RT.cn[i]=(r&&r.full_name)||'Coach';coachRender();}).catch(()=>{RT.cn[i]='Coach';});}});}
+  const atRoot=!cur,rootOk=x=>!ADM||!atRoot?true:(CO&&CO!=='*'?x.created_by===CO:(CO==='*'?false:own(x)));
+  const subs=RT.fo.filter(x=>x.kind===k&&(x.parent_id||null)===(cur||null)&&rootOk(x)).sort((a,b)=>a.name.localeCompare(b.name));
+  const items=RT.tpls.filter(x=>(x.tkind||'program')===k&&(x.folder_id||null)===(cur||null)&&rootOk(x));
+  const nOther=ADM?RT.tpls.filter(x=>(x.tkind||'program')===k&&!own(x)).length:0;
+  const coachRows=ADM&&atRoot&&!CO&&nOther?`<button class="pfrow rtfold" data-act="rtcoach" data-id="*"><span class="rtfb"><i>👥</i><span><b>De coaches</b><small>${nOther} elementos · ${ocs.length} coach${ocs.length===1?'':'es'}</small></span></span><span>›</span></button>`:'';
+  const coachList=ADM&&atRoot&&CO==='*'?ocs.map(i=>{const n=RT.tpls.filter(x=>(x.tkind||'program')===k&&x.created_by===i).length;return `<button class="pfrow rtfold" data-act="rtcoach" data-id="${i}"><span class="rtfb"><i>🧑‍🏫</i><span><b>${esc(RT.cn[i]||'Cargando…')}</b><small>${n} elementos</small></span></span><span>›</span></button>`;}).join('')||'<div class="note">Aún no hay plantillas de coaches.</div>':'';
+  const coachCrumb=ADM&&CO?` › <button class="lblbtn" data-act="rtcoach" data-id="*">De coaches</button>${CO!=='*'?` › <button class="lblbtn" data-act="rtcoach" data-id="${CO}">${esc(RT.cn[CO]||'Coach')}</button>`:''}`:'';
   const cnt=id=>{const ids=new Set([id]);let ch=true;while(ch){ch=false;RT.fo.forEach(x=>{if(ids.has(x.parent_id)&&!ids.has(x.id)){ids.add(x.id);ch=true;}});}return RT.tpls.filter(t=>ids.has(t.folder_id)).length;};
   return bibSection()+`<section class="sec">${secHead('prog','Programas y workouts',RT.tpls.length)}${!secOpen('prog')?'</section>':`
    <div class="chips" style="margin-top:8px">${['workout','program'].map(x=>`<button class="chip${k===x?' on':''}" data-act="rtlbkind" data-v="${x}">${tkLbl(x)}</button>`).join('')}</div>
    <div class="note" style="margin:8px 0">${k==='workout'?'Un workout es una sola sesión de un día (ej. Tren superior). Puedes sumarlo al programa de cualquier cliente.':'Un programa es el plan completo de varios días: cada día es un workout (ej. N1 · 4 días · Mujer).'}</div>
-   <div class="crumbs"><button class="lblbtn" data-drop="" data-act="rtlbopen" data-id="">${tkLbl(k)}</button>${crumbs.map(c=>` › <button class="lblbtn" data-drop="${c.id}" data-act="rtlbopen" data-id="${c.id}">${esc(c.name)}</button>`).join('')}</div><div class="note" style="margin:0 0 8px;font-size:12px">Arrastra un elemento sobre una carpeta (o sobre la ruta de arriba) para moverlo.</div>
+   <div class="crumbs"><button class="lblbtn" data-drop="" data-act="rtlbopen" data-id="">${tkLbl(k)}</button>${coachCrumb}${crumbs.map(c=>` › <button class="lblbtn" data-drop="${c.id}" data-act="rtlbopen" data-id="${c.id}">${esc(c.name)}</button>`).join('')}</div><div class="note" style="margin:0 0 8px;font-size:12px">Arrastra un elemento sobre una carpeta (o sobre la ruta de arriba) para moverlo.</div>
+   ${coachRows}${coachList}
    ${subs.map(x=>`<div class="pfrow rtfold" draggable="true" data-drag="f:${x.id}" data-drop="${x.id}"><button class="rtfb" data-act="rtlbopen" data-id="${x.id}"><i>📁</i><span><b>${esc(x.name)}</b><small>${cnt(x.id)} elementos</small></span></button><span class="rtfa"><button class="rtb" data-act="rtlbren" data-id="${x.id}" aria-label="Renombrar">✎</button><button class="rtb" data-act="rtlbdelf" data-id="${x.id}" aria-label="Eliminar carpeta">✕</button></span></div>`).join('')}
    ${items.map(t=>`<button class="pfrow rtitem" draggable="true" data-drag="t:${t.id}" data-act="rttpl" data-id="${t.id}"><span><b>${esc(t.name)}</b><small>${t.days.length} ${t.days.length===1?'día':'días'}</small></span><span>›</span></button>`).join('')}
-   ${(!subs.length&&!items.length)?'<div class="note">Esta carpeta está vacía.</div>':''}
+   ${(!subs.length&&!items.length&&!coachRows&&!coachList)?'<div class="note">Esta carpeta está vacía.</div>':''}
    <div style="display:flex;gap:8px;margin-top:10px"><button class="btn" data-act="rtlbnewf" style="flex:1">+ Carpeta</button><button class="btn solid" data-act="rtlbnew" style="flex:1">+ ${k==='workout'?'Workout':'Programa'}</button></div>
    ${(!RT.tpls.length)?'<button class="btn" data-act="rtseed" style="width:100%;margin-top:8px">Cargar los 6 programas N1 de ERRE</button>':''}</section>`}
    <section class="sec">${secHead('own','Ejercicios propios',null)}${!secOpen('own')?'</section>':`<div class="note" style="margin-top:8px">¿Falta un ejercicio en la biblioteca? Agrégalo y queda disponible para todos los programas.</div>
@@ -529,7 +539,8 @@ document.addEventListener('click',async e=>{
   else if(a==='rtasel'){RT.as={kind:t.dataset.v,folder:null};coachRender();}
   else if(a==='rtasopen'){RT.as.folder=t.dataset.id||null;coachRender();}
   else if(a==='rtlbkind'){RT.lb={kind:t.dataset.v,folder:null};coachRender();}
-  else if(a==='rtlbopen'){RT.lb.folder=t.dataset.id||null;coachRender();}
+  else if(a==='rtlbopen'){RT.lb.folder=t.dataset.id||null;if(!t.dataset.id)RT.lb.coach=null;coachRender();}
+  else if(a==='rtcoach'){RT.lb.coach=t.dataset.id||null;RT.lb.folder=null;coachRender();}
   else if(a==='rtlbnewf'){const n=prompt('Nombre de la carpeta');if(!n||!n.trim())return;try{await DB.addFolder(RT.lb.kind,RT.lb.folder||null,n.trim(),ME.id);await rtLoadTpls();coachRender();}catch(x){toast('No se pudo crear la carpeta');}}
   else if(a==='rtlbren'){const f=RT.fo.find(x=>x.id===t.dataset.id),n=prompt('Nuevo nombre',f&&f.name);if(!n||!n.trim())return;try{await DB.renameFolder(f.id,n.trim());await rtLoadTpls();coachRender();}catch(x){toast('No se pudo renombrar');}}
   else if(a==='rtlbdelf'){const id=t.dataset.id;if(RT.fo.some(x=>x.parent_id===id)||RT.tpls.some(x=>x.folder_id===id)){toast('Primero vacía la carpeta');return;}if(!confirm('¿Eliminar esta carpeta?'))return;try{await DB.delFolder(id);await rtLoadTpls();coachRender();}catch(x){toast('No se pudo eliminar');}}

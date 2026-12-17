@@ -2157,11 +2157,11 @@ function realDB(){
     async saveRoutine(cid,name,days,uid){const ex=await sb.from('routines').select('id').eq('client_id',cid).eq('is_template',false).maybeSingle();if(ex.error)throw ex.error;
       const row={name,days,updated_at:new Date().toISOString()};
       if(ex.data){ok(await sb.from('routines').update(row).eq('id',ex.data.id));}else{ok(await sb.from('routines').insert(Object.assign({client_id:cid,is_template:false,created_by:uid},row)));}},
-    async templates(){return ok(await sb.from('routines').select('id,name,days,tkind,folder_id').eq('is_template',true).order('name'));},
+    async templates(){return ok(await sb.from('routines').select('id,name,days,tkind,folder_id,created_by').eq('is_template',true).order('name'));},
     async saveTemplate(id,name,days,uid,tkind,folder_id){const row={name,days,updated_at:new Date().toISOString()};if(tkind)row.tkind=tkind;if(folder_id!==undefined)row.folder_id=folder_id;
       if(id){ok(await sb.from('routines').update(row).eq('id',id));return {id};}
       return ok(await sb.from('routines').insert(Object.assign({client_id:null,is_template:true,created_by:uid},row)).select('id').single());},
-    async folders(){return ok(await sb.from('routine_folders').select('id,kind,parent_id,name').order('name'));},
+    async folders(){return ok(await sb.from('routine_folders').select('id,kind,parent_id,name,created_by').order('name'));},
     async addFolder(kind,parent_id,name,uid){return ok(await sb.from('routine_folders').insert({kind,parent_id,name,created_by:uid}).select('id,kind,parent_id,name').single());},
     async renameFolder(id,name){ok(await sb.from('routine_folders').update({name}).eq('id',id));},
     async delFolder(id){ok(await sb.from('routine_folders').delete().eq('id',id));},
@@ -2680,7 +2680,7 @@ function coachRender(keepInput){
        <section class="sec"><div class="sec-h"><b>Archivar o eliminar</b></div>${p.status==='archived'?'<div class="note" style="margin-bottom:8px">Cuenta archivada: no puede entrar a la app y no recibe avisos. Conservas todo su historial.</div><button class="btn solid" data-act="cparch" data-on="0" style="width:100%">Restaurar cliente</button>':'<div class="note" style="margin-bottom:8px">Archivar: deja de entrar a la app y sale de tu lista, pero conservas todo su historial y puedes restaurarlo cuando quieras.</div><button class="btn" data-act="cparch" data-on="1" style="width:100%">Archivar cliente</button>'}<div class="note" style="margin:14px 0 8px">Eliminar: borra la cuenta y TODOS sus datos para siempre (rutinas, registros, chat, fotos). Antes se guarda una copia de seguridad automática. No cancela su pago en Whop.</div><button class="btn" data-act="cpdelacc" style="width:100%;border-color:#B3261E;color:#B3261E">Eliminar cuenta y datos</button></section>
        ${(()=>{const bl=(CP.d.blobs||[]).find(x=>x.key==='freeOk'),on=!!(bl&&bl.value===true);return `<section class="sec"><div class="sec-h"><b>Entreno libre</b><em>${on?'Activado':'Desactivado'}</em></div><div class="note" style="margin-bottom:8px">Si lo activas, esta persona ve en Entrenar el botón "Crear mi entreno" y usa el mismo editor que tú para armar sesiones extra. No cambia su programa. Tú ves lo que arma en su calendario.</div><button class="btn${on?'':' solid'}" data-act="cpfreeok" style="width:100%">${on?'Desactivar entreno libre':'Activar entreno libre'}</button></section>`;})()}
        ${accSec()}
-       ${prioSec()}${typeof soreSec==="function"?soreSec():""}${typeof recSec==="function"?recSec():""}${typeof wtSec==="function"?wtSec():""}${typeof cycSec==="function"?cycSec():""}${cpMedSec()}
+       ${prioSec()}${cpMedSec()}
        ${cpGripsSec(d)}
        <section class="sec"><div class="sec-h"><b>Hitos celebrados</b></div><div class="note" style="margin-bottom:8px">Reinicia la celebración de un hito para que el cliente la vuelva a ver (y pueda compartirla). No borra sus registros.</div>
         ${(()=>{const bl=(CP.d.blobs||[]).find(x=>x.key==='msSeen'),L=Array.isArray(bl&&bl.value)?bl.value:[];return L.length?`<div class="chips">${L.map(t=>`<button class="chip" data-act="cphreset" data-t="${esc(t)}">↺ ${esc(t)}</button>`).join('')}</div>`:'<div class="note">Aún no tiene hitos celebrados.</div>';})()}
@@ -2706,8 +2706,8 @@ function coachRender(keepInput){
 <!--M3--><section class="sec"><div class="sec-h"><b>Pasos</b><em>${avg!=null?avg.toLocaleString('es-CO'):'—'}</em></div><div class="note">Promedio de los últimos ${S7.length||0} días registrados. Meta: ${(p.step_goal||0).toLocaleString('es-CO')}.</div></section>
        <section class="sec"><div class="sec-h"><b>Sesiones recientes</b></div>${d.fb.length?d.fb.map(f=>`<div class="pfrow"><span><b>${GRN[f.grp]||f.grp} · ${fdate(f.log_date)}</b><small>${f.intensity?INT(f.intensity)+' ('+f.intensity+'/10)':'Sin intensidad'}${f.feel?' · '+(R_FEELR[f.feel]||f.feel):''}${f.feel==='molestia'?' ⚠':''}${f.duration_min?' · '+f.duration_min+' min':''}${f.skip_reason?'<br>No hizo todo: '+esc(f.skip_reason):''}${f.note?'<br>“'+esc(f.note)+'”':''}</small></span>${f.intensity?`<span class="rb" style="background:${RC[f.intensity-1]}">${f.intensity}</span>`:''}</div>`).join(''):'<div class="pfrow"><small>Aún no hay sesiones registradas.</small></div>'}</section>`;
       const P1=all.split('<!--M1-->'),P2=P1[1].split('<!--M2-->'),P3=P2[1].split('<!--M3-->');
-      body=CP.tab==='evol'?cpChkSec()+P2[0]+P3[0]+(()=>{try{return cpWith(()=>fzSeries());}catch(e){return '';}})()+P3[1]:cpAjustes(P1[0]);
-    }else if(CP.tab==='alim'){body=cpAlimTab();
+      body=CP.tab==='evol'?cpChkSec()+P2[0]+P3[0]+(()=>{try{return cpWith(()=>fzSeries());}catch(e){return '';}})()+P3[1]+(()=>{try{return (typeof wtSec==='function'?wtSec():'')+(typeof soreSec==='function'?soreSec():'')+(typeof recSec==='function'?recSec():'');}catch(e){return '';}})():cpAjustes(P1[0]);
+    }else if(CP.tab==='alim'){body=cpAlimTab()+(()=>{try{return typeof cycSec==='function'?cycSec():'';}catch(e){return '';}})();
     }else if(CP.tab==='plan'){body=cpEntSeg()+cpPlanBody();
     }else if(CP.tab==='rutina'){body=cpEntSeg()+rtClientTab();
     }else if(CP.tab==='pesos'){body=cpEntSeg()+cpPesosTab();
@@ -3855,12 +3855,12 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-act]
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}
 
 /* ---------- aviso de versión nueva ---------- */
-const APP_VER='17dec-1615';
+const APP_VER='17dec-1622';
 let NEWV=false,_pcT=0,_away=0,_hidAt=0;document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')_hidAt=Date.now();else if(_hidAt){_away=Date.now()-_hidAt;_hidAt=0;setTimeout(()=>{_away=0;},8000);}});
 async function pwaHard(){try{const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)));}catch(e){}try{const r=await navigator.serviceWorker.getRegistration();if(r)await r.update();}catch(e){}location.replace(location.pathname+'?u='+Date.now());}
 try{if(/[?&]u=\d+/.test(location.search))history.replaceState(history.state,'',location.pathname+location.hash);}catch(e){}
 function pwaBanner(){if(document.getElementById('pwaUp'))return;const d=document.createElement('div');d.id='pwaUp';d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));width:calc(100% - 24px);max-width:456px;z-index:90;display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;background:var(--btn,var(--ink,#1C1B19));color:#fff;box-shadow:0 6px 20px rgba(0,0,0,.25)';d.innerHTML='<span style="flex:1;font-size:13px;line-height:1.35"><b style="display:block;font-size:14px">Hay una versión nueva</b>Actualiza para ver lo último.</span><button id="pwaUpB" style="border:0;border-radius:99px;padding:9px 14px;font-weight:700;background:var(--red,#C0392B);color:#fff;cursor:pointer">Actualizar</button><button id="pwaUpX" aria-label="Luego" style="border:0;background:transparent;color:#bbb;padding:6px;cursor:pointer">✕</button>';document.body.appendChild(d);document.getElementById('pwaUpB').onclick=()=>pwaHard();document.getElementById('pwaUpX').onclick=()=>d.remove();}
-async function pwaCheck(){try{if(!navigator.onLine||location.protocol==='file:')return;const r=await fetch('index.html?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text(),m=t.match(/const APP_VER='([^']+)'/);if(m&&m[1]!==APP_VER&&m[1]!=='17dec-1615'){if((performance.now()<25000||_away>=20000)&&!sessionStorage.getItem('erre_rl_'+m[1])){sessionStorage.setItem('erre_rl_'+m[1],'1');pwaHard();return;}NEWV=true;pwaBanner();}else if(m){NEWV=false;}}catch(e){}}
+async function pwaCheck(){try{if(!navigator.onLine||location.protocol==='file:')return;const r=await fetch('index.html?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text(),m=t.match(/const APP_VER='([^']+)'/);if(m&&m[1]!==APP_VER&&m[1]!=='17dec-1622'){if((performance.now()<25000||_away>=20000)&&!sessionStorage.getItem('erre_rl_'+m[1])){sessionStorage.setItem('erre_rl_'+m[1],'1');pwaHard();return;}NEWV=true;pwaBanner();}else if(m){NEWV=false;}}catch(e){}}
 const pwaCheckT=()=>{const n=Date.now();if(n-_pcT<5000)return;_pcT=n;pwaCheck();};
 setTimeout(pwaCheckT,1500);setInterval(pwaCheck,45*1000);['visibilitychange','focus','pageshow','online'].forEach(ev=>window.addEventListener(ev,()=>{if(document.visibilityState==='visible')pwaCheckT();}));
 setInterval(()=>{try{if(!NEWV)return;document.querySelectorAll('.top .who small, .top small').forEach(s=>{if(s.querySelector('.newv'))return;const b=document.createElement('button');b.className='newv';b.setAttribute('data-act','pwaup');b.textContent='● Nueva versión';s.appendChild(b);});}catch(e){}},800);
@@ -11413,16 +11413,26 @@ function bibSection(){
 }
 function rtTplList(){
   const L=RT.lb,k=L.kind,cur=L.folder,crumbs=[];let f=RT.fo.find(x=>x.id===cur);while(f){crumbs.unshift(f);f=RT.fo.find(x=>x.id===f.parent_id);}
-  const subs=RT.fo.filter(x=>x.kind===k&&(x.parent_id||null)===(cur||null)).sort((a,b)=>a.name.localeCompare(b.name));
-  const items=RT.tpls.filter(x=>(x.tkind||'program')===k&&(x.folder_id||null)===(cur||null));
+  const ADM=!!(PROFILE&&PROFILE.is_admin),MEID=ME&&ME.id,own=x=>!x.created_by||x.created_by===MEID,CO=L.coach||null;
+  RT.cn=RT.cn||{};
+  const ocs=[...new Set(RT.tpls.concat(RT.fo).filter(x=>!own(x)).map(x=>x.created_by))];
+  if(ADM){ocs.forEach(i=>{if(RT.cn[i]===undefined){RT.cn[i]=null;DB.coachInfo(i).then(r=>{RT.cn[i]=(r&&r.full_name)||'Coach';coachRender();}).catch(()=>{RT.cn[i]='Coach';});}});}
+  const atRoot=!cur,rootOk=x=>!ADM||!atRoot?true:(CO&&CO!=='*'?x.created_by===CO:(CO==='*'?false:own(x)));
+  const subs=RT.fo.filter(x=>x.kind===k&&(x.parent_id||null)===(cur||null)&&rootOk(x)).sort((a,b)=>a.name.localeCompare(b.name));
+  const items=RT.tpls.filter(x=>(x.tkind||'program')===k&&(x.folder_id||null)===(cur||null)&&rootOk(x));
+  const nOther=ADM?RT.tpls.filter(x=>(x.tkind||'program')===k&&!own(x)).length:0;
+  const coachRows=ADM&&atRoot&&!CO&&nOther?`<button class="pfrow rtfold" data-act="rtcoach" data-id="*"><span class="rtfb"><i>👥</i><span><b>De coaches</b><small>${nOther} elementos · ${ocs.length} coach${ocs.length===1?'':'es'}</small></span></span><span>›</span></button>`:'';
+  const coachList=ADM&&atRoot&&CO==='*'?ocs.map(i=>{const n=RT.tpls.filter(x=>(x.tkind||'program')===k&&x.created_by===i).length;return `<button class="pfrow rtfold" data-act="rtcoach" data-id="${i}"><span class="rtfb"><i>🧑‍🏫</i><span><b>${esc(RT.cn[i]||'Cargando…')}</b><small>${n} elementos</small></span></span><span>›</span></button>`;}).join('')||'<div class="note">Aún no hay plantillas de coaches.</div>':'';
+  const coachCrumb=ADM&&CO?` › <button class="lblbtn" data-act="rtcoach" data-id="*">De coaches</button>${CO!=='*'?` › <button class="lblbtn" data-act="rtcoach" data-id="${CO}">${esc(RT.cn[CO]||'Coach')}</button>`:''}`:'';
   const cnt=id=>{const ids=new Set([id]);let ch=true;while(ch){ch=false;RT.fo.forEach(x=>{if(ids.has(x.parent_id)&&!ids.has(x.id)){ids.add(x.id);ch=true;}});}return RT.tpls.filter(t=>ids.has(t.folder_id)).length;};
   return bibSection()+`<section class="sec">${secHead('prog','Programas y workouts',RT.tpls.length)}${!secOpen('prog')?'</section>':`
    <div class="chips" style="margin-top:8px">${['workout','program'].map(x=>`<button class="chip${k===x?' on':''}" data-act="rtlbkind" data-v="${x}">${tkLbl(x)}</button>`).join('')}</div>
    <div class="note" style="margin:8px 0">${k==='workout'?'Un workout es una sola sesión de un día (ej. Tren superior). Puedes sumarlo al programa de cualquier cliente.':'Un programa es el plan completo de varios días: cada día es un workout (ej. N1 · 4 días · Mujer).'}</div>
-   <div class="crumbs"><button class="lblbtn" data-drop="" data-act="rtlbopen" data-id="">${tkLbl(k)}</button>${crumbs.map(c=>` › <button class="lblbtn" data-drop="${c.id}" data-act="rtlbopen" data-id="${c.id}">${esc(c.name)}</button>`).join('')}</div><div class="note" style="margin:0 0 8px;font-size:12px">Arrastra un elemento sobre una carpeta (o sobre la ruta de arriba) para moverlo.</div>
+   <div class="crumbs"><button class="lblbtn" data-drop="" data-act="rtlbopen" data-id="">${tkLbl(k)}</button>${coachCrumb}${crumbs.map(c=>` › <button class="lblbtn" data-drop="${c.id}" data-act="rtlbopen" data-id="${c.id}">${esc(c.name)}</button>`).join('')}</div><div class="note" style="margin:0 0 8px;font-size:12px">Arrastra un elemento sobre una carpeta (o sobre la ruta de arriba) para moverlo.</div>
+   ${coachRows}${coachList}
    ${subs.map(x=>`<div class="pfrow rtfold" draggable="true" data-drag="f:${x.id}" data-drop="${x.id}"><button class="rtfb" data-act="rtlbopen" data-id="${x.id}"><i>📁</i><span><b>${esc(x.name)}</b><small>${cnt(x.id)} elementos</small></span></button><span class="rtfa"><button class="rtb" data-act="rtlbren" data-id="${x.id}" aria-label="Renombrar">✎</button><button class="rtb" data-act="rtlbdelf" data-id="${x.id}" aria-label="Eliminar carpeta">✕</button></span></div>`).join('')}
    ${items.map(t=>`<button class="pfrow rtitem" draggable="true" data-drag="t:${t.id}" data-act="rttpl" data-id="${t.id}"><span><b>${esc(t.name)}</b><small>${t.days.length} ${t.days.length===1?'día':'días'}</small></span><span>›</span></button>`).join('')}
-   ${(!subs.length&&!items.length)?'<div class="note">Esta carpeta está vacía.</div>':''}
+   ${(!subs.length&&!items.length&&!coachRows&&!coachList)?'<div class="note">Esta carpeta está vacía.</div>':''}
    <div style="display:flex;gap:8px;margin-top:10px"><button class="btn" data-act="rtlbnewf" style="flex:1">+ Carpeta</button><button class="btn solid" data-act="rtlbnew" style="flex:1">+ ${k==='workout'?'Workout':'Programa'}</button></div>
    ${(!RT.tpls.length)?'<button class="btn" data-act="rtseed" style="width:100%;margin-top:8px">Cargar los 6 programas N1 de ERRE</button>':''}</section>`}
    <section class="sec">${secHead('own','Ejercicios propios',null)}${!secOpen('own')?'</section>':`<div class="note" style="margin-top:8px">¿Falta un ejercicio en la biblioteca? Agrégalo y queda disponible para todos los programas.</div>
@@ -11606,7 +11616,8 @@ document.addEventListener('click',async e=>{
   else if(a==='rtasel'){RT.as={kind:t.dataset.v,folder:null};coachRender();}
   else if(a==='rtasopen'){RT.as.folder=t.dataset.id||null;coachRender();}
   else if(a==='rtlbkind'){RT.lb={kind:t.dataset.v,folder:null};coachRender();}
-  else if(a==='rtlbopen'){RT.lb.folder=t.dataset.id||null;coachRender();}
+  else if(a==='rtlbopen'){RT.lb.folder=t.dataset.id||null;if(!t.dataset.id)RT.lb.coach=null;coachRender();}
+  else if(a==='rtcoach'){RT.lb.coach=t.dataset.id||null;RT.lb.folder=null;coachRender();}
   else if(a==='rtlbnewf'){const n=prompt('Nombre de la carpeta');if(!n||!n.trim())return;try{await DB.addFolder(RT.lb.kind,RT.lb.folder||null,n.trim(),ME.id);await rtLoadTpls();coachRender();}catch(x){toast('No se pudo crear la carpeta');}}
   else if(a==='rtlbren'){const f=RT.fo.find(x=>x.id===t.dataset.id),n=prompt('Nuevo nombre',f&&f.name);if(!n||!n.trim())return;try{await DB.renameFolder(f.id,n.trim());await rtLoadTpls();coachRender();}catch(x){toast('No se pudo renombrar');}}
   else if(a==='rtlbdelf'){const id=t.dataset.id;if(RT.fo.some(x=>x.parent_id===id)||RT.tpls.some(x=>x.folder_id===id)){toast('Primero vacía la carpeta');return;}if(!confirm('¿Eliminar esta carpeta?'))return;try{await DB.delFolder(id);await rtLoadTpls();coachRender();}catch(x){toast('No se pudo eliminar');}}
