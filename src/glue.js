@@ -8685,6 +8685,19 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
   if(t.dataset.act==='binf'){B.inf=true;B.dur0=B.dur;B.dur=1e9;drawBreath();return;}
   if(B.t)clearInterval(B.t);B.dur0=B.dur0||B.dur;B.fin=true;if(B.el>=3)save1(B);B.dur=Math.max(1,B.el);B.st='done';drawBreath();},true);
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-act="bdur"]');if(t&&BR&&BR.inf){BR.inf=false;}},true);
+/* salir sin querer: preguntar si guardar (17 dic) */
+function brxClose(){const o=document.getElementById('brxq');if(o)o.remove();}
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-act="bclose"],[data-act="brxsave"],[data-act="brxno"],[data-act="brxdis"]');if(!t)return;const a=t.dataset.act;
+  if(a==='bclose'){const B=BR;if(!B||!(B.st==='run'||B.st==='pause')||B.el<5)return;e.stopPropagation();e.preventDefault();
+    if(B.st==='run'){B.st='pause';clearInterval(B.t);B.wasRun=true;}
+    brxClose();const o=document.createElement('div');o.id='brxq';o.style.cssText='position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center';
+    const mm=Math.floor(B.el/60),ss=Math.floor(B.el%60);
+    o.innerHTML='<div style="width:100%;max-width:520px;background:var(--bg,#F7F6F3);color:var(--ink,#1C1B19);border-radius:22px 22px 0 0;padding:22px 20px calc(22px + env(safe-area-inset-bottom));box-sizing:border-box"><h3 style="margin:0 0 6px;font-size:20px">¿Salir de la respiración?</h3><p style="margin:0 0 16px;opacity:.75;font-size:15px">Llevas '+(mm?mm+' min ':'')+ss+' s. Si sales ahora, ¿la guardamos?</p><button class="btn solid" data-act="brxsave" style="width:100%;padding:14px;margin-bottom:8px">Guardar y salir</button><button class="btn" data-act="brxno" style="width:100%;padding:14px;margin-bottom:8px">Seguir respirando</button><button class="btn" data-act="brxdis" style="width:100%;padding:12px;opacity:.7">Descartar</button></div>';
+    document.body.appendChild(o);return;}
+  e.stopPropagation();const B=BR;brxClose();
+  if(a==='brxno'){if(B&&B.wasRun){B.wasRun=false;B.st='run';B.t=setInterval(breathTick,100);drawBreath();}return;}
+  if(a==='brxsave'){if(B){if(B.t)clearInterval(B.t);B.dur0=B.dur0||B.dur;B.fin=true;if(B.el>=3)save1(B);}breathClose();toast('Respiración guardada ✓');try{render();}catch(x){}return;}
+  if(a==='brxdis'){breathClose();return;}},true);
 })();
 
 /* ===== Pantalla encendida en respiración, BOLT, cronómetro de descanso, sesión de entreno y ejercicios por tiempo (17 dic) ===== */
