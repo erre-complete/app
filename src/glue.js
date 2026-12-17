@@ -751,9 +751,9 @@ function cpDayInfo(date){return withDate(date,()=>{
 const cpSt=(i,date)=>!i.d?'':(i.total>0&&i.done>=i.total)?'ok':i.done>0?'part':date<today()?'miss':'plan';
 const cpMonL=ym=>{const [y,m]=ym.split('-').map(Number);return cap(new Date(y,m-1,1,12).toLocaleDateString('es-CO',{month:'long',year:'numeric'}));};
 function cpPlanBody(){
-  const d=CP.d;if(!(CP.routine&&CP.routine.days&&CP.routine.days.length)&&!cxListOf(d).length)return '<div class="note">Esta persona aún no tiene programa. Asígnale uno en la pestaña Programa, o agrega tareas con el botón + Tarea.</div><button class="btn solid" data-act="cptnew" data-v="'+today()+'" style="margin-top:10px">+ Tarea</button>';
+  const d=CP.d;const _empty=!(CP.routine&&CP.routine.days&&CP.routine.days.length)&&!cxListOf(d).length;
   const cd=CP.cd=CP.cd||today(),vw=CP.cv=CP.cv||'mes',ym=cd.slice(0,7),tdy=today();
-  return cpWith(()=>{
+  return (_empty?'<div class="note" style="margin-bottom:10px">Esta persona aún no tiene programa. Asígnale uno en la pestaña Programa, o agrega tareas con el botón + Tarea.</div>':'')+cpWith(()=>{
     let ds=[];
     if(vw==='sem'){const m=monOf(cd);ds=Array.from({length:7},(_,i)=>addD(m,i));}
     else if(vw==='dia'){ds=[cd];}
@@ -3884,6 +3884,10 @@ function cpAlimTab(){try{return cpAlimSec();}catch(e){console.warn(e);return '<d
 
 function cpAjustes(h){
   const parts=h.split('<section class="sec"');parts.shift();
+  if(!(PROFILE&&PROFILE.is_admin)){const HID=['módulos de la app','entreno libre','prioridad por grupo muscular','medidas antropométricas','agarres y posturas','hitos celebrados'];
+    for(let i=parts.length-1;i>=0;i--){const m=parts[i].match(/<div class="sec-h"><b>([^<]*)<\/b>/),t=(m?m[1]:'').trim().toLowerCase();
+      if(HID.includes(t)){parts.splice(i,1);continue;}
+      if(t==='pruebas'){parts[i]=parts[i].replace(/<div class="note" style="margin-bottom:8px">Borra los registros[\s\S]*?<button class="btn" data-act="cpreset"[^>]*>[^<]*<\/button>/,'');}}}
   const G=[['cuenta','🔐','Cuenta y acceso','Correo, plan, pago y fidelidad',['cuenta','plan','acceso y pago','fidelidad']],
     ['perfil','👤','Perfil y salud','Objetivo, días, lesiones',['perfil']],
     ['app','📱','Lo que ve en su app','Módulos, entreno libre, prioridad muscular, medidas',['módulos de la app','entreno libre','prioridad por grupo muscular','medidas antropométricas','agarres y posturas']],

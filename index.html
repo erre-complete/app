@@ -2854,9 +2854,9 @@ function cpDayInfo(date){return withDate(date,()=>{
 const cpSt=(i,date)=>!i.d?'':(i.total>0&&i.done>=i.total)?'ok':i.done>0?'part':date<today()?'miss':'plan';
 const cpMonL=ym=>{const [y,m]=ym.split('-').map(Number);return cap(new Date(y,m-1,1,12).toLocaleDateString('es-CO',{month:'long',year:'numeric'}));};
 function cpPlanBody(){
-  const d=CP.d;if(!(CP.routine&&CP.routine.days&&CP.routine.days.length)&&!cxListOf(d).length)return '<div class="note">Esta persona aún no tiene programa. Asígnale uno en la pestaña Programa, o agrega tareas con el botón + Tarea.</div><button class="btn solid" data-act="cptnew" data-v="'+today()+'" style="margin-top:10px">+ Tarea</button>';
+  const d=CP.d;const _empty=!(CP.routine&&CP.routine.days&&CP.routine.days.length)&&!cxListOf(d).length;
   const cd=CP.cd=CP.cd||today(),vw=CP.cv=CP.cv||'mes',ym=cd.slice(0,7),tdy=today();
-  return cpWith(()=>{
+  return (_empty?'<div class="note" style="margin-bottom:10px">Esta persona aún no tiene programa. Asígnale uno en la pestaña Programa, o agrega tareas con el botón + Tarea.</div>':'')+cpWith(()=>{
     let ds=[];
     if(vw==='sem'){const m=monOf(cd);ds=Array.from({length:7},(_,i)=>addD(m,i));}
     else if(vw==='dia'){ds=[cd];}
@@ -3855,12 +3855,12 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-act]
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}
 
 /* ---------- aviso de versión nueva ---------- */
-const APP_VER='17dec-1610';
+const APP_VER='17dec-1615';
 let NEWV=false,_pcT=0,_away=0,_hidAt=0;document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')_hidAt=Date.now();else if(_hidAt){_away=Date.now()-_hidAt;_hidAt=0;setTimeout(()=>{_away=0;},8000);}});
 async function pwaHard(){try{const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)));}catch(e){}try{const r=await navigator.serviceWorker.getRegistration();if(r)await r.update();}catch(e){}location.replace(location.pathname+'?u='+Date.now());}
 try{if(/[?&]u=\d+/.test(location.search))history.replaceState(history.state,'',location.pathname+location.hash);}catch(e){}
 function pwaBanner(){if(document.getElementById('pwaUp'))return;const d=document.createElement('div');d.id='pwaUp';d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));width:calc(100% - 24px);max-width:456px;z-index:90;display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;background:var(--btn,var(--ink,#1C1B19));color:#fff;box-shadow:0 6px 20px rgba(0,0,0,.25)';d.innerHTML='<span style="flex:1;font-size:13px;line-height:1.35"><b style="display:block;font-size:14px">Hay una versión nueva</b>Actualiza para ver lo último.</span><button id="pwaUpB" style="border:0;border-radius:99px;padding:9px 14px;font-weight:700;background:var(--red,#C0392B);color:#fff;cursor:pointer">Actualizar</button><button id="pwaUpX" aria-label="Luego" style="border:0;background:transparent;color:#bbb;padding:6px;cursor:pointer">✕</button>';document.body.appendChild(d);document.getElementById('pwaUpB').onclick=()=>pwaHard();document.getElementById('pwaUpX').onclick=()=>d.remove();}
-async function pwaCheck(){try{if(!navigator.onLine||location.protocol==='file:')return;const r=await fetch('index.html?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text(),m=t.match(/const APP_VER='([^']+)'/);if(m&&m[1]!==APP_VER&&m[1]!=='17dec-1610'){if((performance.now()<25000||_away>=20000)&&!sessionStorage.getItem('erre_rl_'+m[1])){sessionStorage.setItem('erre_rl_'+m[1],'1');pwaHard();return;}NEWV=true;pwaBanner();}else if(m){NEWV=false;}}catch(e){}}
+async function pwaCheck(){try{if(!navigator.onLine||location.protocol==='file:')return;const r=await fetch('index.html?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text(),m=t.match(/const APP_VER='([^']+)'/);if(m&&m[1]!==APP_VER&&m[1]!=='17dec-1615'){if((performance.now()<25000||_away>=20000)&&!sessionStorage.getItem('erre_rl_'+m[1])){sessionStorage.setItem('erre_rl_'+m[1],'1');pwaHard();return;}NEWV=true;pwaBanner();}else if(m){NEWV=false;}}catch(e){}}
 const pwaCheckT=()=>{const n=Date.now();if(n-_pcT<5000)return;_pcT=n;pwaCheck();};
 setTimeout(pwaCheckT,1500);setInterval(pwaCheck,45*1000);['visibilitychange','focus','pageshow','online'].forEach(ev=>window.addEventListener(ev,()=>{if(document.visibilityState==='visible')pwaCheckT();}));
 setInterval(()=>{try{if(!NEWV)return;document.querySelectorAll('.top .who small, .top small').forEach(s=>{if(s.querySelector('.newv'))return;const b=document.createElement('button');b.className='newv';b.setAttribute('data-act','pwaup');b.textContent='● Nueva versión';s.appendChild(b);});}catch(e){}},800);
@@ -5987,6 +5987,10 @@ function cpAlimTab(){try{return cpAlimSec();}catch(e){console.warn(e);return '<d
 
 function cpAjustes(h){
   const parts=h.split('<section class="sec"');parts.shift();
+  if(!(PROFILE&&PROFILE.is_admin)){const HID=['módulos de la app','entreno libre','prioridad por grupo muscular','medidas antropométricas','agarres y posturas','hitos celebrados'];
+    for(let i=parts.length-1;i>=0;i--){const m=parts[i].match(/<div class="sec-h"><b>([^<]*)<\/b>/),t=(m?m[1]:'').trim().toLowerCase();
+      if(HID.includes(t)){parts.splice(i,1);continue;}
+      if(t==='pruebas'){parts[i]=parts[i].replace(/<div class="note" style="margin-bottom:8px">Borra los registros[\s\S]*?<button class="btn" data-act="cpreset"[^>]*>[^<]*<\/button>/,'');}}}
   const G=[['cuenta','🔐','Cuenta y acceso','Correo, plan, pago y fidelidad',['cuenta','plan','acceso y pago','fidelidad']],
     ['perfil','👤','Perfil y salud','Objetivo, días, lesiones',['perfil']],
     ['app','📱','Lo que ve en su app','Módulos, entreno libre, prioridad muscular, medidas',['módulos de la app','entreno libre','prioridad por grupo muscular','medidas antropométricas','agarres y posturas']],
