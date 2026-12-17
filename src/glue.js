@@ -8750,3 +8750,54 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
   D.dropset=svg(116,tx(160,16,'Bajas el peso y sigues, sin descansar',{c:T,b:1,s:12})+[[40,'40 kg',70],[30,'30 kg',56],[20,'20 kg',42]].map(([k,l,h],i)=>{const x=24+i*92;return `<rect x="${x}" y="${88-h}" width="70" height="${h}" rx="8" fill="${i?R:G}" opacity="${i?1:.85}"/>`+tx(x+35,88-h+22,l,{c:'#fff',b:1,s:12})+(i<2?`<path d="M${x+72} 56l16 8" stroke="${R}" stroke-width="2.5" stroke-linecap="round"/>`:'');}).join('')+tx(160,108,'Serie normal → baja → baja. Todo seguido.',{s:10.5}));
   Object.keys(D).forEach(k=>{if(INFO[k]&&INFO[k].b.indexOf('gldr')<0)INFO[k].b=D[k]+INFO[k].b;});
 })();
+
+/* ===== Subir peso: estado por ejercicio, pestaña en Progreso, aviso al superar marca (17 dic) ===== */
+(function(){
+  const num=t=>{const m=String(t==null?'':t).match(/\d+/g);return m?Math.max.apply(null,m.map(Number)):0;};
+  const exOfKey=k=>{try{const [date,did,bk,ii]=k.split('|');const d=DAYS.find(x=>x.id===did)||(did==='free'&&typeof FREE!=='undefined'?FREE:null);if(!d)return null;
+    return withDate(date,()=>{const b=d.blocks.find(x=>x.k===bk);if(!b)return null;const it=itemsOf(d,b)[+ii];if(!it)return null;return {id:curEx(d,bk,+ii,it),top:num((presc(it)||{}).reps),date,warm:bk==='warm'||bk==='calm'||bk==='cardio'};});}catch(e){return null;}};
+  const plate1=()=>!!S.plate1;
+  function raiseAll(){
+    const out={};
+    try{Object.keys(S.logs||{}).forEach(k=>{const info=exOfKey(k);if(!info||info.warm)return;
+      const sets=(S.logs[k]||[]).filter(x=>x&&x.done&&(+x.kg>0||+x.reps));if(!sets.length)return;
+      const o=out[info.id];if(o&&o.date>info.date)return;
+      out[info.id]={date:info.date,top:info.top,sets:sets.map(x=>({kg:+x.kg||0,reps:+x.reps||0,rpe:+x.rpe||0}))};});}catch(e){}
+    Object.keys(out).forEach(id=>{const o=out[id],kg=Math.max.apply(null,o.sets.map(s=>s.kg)),w=o.sets.filter(s=>s.kg===kg),eq=(E[id]||{}).eq||'';
+      const hit=o.top>0&&w.every(s=>s.reps>=o.top),easy=w.every(s=>!s.rpe||s.rpe<=9);
+      o.kg=kg;o.eq=eq;o.ready=!!(hit&&easy&&kg>0);o.maxEff=hit&&!easy;
+      o.minReps=Math.min.apply(null,w.map(s=>s.reps));});
+    return out;
+  }
+  function nextTxt(o){
+    if(/Barra/i.test(o.eq)){const per=plate1()?1:2.5,tot=per*2;return `Próxima vez: sube ${String(per).replace('.',',')} kg por lado (+${tot} kg en total) → <b>${o.kg+tot} kg</b>.`;}
+    if(/Mancuerna|Polea|Máquina/i.test(o.eq))return `Próxima vez: sube al <b>siguiente peso más pequeño</b> que tenga tu gimnasio (más de ${o.kg} kg).`;
+    return 'Próxima vez: añade repeticiones o busca una variante un poco más difícil.';
+  }
+  function boxHTML(id,R){
+    const o=R[id];if(!o)return '';
+    if(o.ready)return `<div class="rzbx ok"><b>Listo para subir</b><span>Llegaste a ${o.top} repeticiones en todas tus series de ${o.kg} kg con esfuerzo Ideal o Fácil. ${nextTxt(o)}</span></div>`;
+    if(o.maxEff)return `<div class="rzbx"><b>Aún no</b><span>Llegaste al tope de repeticiones pero con esfuerzo máximo. Repite ${o.kg} kg hasta que se sienta Ideal.</span></div>`;
+    if(o.kg>0&&o.top>0)return `<div class="rzbx"><b>Aún no</b><span>Sigue en ${o.kg} kg hasta llegar a ${o.top} repeticiones en todas las series (tu serie más baja: ${o.minReps}).</span></div>`;
+    return '';
+  }
+  const fs=fzSheet;
+  fzSheet=function(id){fs.apply(this,arguments);try{const R=raiseAll(),h=boxHTML(id,R);if(!h)return;const st=document.querySelector('#sheet .stats');if(st)st.insertAdjacentHTML('afterend',h);}catch(e){}};
+  const fe=fzEjer;
+  fzEjer=function(){let h=fe.apply(this,arguments);try{if(!h)return h;const R=raiseAll(),ids=Object.keys(R).filter(i=>R[i].ready&&E[i]);
+    const card=ids.length?`<div class="rzcard"><b>Listos para subir peso (${ids.length})</b>${ids.map(i=>`<button data-act="fzex" data-v="${i}"><span>${esc(E[i].n)}</span><em>${R[i].kg} kg ›</em></button>`).join('')}</div>`:`<div class="rzcard none"><b>Subir peso</b><small>Cuando llegues al tope de repeticiones con esfuerzo Ideal o Fácil, te lo aviso aquí.</small></div>`;
+    h=h.replace('<h2 class="h2">Mis ejercicios</h2>',card+'<h2 class="h2">Mis ejercicios</h2>');}catch(e){}return h;};
+  const fl=fzList;
+  fzList=function(){let h=fl.apply(this,arguments);try{const R=raiseAll();h=h.replace(/(<button class="fzx" data-act="fzex" data-v="([^"]+)"><span><b>[^<]*<\/b>)/g,(m,a,id)=>R[id]&&R[id].ready?a.replace('</b>','</b><em class="rztag">Listo para subir</em>'):m);}catch(e){}return h;};
+  /* aviso al terminar una serie que supera tu marca */
+  function checkBeat(k,s){try{const l=(S.logs[k]||[])[s];if(!l||!l.done||!(+l.kg>0)||!(+l.reps>0))return;const info=exOfKey(k);if(!info||info.warm)return;
+    let prev=0;Object.keys(S.logs).forEach(k2=>{if(k2.split('|')[0]===info.date)return;const i2=exOfKey(k2);if(!i2||i2.id!==info.id)return;(S.logs[k2]||[]).forEach(x=>{if(x&&x.done&&+x.kg===+l.kg&&+x.reps>prev)prev=+x.reps;});});
+    if(prev>0&&+l.reps>prev){S.rzSeen=S.rzSeen||{};const sk=k+'|'+s;if(S.rzSeen[sk])return;S.rzSeen[sk]=1;if(!SLICES.includes('rzSeen'))SLICES.push('rzSeen');save();toast('Subiste de '+prev+' a '+l.reps+' repeticiones con '+l.kg+' kg');}}catch(e){}}
+  document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-act="done"],[data-act="rppick"]');if(!t)return;const a=t.dataset.act;const k=a==='done'?t.dataset.k:(typeof RS!=='undefined'?RS.k:null),s=a==='done'?+t.dataset.s:(typeof RS!=='undefined'?RS.s:0);if(k==null)return;setTimeout(()=>checkBeat(k,s),250);},false);
+  window.__raiseAll=raiseAll;
+  /* ajuste: discos de 1 kg */
+  const prevRow=window.__awRow;
+  window.__awRow=function(){const a=prevRow?prevRow():'';return a+`<button class="awrow${plate1()?' on':''}" data-plk="1"><span><b>Mi gimnasio tiene discos de 1 kg</b><small>Para sugerirte el salto más pequeño en barra.</small></span><i></i></button>`;};
+  document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-plk]');if(!t)return;e.stopPropagation();S.plate1=!S.plate1;if(!SLICES.includes('plate1'))SLICES.push('plate1');save();document.querySelectorAll('.thpk').forEach(x=>x.outerHTML=window.__picker());},true);
+  const st=document.createElement('style');st.textContent=`.rzbx{margin:8px 0;padding:12px;border-radius:12px;background:var(--card,#fff);border:1px solid var(--line)}.rzbx b{display:block;font:700 14px Archivo,sans-serif;margin-bottom:3px}.rzbx span{font-size:13px;line-height:1.4;color:var(--gray)}.rzbx span b{display:inline;color:inherit;font-size:13px}.rzbx.ok{background:rgba(31,143,83,.16);border-color:#1F8F53}.rzbx.ok span{color:inherit}.rzcard{margin:6px 0 14px;padding:12px;border-radius:14px;background:rgba(31,143,83,.14);border:1.5px solid #1F8F53}.rzcard b{display:block;font:700 14px Archivo,sans-serif;margin-bottom:6px}.rzcard button{display:flex;justify-content:space-between;width:100%;padding:9px 0;border:0;border-top:1px solid rgba(31,143,83,.35);background:none;color:inherit;font:600 14px Archivo,sans-serif;text-align:left}.rzcard button em{font-style:normal;color:var(--gray)}.rzcard.none{background:var(--card,#fff);border-color:var(--line)}.rzcard small{color:var(--gray);font-size:12.5px}.rztag{display:inline-block;margin-left:6px;padding:2px 7px;border-radius:999px;background:#1F8F53;color:#fff;font:700 10px Archivo,sans-serif;font-style:normal}`;document.head.appendChild(st);
+})();
