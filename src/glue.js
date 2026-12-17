@@ -2413,13 +2413,18 @@ function fzEjer(){
 function fuerzaNew(){return fzSeries()+fzEjer();}
 function fzSheet(id){
   const {ex}=fzData(),a=ex[id];if(!a)return;const e=E[id];
-  const tops=a.map(r=>r.sets.reduce((m,s)=>s.kg>m?s.kg:m,0)),best=a.reduce((b,r)=>{r.sets.forEach(s=>{if(s.kg>b.kg||(s.kg===b.kg&&s.reps>b.reps))b={kg:s.kg,reps:s.reps,date:r.date};});return b;},{kg:0,reps:0,date:''});
-  let chart='';if(a.length>=2&&Math.max(...tops)>0){const W=300,H=90,mn=Math.min(...tops),mx=Math.max(...tops),sp=mx-mn||1,px=i=>8+i*(W-16)/(a.length-1),py=v=>H-12-(v-mn)/sp*(H-30);
-    chart=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;margin:6px 0 2px"><polyline fill="none" stroke="#C0392B" stroke-width="2.5" points="${tops.map((v,i)=>px(i)+','+py(v)).join(' ')}"/>${tops.map((v,i)=>`<circle cx="${px(i)}" cy="${py(v)}" r="3.5" fill="#C0392B"/>`).join('')}<text x="8" y="${H-1}" font-size="10" fill="#5A554E">${fzDate(a[0].date)}</text><text x="${W-8}" y="${H-1}" font-size="10" fill="#5A554E" text-anchor="end">${fzDate(a[a.length-1].date)}</text></svg><div class="sub2" style="margin:0 0 6px">Tu serie más pesada de cada sesión.</div>`;}
+  const e1=s=>s.kg>0?s.kg*(1+(s.reps||0)/30):(s.reps||0);
+  const topOf=r=>r.sets.reduce((m,s)=>e1(s)>e1(m)?s:m,r.sets[0]);
+  const vals=a.map(r=>e1(topOf(r))),best=a.reduce((b,r)=>{const t=topOf(r);return e1(t)>e1(b)?Object.assign({date:r.date},t):b;},{kg:0,reps:0,date:''});
+  const hasKg=a.some(r=>r.sets.some(s=>s.kg>0));
+  let chart='';if(a.length>=2&&Math.max(...vals)>0){const W=300,H=90,mn=Math.min(...vals),mx=Math.max(...vals),sp=mx-mn||1,px=i=>8+i*(W-16)/(a.length-1),py=v=>H-14-(v-mn)/sp*(H-34)+(mx===mn?-20:0);
+    chart=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;margin:6px 0 2px"><polyline fill="none" stroke="#C0392B" stroke-width="2.5" points="${vals.map((v,i)=>px(i)+','+py(v)).join(' ')}"/>${vals.map((v,i)=>`<circle cx="${px(i)}" cy="${py(v)}" r="3.5" fill="#C0392B"/>`).join('')}<text x="8" y="${H-1}" font-size="10" fill="#5A554E">${fzDate(a[0].date)}</text><text x="${W-8}" y="${H-1}" font-size="10" fill="#5A554E" text-anchor="end">${fzDate(a[a.length-1].date)}</text></svg><div class="sub2" style="margin:0 0 6px">${hasKg?'Tu fuerza de cada sesión: cuenta el peso y las repeticiones juntos.':'Tus repeticiones más altas de cada sesión.'}</div>`;}
+  const mej=[],mr={};a.forEach(r=>{const bk={};r.sets.forEach(s=>{if(s.kg>0&&(bk[s.kg]||0)<s.reps)bk[s.kg]=s.reps;});Object.keys(bk).forEach(k=>{const rp=bk[k];if(mr[k]!=null&&rp>mr[k])mej.push({date:r.date,txt:'Subiste de '+mr[k]+' a '+rp+' repeticiones con '+k+' kg'});if(mr[k]==null||rp>mr[k])mr[k]=rp;});});
+  const mejH=mej.length?`<h3 class="exh3" style="margin:10px 0 4px">Tus mejoras</h3>${mej.slice().reverse().slice(0,6).map(m=>`<div class="fzs"><b>${fzDate(m.date)}</b><span style="flex:1;font-weight:600">${m.txt}</span></div>`).join('')}`:'';
   const hist=a.slice().reverse().map(r=>`<div class="fzs"><b>${cap(pd(r.date).toLocaleDateString('es-CO',{weekday:'short',day:'numeric',month:'short'})).replace('.','')}</b><span>${r.sets.map(s=>`<i>${s.kg?s.kg+'×':''}${s.reps||'—'}</i>`).join('')}</span></div>`).join('');
   sheet(`<h3>${e.n}</h3><div class="sub">${e.mus||e.s||e.g} · ${e.eq||''}</div>
    <div class="stats"><div><small>Mejor serie</small><b>${best.kg?best.kg+' kg':'—'}${best.reps?' × '+best.reps:''}</b></div><div><small>Sesiones</small><b>${a.length}</b></div><div><small>Última</small><b>${fzDate(a[a.length-1].date)}</b></div></div>
-   ${chart}<div class="fzhist">${hist}</div><button class="btn" data-act="close" style="width:100%;margin-top:10px">Cerrar</button>`);
+   ${chart}${mejH}<div class="fzhist">${hist}</div><button class="btn" data-act="close" style="width:100%;margin-top:10px">Cerrar</button>`);
 }
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-act="fzd"],[data-act="fzg"],[data-act="fzex"]');if(!t)return;e.stopPropagation();
   const a=t.dataset.act,v=t.dataset.v;if(a==='fzex'){fzSheet(v);return;}if(a==='fzd')FZ.d=v;else FZ.g=v;const y=window.scrollY;render();window.scrollTo(0,y);},true);
