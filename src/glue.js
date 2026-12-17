@@ -351,7 +351,7 @@ function loginView(){
   const _inv=(()=>{try{return !!localStorage.getItem('erre_inv');}catch(e){return false;}})();
   if(_inv&&!LG._invSet){LG._invSet=true;if(!LG.mode)LG.mode='signup';}
   const h=loginView0();
-  return _inv&&LG.mode!=='forgot'&&LG.mode!=='code'?h.replace('</header>','</header><div class="invbn"><span>Invitación de Juanjo</span><b>Tu plan Complete se diseña a mano para ti</b><small>Crea tu cuenta y llena tu registro. Tu coach prepara tu rutina.</small></div>'):h;
+  return _inv&&LG.mode!=='forgot'&&LG.mode!=='code'?h.replace('</header>','</header><div class="invbn">'+(localStorage.getItem('erre_invpro')?'<span>Invitación de tu coach</span><b>Tu coach te acompaña en la app</b><small>Crea tu cuenta y llena tu registro. Tu coach prepara tu rutina.</small>':'<span>Invitación de Juanjo</span><b>Tu plan Complete se diseña a mano para ti</b><small>Crea tu cuenta y llena tu registro. Tu coach prepara tu rutina.</small>')+'</div>'):h;
 }
 function loginView0(){
   const e=LG.err?`<div class="note" style="border-color:var(--red);color:var(--red-strong)">${LG.err}</div>`:'',ok=LG.ok?`<div class="note" style="border-color:#2E9D6B;color:#1F7A52">${LG.ok}</div>`:'';
@@ -536,6 +536,7 @@ function cpClientsPage(){
   const cl=all.filter(c=>(CP.pf==='arch'?c.status==='archived':(c.status!=='archived'&&(CP.pf==='todos'||c.plan===CP.pf)))&&(!q||nrm((c.full_name||'')+' '+(c.level||'')+' '+((CP.info&&CP.info[c.id]||{}).email||'')).includes(q)));
   const cnt=k=>k==='arch'?all.filter(c=>c.status==='archived').length:k==='todos'?all.filter(c=>c.status!=='archived').length:all.filter(c=>c.status!=='archived'&&c.plan===k).length;
   return `<div class="cphead"><h2 class="h2" style="margin:0">Clientes</h2><em class="cpcount">${cnt('todos')}</em></div>
+   ${PROFILE&&!PROFILE.is_admin&&PROFILE.invite_code?'<button class="btn solid" data-act="cpinv" style="width:100%;margin:10px 0 0">Invitar cliente</button>':''}
    <div class="cptabs">${(PROFILE&&PROFILE.is_admin?['todos','basic','complete','elite']:['todos']).concat(['arch']).map(k=>`<button class="cptab${CP.pf===k?' on':''}" data-act="cppf" data-v="${k}">${k==='todos'?'Todos':k==='arch'?'Archivados':PNAME[k]} <em>${cnt(k)}</em></button>`).join('')}</div>
    <input class="fld" id="cpQ" placeholder="Buscar cliente…" value="${esc(CP.q)}" autocomplete="off" style="margin:10px 0">
    ${cl.length?`<div class="cptable"><div class="cptr head"><span>Cliente</span><span>Plan</span><span>Nivel</span><span>Programa</span><span>Última sesión</span></div>${cl.map(c=>{const r=m.rt[c.id],ini=(c.full_name||'?').split(' ').map(x=>x[0]).slice(0,2).join('').toUpperCase();return `<div class="cptr cprow"><span class="cpcl" data-act="cpopen" data-id="${c.id}" style="cursor:pointer"><i class="cpav">${esc(ini)}</i><span class="cpnm"><b>${esc(c.full_name||'Sin nombre')}</b><small class="cpem">${esc(((CP.info&&CP.info[c.id])||{}).email||'')}</small>${regTag((CP.info&&CP.info[c.id])||{},c)}</span>${(m.hito&&m.hito[c.id]&&Date.now()-Date.parse(m.hito[c.id].at)<864e5*3)?`<em class="cphito" title="${esc(m.hito[c.id].body)}">🏆</em>`:''}</span><span>${PROFILE&&PROFILE.is_admin?`<em class="cpbadge ${c.plan}">${PNAME[c.plan]||c.plan}</em>`:''}${c.status==='pending'?' <em class="cpwarn">Pendiente</em>':''}${c.status==='archived'?' <em class="cpwarn">Archivado</em>':''}${c.status==='pending'?`<small style="display:block;color:var(--gray);font-size:11px;margin-top:3px">Se registró ${c.created_at?fdate(bogota(c.created_at).date):'—'}</small>`:`<small style="display:block;color:var(--gray);font-size:11px;margin-top:3px">Activo desde ${(c.member_since||c.created_at)?fdate(c.member_since||bogota(c.created_at).date):'—'}</small>`}</span><span>${esc(c.level||'—')}</span><span>${r?`${r.n} ${r.n===1?'día':'días'}`:'<em class="cpwarn">Sin programa</em>'}</span><span>${dAgo(m.last[c.id])}</span><button class="cpkb" data-act="cpmenu" data-id="${c.id}" aria-label="Más acciones">⋮</button></div>`;}).join('')}</div>`:'<div class="note">No hay clientes con ese filtro.</div>'}`;
@@ -961,12 +962,12 @@ document.addEventListener('click',async e=>{
 },true);
 
 /* --- link de invitación Complete: ?plan=complete&c=CODIGO --- */
-try{const mm=location.search.match(/[?&]c=([A-Za-z0-9]{4,20})/);if(mm&&/[?&]plan=complete/.test(location.search)){localStorage.setItem('erre_inv',mm[1].toUpperCase());LGINV=true;history.replaceState(history.state,'',location.pathname+location.hash);}}catch(e){}
+try{const mm=location.search.match(/[?&]c=([A-Za-z0-9]{4,20})/);if(mm&&/[?&]plan=(complete|pro)/.test(location.search)){localStorage.setItem('erre_inv',mm[1].toUpperCase());try{if(/[?&]plan=pro/.test(location.search))localStorage.setItem('erre_invpro','1');else localStorage.removeItem('erre_invpro');}catch(x){}LGINV=true;history.replaceState(history.state,'',location.pathname+location.hash);}}catch(e){}
 var LGINV=LGINV||false;
 async function enter(ses){
   ME=ses.user;const uid=ME.id;
   PROFILE=await DB.profile(uid);
-  try{const inv=localStorage.getItem('erre_inv');if(inv&&PROFILE&&PROFILE.role==='client'){if(PROFILE.status==='pending'){const r=await DB.claimInvite(inv);if(r==='ok'){PROFILE=await DB.profile(uid);if(!S.user)S.cxInvite=true;}}localStorage.removeItem('erre_inv');}}catch(e){console.warn('invite',e);}try{await pushRefresh();}catch(e){console.warn('push',e);}
+  try{const inv=localStorage.getItem('erre_inv');if(inv&&PROFILE&&PROFILE.role==='client'){if(PROFILE.status==='pending'){const r=await DB.claimInvite(inv);if(r==='ok'){PROFILE=await DB.profile(uid);if(!S.user)S.cxInvite=true;}}localStorage.removeItem('erre_inv');localStorage.removeItem('erre_invpro');}}catch(e){console.warn('invite',e);}try{await pushRefresh();}catch(e){console.warn('push',e);}
   if(store.get('erre_uid')!==uid){resetLocal();store.set('erre_uid',uid);}
   if(PROFILE.role==='coach'){await coachHome();return;}
   if(PROFILE.status==='archived'){$('#app').innerHTML=authHead()+`<h2 class="h2" style="margin-top:14px">Tu cuenta está en pausa</h2><p class="lead">Tu acceso está pausado por ahora. Escríbele a tu coach para retomarlo.</p><a class="btn solid" style="display:block;text-align:center;padding:14px;margin-top:14px;text-decoration:none" href="https://wa.me/${COACH_WA}?text=${encodeURIComponent('Hola '+COACH_NM+', quiero retomar mi cuenta en la app ('+(ME.email||'')+').')}" target="_blank" rel="noopener">Escribirle a mi coach</a><button class="lblbtn" data-act="pendout" style="display:block;margin:12px auto 0;color:var(--gray)">Cerrar sesión</button>`;return;}
@@ -8243,7 +8244,7 @@ const st=document.createElement('style');st.textContent=`.bkk{font-size:11px;let
   document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-cmt]');if(!b||!S.ob)return;e.stopPropagation();const f=S.ob.form=S.ob.form||{};f.commit=!f.commit;S.ob.err='';save();render();},true);
   const os=obSubmit;obSubmit=function(){const f=(S.ob&&S.ob.form)||{},cm=!!f.commit,wc=(f.whyCoach||'').trim();const r=os.apply(this,arguments);
     try{if(cm&&S.user){S.user.data=S.user.data||{};S.user.data.commit={months:3,at:new Date().toISOString().slice(0,10)};if(wc)S.user.data.whyCoach=wc;save();}}catch(x){}return r;};
-  const lv=loginView;loginView=function(){const h=lv.apply(this,arguments);try{if(localStorage.getItem('erre_inv')&&LG.mode!=='forgot'&&LG.mode!=='code')return h.replace('</header>','</header><div class="invbn"><span>Invitación de Juanjo</span><b>Tu plan Complete se diseña a mano para ti</b><small>Crea tu cuenta y llena tu registro. Tu coach prepara tu rutina.</small></div>');}catch(e){}return h;};
+  const lv=loginView;loginView=function(){const h=lv.apply(this,arguments);try{if(localStorage.getItem('erre_inv')&&LG.mode!=='forgot'&&LG.mode!=='code')return h.replace('</header>','</header><div class="invbn">'+(localStorage.getItem('erre_invpro')?'<span>Invitación de tu coach</span><b>Tu coach te acompaña en la app</b><small>Crea tu cuenta y llena tu registro. Tu coach prepara tu rutina.</small>':'<span>Invitación de Juanjo</span><b>Tu plan Complete se diseña a mano para ti</b><small>Crea tu cuenta y llena tu registro. Tu coach prepara tu rutina.</small>')+'</div>');}catch(e){}return h;};
 })();
 
 /* ===== Basic: aviso de molestia en los días que trabajan esa zona (15 dic) ===== */
@@ -8950,4 +8951,18 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
       on=true;mo.observe(document.body,{childList:true,subtree:true,characterData:true});fix(document.body);
     }catch(e){console.warn('proClient',e);}
   };
+})();
+
+/* ===== Link de invitación del coach para sus clientes (17 dic) ===== */
+(function(){
+const link=()=>APPURL()+'?plan=pro&c='+encodeURIComponent((PROFILE&&PROFILE.invite_code)||'');
+const first=()=>((PROFILE&&PROFILE.full_name)||'tu coach').split(' ')[0];
+const msg=()=>'Hola, soy '+first()+'. Entra a la app con mi link, crea tu cuenta y llena tu registro para empezar: '+link();
+const cp=async v=>{try{await navigator.clipboard.writeText(v);toast('Link copiado ✓');}catch(x){try{const ta=document.createElement('textarea');ta.value=v;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();toast('Link copiado ✓');}catch(y){toast(v);}}};
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-act="cpinv"],[data-act="cpinvc"],[data-act="cpinvw"]');if(!b)return;e.stopPropagation();e.preventDefault();
+  const a=b.dataset.act;
+  if(a==='cpinvc'){cp(link());return;}
+  if(a==='cpinvw'){try{window.open('https://wa.me/?text='+encodeURIComponent(msg()),'_blank');}catch(x){}return;}
+  nmOpen('nminv','Invitar cliente',`<div class="note" style="margin-bottom:10px">Manda este link a tu cliente. Cuando cree su cuenta queda activo contigo y ve tu nombre y tu WhatsApp.</div><div class="xqcb"><small>Tu link para clientes</small><b style="word-break:break-all">${esc(link())}</b></div><button class="btn solid" data-act="cpinvw" style="width:100%;margin-top:10px">Enviar por WhatsApp</button><button class="btn" data-act="cpinvc" style="width:100%;margin-top:8px">Copiar link</button>`);
+},true);
 })();
