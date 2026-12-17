@@ -6015,8 +6015,9 @@ const SIZEABLE=/^(huevo|banano|manzana|naranja|pera|durazno|mandarina|kiwi|aguac
 const SZ=[['Pequeña',0.7],['Mediana',1],['Grande',1.35]];
 const UI={pick:null,q:'',m:null,i:null,qs:null,qt:null,sz:1,sn:null,added:{},newKey:null,kc:null,fr:null,cf:null};
 const SLU={p:['palma','palmas'],c:['pocillo','pocillos'],f:['cda','cdas'],fr:['fruta','frutas'],v:['plato','platos']};
+function rowMac(it,k){try{const f=itFd(it);return Math.round(it.g*f[k]/100);}catch(e){return 0;}}
 function rowHTML(m,i,it,un){const g=GR[it.grp],q=qtyTxt(m,it,un),pop=UI.newKey===it.key&&it.slot===0;
-  const row=`<div class="al4r${pop?' pop':''}" style="--c:${g[2]}"><button class="al4n" data-al4="sw" data-k="${it.key}"><i>${alFeIcon(it.name,SLK[it.grp])}</i><span>${esc(it.name)}<small>${(it.slot||it.free)?'Toca para cambiar':'Extra · toca para cambiar'}</small></span></button>
+  const row=`<div class="al4r${pop?' pop':''}" style="--c:${g[2]}"><button class="al4n" data-al4="sw" data-k="${it.key}"><i>${alFeIcon(it.name,SLK[it.grp])}</i><span>${esc(it.name)}<small>${(it.slot||it.free)?'Toca para cambiar':'Extra · toca para cambiar'}</small><small class="al4mc"><s>P ${rowMac(it,3)}</s><s>C ${rowMac(it,4)}</s><s>G ${rowMac(it,5)}</s></small></span></button>
    <div class="al4q"><button class="al4b" data-al4="qm" data-k="${it.key}" aria-label="Menos">−</button><button class="al4v" data-al4="qs" data-k="${it.key}" aria-label="Elegir cantidad"><b>${esc(q.main)}</b><small>${esc(q.sub||'Cambiar cantidad')}</small></button><button class="al4b" data-al4="qp" data-k="${it.key}" aria-label="Más">+</button></div>
    <button class="al4x" data-al4="del" data-k="${it.key}" aria-label="Quitar ${esc(it.name)}">✕</button></div>`;
   return row+(UI.pick===it.key?panelHTML():'');}
@@ -6040,7 +6041,7 @@ function sheetHTML(){const m=UI.m,i=UI.i,it=ctxItems().find(x=>x.key===UI.qs);if
   return `<div class="alsh al4sheet"><button class="alx" data-al4="qdone">‹ Volver</button><div class="big">${alFeIcon(it.name,SLK[it.grp])}</div><h2>${esc(it.name)}</h2>
    <div class="al4big"><b>${esc(big)}</b>${sub?`<small>${esc(sub)}</small>`:''}</div>
    <div class="alun">${tabs.map(x=>`<button class="${t===x[0]?'on':''}" data-al4="qtab" data-t="${x[0]}">${x[1]}</button>`).join('')}</div>${body}
-   <p class="al4mac">≈ ${Math.round(X1.kc)} kcal · P ${fmt1(X1.P)} g · C ${fmt1(X1.C)} g · G ${fmt1(X1.F)} g</p>
+   <div class="al4mx"><div><small>Calorías</small><b>${Math.round(X1.kc)}</b></div><div><small>Proteína</small><b>${fmt1(X1.P)} g</b></div><div><small>Carbos</small><b>${fmt1(X1.C)} g</b></div><div><small>Grasa</small><b>${fmt1(X1.F)} g</b></div></div>
    <button class="aleat" data-al4="qdone">Listo</button><button class="al4rm" data-al4="del" data-k="${it.key}">Quitar este alimento</button></div>`;}
 function eatsOf(s){s=s||{};return Array.isArray(s.eats)?s.eats:(s.eat!=null?[s.eat]:[]);}
 function setEats(m,arr){const s=ms(m);if(arr.length){s.eats=arr;s.eat=arr[0];}else{delete s.eats;delete s.eat;}}
@@ -8757,11 +8758,11 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
   const exOfKey=k=>{try{const [date,did,bk,ii]=k.split('|');const d=DAYS.find(x=>x.id===did)||(did==='free'&&typeof FREE!=='undefined'?FREE:null);if(!d)return null;
     return withDate(date,()=>{const b=d.blocks.find(x=>x.k===bk);if(!b)return null;const it=itemsOf(d,b)[+ii];if(!it)return null;return {id:curEx(d,bk,+ii,it),top:num((presc(it)||{}).reps),date,warm:bk==='warm'||bk==='calm'||bk==='cardio'};});}catch(e){return null;}};
   const plate1=()=>!!S.plate1;
-  function raiseAll(){
+  function raiseAll(exT){
     const out={};
     try{Object.keys(S.logs||{}).forEach(k=>{const info=exOfKey(k);if(!info||info.warm)return;
       const sets=(S.logs[k]||[]).filter(x=>x&&x.done&&(+x.kg>0||+x.reps));if(!sets.length)return;
-      const o=out[info.id];if(o&&o.date>info.date)return;
+      if(exT&&info.date===today())return;const o=out[info.id];if(o&&o.date>info.date)return;
       out[info.id]={date:info.date,top:info.top,sets:sets.map(x=>({kg:+x.kg||0,reps:+x.reps||0,rpe:+x.rpe||0}))};});}catch(e){}
     Object.keys(out).forEach(id=>{const o=out[id],kg=Math.max.apply(null,o.sets.map(s=>s.kg)),w=o.sets.filter(s=>s.kg===kg),eq=(E[id]||{}).eq||'';
       const hit=o.top>0&&w.every(s=>s.reps>=o.top),easy=w.every(s=>!s.rpe||s.rpe<=9);
@@ -8794,10 +8795,16 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
     let prev=0;Object.keys(S.logs).forEach(k2=>{if(k2.split('|')[0]===info.date)return;const i2=exOfKey(k2);if(!i2||i2.id!==info.id)return;(S.logs[k2]||[]).forEach(x=>{if(x&&x.done&&+x.kg===+l.kg&&+x.reps>prev)prev=+x.reps;});});
     if(prev>0&&+l.reps>prev){S.rzSeen=S.rzSeen||{};const sk=k+'|'+s;if(S.rzSeen[sk])return;S.rzSeen[sk]=1;if(!SLICES.includes('rzSeen'))SLICES.push('rzSeen');save();toast('Subiste de '+prev+' a '+l.reps+' repeticiones con '+l.kg+' kg');}}catch(e){}}
   document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-act="done"],[data-act="rppick"]');if(!t)return;const a=t.dataset.act;const k=a==='done'?t.dataset.k:(typeof RS!=='undefined'?RS.k:null),s=a==='done'?+t.dataset.s:(typeof RS!=='undefined'?RS.s:0);if(k==null)return;setTimeout(()=>checkBeat(k,s),250);},false);
+  let rzC=null,rzS='';
+  function raiseCached(){let n=0;try{const L=S.logs||{};for(const k in L){n++;(L[k]||[]).forEach(x=>{if(x&&x.done)n+=1000;if(x&&x.rpe)n+=17;});}}catch(e){}const sig=n+'|'+today();if(rzC&&sig===rzS)return rzC;rzS=sig;rzC=raiseAll(true);return rzC;}
+  const eh=exHTML;
+  exHTML=function(d,b,i,it){let h=eh.apply(this,arguments);try{if(b.k==='warm'||b.k==='calm'||b.k==='cardio'||it.fixed)return h;const id=curEx(d,b.k,i,it),o=raiseCached()[id];if(!o||!(o.kg>0))return h;
+    const t=o.ready?'Listo para subir · prueba el siguiente peso':o.maxEff?'Aún no: repite '+o.kg+' kg hasta que se sienta Ideal':(o.top>0?'Aún no: sigue en '+o.kg+' kg hasta '+o.top+' reps':'');if(!t)return h;
+    return h.replace(/(<span class="exn"><b[^>]*>[^<]*<\/b><small>[^<]*<\/small>)/,m=>m+`<small class="rzln${o.ready?' ok':''}">${t}</small>`);}catch(e){return h;}};
   window.__raiseAll=raiseAll;
   /* ajuste: discos de 1 kg */
   const prevRow=window.__awRow;
   window.__awRow=function(){const a=prevRow?prevRow():'';return a+`<button class="awrow${plate1()?' on':''}" data-plk="1"><span><b>Mi gimnasio tiene discos de 1 kg</b><small>Para sugerirte el salto más pequeño en barra.</small></span><i></i></button>`;};
   document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-plk]');if(!t)return;e.stopPropagation();S.plate1=!S.plate1;if(!SLICES.includes('plate1'))SLICES.push('plate1');save();document.querySelectorAll('.thpk').forEach(x=>x.outerHTML=window.__picker());},true);
-  const st=document.createElement('style');st.textContent=`.rzbx{margin:8px 0;padding:12px;border-radius:12px;background:var(--card,#fff);border:1px solid var(--line)}.rzbx b{display:block;font:700 14px Archivo,sans-serif;margin-bottom:3px}.rzbx span{font-size:13px;line-height:1.4;color:var(--gray)}.rzbx span b{display:inline;color:inherit;font-size:13px}.rzbx.ok{background:rgba(31,143,83,.16);border-color:#1F8F53}.rzbx.ok span{color:inherit}.rzcard{margin:6px 0 14px;padding:12px;border-radius:14px;background:rgba(31,143,83,.14);border:1.5px solid #1F8F53}.rzcard b{display:block;font:700 14px Archivo,sans-serif;margin-bottom:6px}.rzcard button{display:flex;justify-content:space-between;width:100%;padding:9px 0;border:0;border-top:1px solid rgba(31,143,83,.35);background:none;color:inherit;font:600 14px Archivo,sans-serif;text-align:left}.rzcard button em{font-style:normal;color:var(--gray)}.rzcard.none{background:var(--card,#fff);border-color:var(--line)}.rzcard small{color:var(--gray);font-size:12.5px}.rztag{display:inline-block;margin-left:6px;padding:2px 7px;border-radius:999px;background:#1F8F53;color:#fff;font:700 10px Archivo,sans-serif;font-style:normal}`;document.head.appendChild(st);
+  const st=document.createElement('style');st.textContent=`.rzln{display:block;margin-top:3px;font-size:12px;font-weight:600;color:var(--gray)}.rzln.ok{color:#1F8F53}.al4mx{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:12px 0 6px;text-align:center}.al4mx div{background:var(--card,#fff);border:1px solid var(--line);border-radius:12px;padding:8px 2px}.al4mx small{display:block;font-size:11px;color:var(--gray)}.al4mx b{font:700 17px Archivo,sans-serif}.rzbx{margin:8px 0;padding:12px;border-radius:12px;background:var(--card,#fff);border:1px solid var(--line)}.rzbx b{display:block;font:700 14px Archivo,sans-serif;margin-bottom:3px}.rzbx span{font-size:13px;line-height:1.4;color:var(--gray)}.rzbx span b{display:inline;color:inherit;font-size:13px}.rzbx.ok{background:rgba(31,143,83,.16);border-color:#1F8F53}.rzbx.ok span{color:inherit}.rzcard{margin:6px 0 14px;padding:12px;border-radius:14px;background:rgba(31,143,83,.14);border:1.5px solid #1F8F53}.rzcard b{display:block;font:700 14px Archivo,sans-serif;margin-bottom:6px}.rzcard button{display:flex;justify-content:space-between;width:100%;padding:9px 0;border:0;border-top:1px solid rgba(31,143,83,.35);background:none;color:inherit;font:600 14px Archivo,sans-serif;text-align:left}.rzcard button em{font-style:normal;color:var(--gray)}.rzcard.none{background:var(--card,#fff);border-color:var(--line)}.rzcard small{color:var(--gray);font-size:12.5px}.rztag{display:inline-block;margin-left:6px;padding:2px 7px;border-radius:999px;background:#1F8F53;color:#fff;font:700 10px Archivo,sans-serif;font-style:normal}`;document.head.appendChild(st);
 })();
