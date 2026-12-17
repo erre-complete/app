@@ -1068,7 +1068,7 @@ function openCal(){
    <div class="note">En la app real también podrás descargarla para Apple Calendar y Outlook (.ics).</div>
    <button class="btn" data-act="close" style="width:100%">Cerrar</button>`);
 }
-const COACH_WA='573017389169';
+let COACH_WA='573017389169',COACH_NM='Juanjo';
 function plansView0(){
   const cur=tier(),C=k=>cur===k?' cur':'';
   const Y='✓',N='—';
@@ -1089,7 +1089,7 @@ function plansView0(){
    ['Ajuste de carga dentro de la semana',N,N,Y]
   ];
   const body=rows.map(r=>r[0]==='sec'?`<tr class="srow"><td colspan="4">${r[1]}</td></tr>`:`<tr><td>${r[0]}</td>${[1,2,3].map(i=>`<td class="${r[i]===N?'':'y'}${C(['basic','complete','elite'][i-1])}${i===3?' eg':''}">${r[i]}</td>`).join('')}</tr>`).join('');
-  const msg=`Hola Juanjo, soy ${(S.user&&S.user.name)||''}. Estoy en ${TN[cur]} y quiero cambiar mi plan.`;
+  const msg=`Hola ${COACH_NM}, soy ${(S.user&&S.user.name)||''}. Estoy en ${TN[cur]} y quiero cambiar mi plan.`;
   return `<button class="lblbtn" data-act="plback" style="color:var(--gray);margin:2px 0 6px">‹ Mi perfil</button>
    <h2 class="h2" style="margin-top:4px">Planes ERRE</h2><div class="sub2" style="margin-bottom:8px">El mismo Método Complete en todos. Cambia el nivel de acompañamiento.</div>
    <table class="cmpt"><thead><tr><th></th>
@@ -2200,7 +2200,8 @@ function realDB(){
       const full=Object.assign({},row,{email,client_id:cid});const u=await sb.from('client_access').upsert(full,{onConflict:'email'});if(u.error)throw u.error;return full;},
     async setPassword(pw){const r=await sb.auth.updateUser({password:pw});if(r.error)throw r.error;},
     async setEmail(em){const r=await sb.auth.updateUser({email:em});if(r.error)throw r.error;},
-    async profile(uid){return ok(await sb.from('profiles').select('*').eq('id',uid).single());},
+    async profile(uid){const r=ok(await sb.from('profiles').select('*').eq('id',uid).single());if(r&&r.plan==='pro'){r.plan_real='pro';r.plan='complete';}return r;},
+    async coachInfo(id){try{return ok(await sb.from('profiles').select('full_name,pro_whatsapp').eq('id',id).single());}catch(e){return null;}},
     async saveProfile(uid,f){ok(await sb.from('profiles').update(f).eq('id',uid));},
     async load(uid){
       const [weights,steps,blobs,chat,photos,calls]=await Promise.all([
@@ -2480,7 +2481,7 @@ function loginView0(){
 function showLogin(){$('#app').innerHTML=loginView();}
 function pendingView(){
   const nm=esc((PROFILE.full_name||'').split(' ')[0]||'');
-  const msg=encodeURIComponent('Hola Juanjo, acabo de crear mi cuenta en la app ('+(ME.email||'')+'). ¿Me activas?');
+  const msg=encodeURIComponent('Hola '+COACH_NM+', acabo de crear mi cuenta en la app ('+(ME.email||'')+'). ¿Me activas?');
   return authHead()+`<h2 class="h2" style="margin-top:14px">¡Listo${nm?', '+nm:''}! Tu registro quedó completo</h2><p class="lead">Ya llenaste todo. Solo falta que activemos tu cuenta y te asignemos tu plan; en cuanto lo haga, entras a tu programa.</p>
     ${plansPublic('pend')}
     <a class="btn solid" style="display:block;text-align:center;padding:14px;margin-top:14px;text-decoration:none" href="https://wa.me/${COACH_WA}?text=${msg}" target="_blank" rel="noopener">Avisarle a mi coach</a>
@@ -2638,9 +2639,9 @@ function cpClientsPage(){
   const cl=all.filter(c=>(CP.pf==='arch'?c.status==='archived':(c.status!=='archived'&&(CP.pf==='todos'||c.plan===CP.pf)))&&(!q||nrm((c.full_name||'')+' '+(c.level||'')+' '+((CP.info&&CP.info[c.id]||{}).email||'')).includes(q)));
   const cnt=k=>k==='arch'?all.filter(c=>c.status==='archived').length:k==='todos'?all.filter(c=>c.status!=='archived').length:all.filter(c=>c.status!=='archived'&&c.plan===k).length;
   return `<div class="cphead"><h2 class="h2" style="margin:0">Clientes</h2><em class="cpcount">${cnt('todos')}</em></div>
-   <div class="cptabs">${['todos','basic','complete','elite'].concat(['arch']).map(k=>`<button class="cptab${CP.pf===k?' on':''}" data-act="cppf" data-v="${k}">${k==='todos'?'Todos':k==='arch'?'Archivados':PNAME[k]} <em>${cnt(k)}</em></button>`).join('')}</div>
+   <div class="cptabs">${(PROFILE&&PROFILE.is_admin?['todos','basic','complete','elite']:['todos']).concat(['arch']).map(k=>`<button class="cptab${CP.pf===k?' on':''}" data-act="cppf" data-v="${k}">${k==='todos'?'Todos':k==='arch'?'Archivados':PNAME[k]} <em>${cnt(k)}</em></button>`).join('')}</div>
    <input class="fld" id="cpQ" placeholder="Buscar cliente…" value="${esc(CP.q)}" autocomplete="off" style="margin:10px 0">
-   ${cl.length?`<div class="cptable"><div class="cptr head"><span>Cliente</span><span>Plan</span><span>Nivel</span><span>Programa</span><span>Última sesión</span></div>${cl.map(c=>{const r=m.rt[c.id],ini=(c.full_name||'?').split(' ').map(x=>x[0]).slice(0,2).join('').toUpperCase();return `<div class="cptr cprow"><span class="cpcl" data-act="cpopen" data-id="${c.id}" style="cursor:pointer"><i class="cpav">${esc(ini)}</i><span class="cpnm"><b>${esc(c.full_name||'Sin nombre')}</b><small class="cpem">${esc(((CP.info&&CP.info[c.id])||{}).email||'')}</small>${regTag((CP.info&&CP.info[c.id])||{},c)}</span>${(m.hito&&m.hito[c.id]&&Date.now()-Date.parse(m.hito[c.id].at)<864e5*3)?`<em class="cphito" title="${esc(m.hito[c.id].body)}">🏆</em>`:''}</span><span><em class="cpbadge ${c.plan}">${PNAME[c.plan]||c.plan}</em>${c.status==='pending'?' <em class="cpwarn">Pendiente</em>':''}${c.status==='archived'?' <em class="cpwarn">Archivado</em>':''}${c.status==='pending'?`<small style="display:block;color:var(--gray);font-size:11px;margin-top:3px">Se registró ${c.created_at?fdate(bogota(c.created_at).date):'—'}</small>`:`<small style="display:block;color:var(--gray);font-size:11px;margin-top:3px">Activo desde ${(c.member_since||c.created_at)?fdate(c.member_since||bogota(c.created_at).date):'—'}</small>`}</span><span>${esc(c.level||'—')}</span><span>${r?`${r.n} ${r.n===1?'día':'días'}`:'<em class="cpwarn">Sin programa</em>'}</span><span>${dAgo(m.last[c.id])}</span><button class="cpkb" data-act="cpmenu" data-id="${c.id}" aria-label="Más acciones">⋮</button></div>`;}).join('')}</div>`:'<div class="note">No hay clientes con ese filtro.</div>'}`;
+   ${cl.length?`<div class="cptable"><div class="cptr head"><span>Cliente</span><span>Plan</span><span>Nivel</span><span>Programa</span><span>Última sesión</span></div>${cl.map(c=>{const r=m.rt[c.id],ini=(c.full_name||'?').split(' ').map(x=>x[0]).slice(0,2).join('').toUpperCase();return `<div class="cptr cprow"><span class="cpcl" data-act="cpopen" data-id="${c.id}" style="cursor:pointer"><i class="cpav">${esc(ini)}</i><span class="cpnm"><b>${esc(c.full_name||'Sin nombre')}</b><small class="cpem">${esc(((CP.info&&CP.info[c.id])||{}).email||'')}</small>${regTag((CP.info&&CP.info[c.id])||{},c)}</span>${(m.hito&&m.hito[c.id]&&Date.now()-Date.parse(m.hito[c.id].at)<864e5*3)?`<em class="cphito" title="${esc(m.hito[c.id].body)}">🏆</em>`:''}</span><span>${PROFILE&&PROFILE.is_admin?`<em class="cpbadge ${c.plan}">${PNAME[c.plan]||c.plan}</em>`:''}${c.status==='pending'?' <em class="cpwarn">Pendiente</em>':''}${c.status==='archived'?' <em class="cpwarn">Archivado</em>':''}${c.status==='pending'?`<small style="display:block;color:var(--gray);font-size:11px;margin-top:3px">Se registró ${c.created_at?fdate(bogota(c.created_at).date):'—'}</small>`:`<small style="display:block;color:var(--gray);font-size:11px;margin-top:3px">Activo desde ${(c.member_since||c.created_at)?fdate(c.member_since||bogota(c.created_at).date):'—'}</small>`}</span><span>${esc(c.level||'—')}</span><span>${r?`${r.n} ${r.n===1?'día':'días'}`:'<em class="cpwarn">Sin programa</em>'}</span><span>${dAgo(m.last[c.id])}</span><button class="cpkb" data-act="cpmenu" data-id="${c.id}" aria-label="Más acciones">⋮</button></div>`;}).join('')}</div>`:'<div class="note">No hay clientes con ese filtro.</div>'}`;
 }
 async function coachLive(m){try{
   if(CP.sec==='chat'&&CP.view==='list'){cpInboxLoad();}else{DB.chatInbox().then(r=>{CP.inbox=r;badgeCalc();}).catch(()=>{});}
@@ -2671,8 +2672,8 @@ function coachRender(keepInput){
       const S7=d.steps.slice(-7).map(r=>r.steps),avg=S7.length?Math.round(S7.reduce((a,b)=>a+b,0)/S7.length):null;
       const edad=p.birth_date?Math.floor((Date.now()-new Date(p.birth_date))/31557600000):null;
       const inf=(CP.info&&CP.info[CP.cid])||{},rg=REGL[inf.reg],cuenta=`<section class="sec"><div class="sec-h"><b>Cuenta</b></div><div class="cpgr"><span>Correo</span><small>${esc(inf.email||'—')}${inf.email?` <button class="lblbtn" data-act="cpcopy" data-v="${esc(inf.email)}">Copiar</button>`:''}</small></div><div class="cpgr"><span>Tipo de registro</span><small>${rg?rg[0]:(p.status==='pending'?'Cuenta nueva, aún sin registro':'Aún no hace el registro')}</small></div><div class="cpgr"><span>Zona horaria</span><small>${esc(inf.tz||'Sin dato (se asume Bogotá)')}</small></div></section>`,
-      all=cuenta+`<section class="sec"><div class="sec-h"><b>Plan</b><em>${PNAME[p.plan]}</em></div>
-        <div class="chips">${['basic','complete','elite'].map(k=>`<button class="chip${p.plan===k?' on':''}" data-act="cpplan" data-v="${k}">${PNAME[k]}</button>`).join('')}</div>
+      all=cuenta+`<section class="sec"${PROFILE&&PROFILE.is_admin?'':' style="display:none"'}><div class="sec-h"><b>Plan</b><em>${PNAME[p.plan]}</em></div>
+        <div class="chips">${PROFILE&&PROFILE.is_admin?['basic','complete','elite'].map(k=>`<button class="chip${p.plan===k?' on':''}" data-act="cpplan" data-v="${k}">${PNAME[k]}</button>`).join(''):''}</div>
         <div class="note">Cambiar el plan cambia lo que ve el cliente en su app.</div></section>
        <section class="sec"><div class="sec-h"><b>Pruebas</b></div><div class="note" style="margin-bottom:8px">Borra los registros de este cliente (peso, pasos, entrenamientos, feedback, hitos y niveles) para volver a probar desde cero. No borra su perfil, rutina, fotos ni chat.</div><button class="btn" data-act="cpreset" style="width:100%">Reiniciar registros y hitos</button><div class="note" style="margin:14px 0 8px">Reinicio total: además borra su formulario y su programa Basic automático. Al abrir la app vuelve a empezar desde el registro (incluye la pregunta de embarazo). Conserva cuenta, plan, chat y fotos.</div><button class="btn" data-act="cpresetall" style="width:100%;border-color:#B3261E;color:#B3261E">Reiniciar TODO el perfil (volver al registro)</button></section>
        <section class="sec"><div class="sec-h"><b>Archivar o eliminar</b></div>${p.status==='archived'?'<div class="note" style="margin-bottom:8px">Cuenta archivada: no puede entrar a la app y no recibe avisos. Conservas todo su historial.</div><button class="btn solid" data-act="cparch" data-on="0" style="width:100%">Restaurar cliente</button>':'<div class="note" style="margin-bottom:8px">Archivar: deja de entrar a la app y sale de tu lista, pero conservas todo su historial y puedes restaurarlo cuando quieras.</div><button class="btn" data-act="cparch" data-on="1" style="width:100%">Archivar cliente</button>'}<div class="note" style="margin:14px 0 8px">Eliminar: borra la cuenta y TODOS sus datos para siempre (rutinas, registros, chat, fotos). Antes se guarda una copia de seguridad automática. No cancela su pago en Whop.</div><button class="btn" data-act="cpdelacc" style="width:100%;border-color:#B3261E;color:#B3261E">Eliminar cuenta y datos</button></section>
@@ -3071,7 +3072,7 @@ async function enter(ses){
   try{const inv=localStorage.getItem('erre_inv');if(inv&&PROFILE&&PROFILE.role==='client'){if(PROFILE.status==='pending'){const r=await DB.claimInvite(inv);if(r==='ok'){PROFILE=await DB.profile(uid);if(!S.user)S.cxInvite=true;}}localStorage.removeItem('erre_inv');}}catch(e){console.warn('invite',e);}try{await pushRefresh();}catch(e){console.warn('push',e);}
   if(store.get('erre_uid')!==uid){resetLocal();store.set('erre_uid',uid);}
   if(PROFILE.role==='coach'){await coachHome();return;}
-  if(PROFILE.status==='archived'){$('#app').innerHTML=authHead()+`<h2 class="h2" style="margin-top:14px">Tu cuenta está en pausa</h2><p class="lead">Tu acceso está pausado por ahora. Escríbele a tu coach para retomarlo.</p><a class="btn solid" style="display:block;text-align:center;padding:14px;margin-top:14px;text-decoration:none" href="https://wa.me/${COACH_WA}?text=${encodeURIComponent('Hola Juanjo, quiero retomar mi cuenta en la app ('+(ME.email||'')+').')}" target="_blank" rel="noopener">Escribirle a mi coach</a><button class="lblbtn" data-act="pendout" style="display:block;margin:12px auto 0;color:var(--gray)">Cerrar sesión</button>`;return;}
+  if(PROFILE.status==='archived'){$('#app').innerHTML=authHead()+`<h2 class="h2" style="margin-top:14px">Tu cuenta está en pausa</h2><p class="lead">Tu acceso está pausado por ahora. Escríbele a tu coach para retomarlo.</p><a class="btn solid" style="display:block;text-align:center;padding:14px;margin-top:14px;text-decoration:none" href="https://wa.me/${COACH_WA}?text=${encodeURIComponent('Hola '+COACH_NM+', quiero retomar mi cuenta en la app ('+(ME.email||'')+').')}" target="_blank" rel="noopener">Escribirle a mi coach</a><button class="lblbtn" data-act="pendout" style="display:block;margin:12px auto 0;color:var(--gray)">Cerrar sesión</button>`;return;}
   if(!PROFILE.consent_at){$('#app').innerHTML=consentView();return;}
   if(PROFILE.status==='pending'){await startClient();return;}/* pendiente: llena el formulario ya; al terminar ve «registro listo» */
   if(await accessGate())return;
@@ -3853,12 +3854,12 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-act]
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}
 
 /* ---------- aviso de versión nueva ---------- */
-const APP_VER='17dec-1533';
+const APP_VER='17dec-1543';
 let NEWV=false,_pcT=0,_away=0,_hidAt=0;document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')_hidAt=Date.now();else if(_hidAt){_away=Date.now()-_hidAt;_hidAt=0;setTimeout(()=>{_away=0;},8000);}});
 async function pwaHard(){try{const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)));}catch(e){}try{const r=await navigator.serviceWorker.getRegistration();if(r)await r.update();}catch(e){}location.replace(location.pathname+'?u='+Date.now());}
 try{if(/[?&]u=\d+/.test(location.search))history.replaceState(history.state,'',location.pathname+location.hash);}catch(e){}
 function pwaBanner(){if(document.getElementById('pwaUp'))return;const d=document.createElement('div');d.id='pwaUp';d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));width:calc(100% - 24px);max-width:456px;z-index:90;display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;background:var(--btn,var(--ink,#1C1B19));color:#fff;box-shadow:0 6px 20px rgba(0,0,0,.25)';d.innerHTML='<span style="flex:1;font-size:13px;line-height:1.35"><b style="display:block;font-size:14px">Hay una versión nueva</b>Actualiza para ver lo último.</span><button id="pwaUpB" style="border:0;border-radius:99px;padding:9px 14px;font-weight:700;background:var(--red,#C0392B);color:#fff;cursor:pointer">Actualizar</button><button id="pwaUpX" aria-label="Luego" style="border:0;background:transparent;color:#bbb;padding:6px;cursor:pointer">✕</button>';document.body.appendChild(d);document.getElementById('pwaUpB').onclick=()=>pwaHard();document.getElementById('pwaUpX').onclick=()=>d.remove();}
-async function pwaCheck(){try{if(!navigator.onLine||location.protocol==='file:')return;const r=await fetch('index.html?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text(),m=t.match(/const APP_VER='([^']+)'/);if(m&&m[1]!==APP_VER&&m[1]!=='17dec-1533'){if((performance.now()<25000||_away>=20000)&&!sessionStorage.getItem('erre_rl_'+m[1])){sessionStorage.setItem('erre_rl_'+m[1],'1');pwaHard();return;}NEWV=true;pwaBanner();}else if(m){NEWV=false;}}catch(e){}}
+async function pwaCheck(){try{if(!navigator.onLine||location.protocol==='file:')return;const r=await fetch('index.html?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text(),m=t.match(/const APP_VER='([^']+)'/);if(m&&m[1]!==APP_VER&&m[1]!=='17dec-1543'){if((performance.now()<25000||_away>=20000)&&!sessionStorage.getItem('erre_rl_'+m[1])){sessionStorage.setItem('erre_rl_'+m[1],'1');pwaHard();return;}NEWV=true;pwaBanner();}else if(m){NEWV=false;}}catch(e){}}
 const pwaCheckT=()=>{const n=Date.now();if(n-_pcT<5000)return;_pcT=n;pwaCheck();};
 setTimeout(pwaCheckT,1500);setInterval(pwaCheck,45*1000);['visibilitychange','focus','pageshow','online'].forEach(ev=>window.addEventListener(ev,()=>{if(document.visibilityState==='visible')pwaCheckT();}));
 setInterval(()=>{try{if(!NEWV)return;document.querySelectorAll('.top .who small, .top small').forEach(s=>{if(s.querySelector('.newv'))return;const b=document.createElement('button');b.className='newv';b.setAttribute('data-act','pwaup');b.textContent='● Nueva versión';s.appendChild(b);});}catch(e){}},800);
@@ -4449,7 +4450,7 @@ var plansPublic1=function(){
 };
 plansPublic=function(mode){
   if(mode!=='pend')return plansPublic1();
-  const pb=PLAN_INFO.basic,msg='Hola Juanjo, quiero información del plan Basic de ERRE.';PLPUB='complete';
+  const pb=PLAN_INFO.basic,msg='Hola '+COACH_NM+', quiero información del plan Basic de ERRE.';PLPUB='complete';
   return `<div class="plhero"><span class="plbadge">Precio fundador</span><b class="plhn">ERRE Basic</b><div class="plpr">$24 USD<em>/mes</em></div><div class="plfree">7 días gratis para empezar</div><p class="plsub">${pb.t}</p><ul>${pb.b.map(x=>`<li>${x}</li>`).join('')}</ul>${planBtns('basic',msg)}</div>
     <details class="plmore"><summary>¿Quieres coaching 1:1? Ver Complete</summary>${plansPublic1()}</details>`;
 };
@@ -4579,7 +4580,7 @@ async function accessGate(){ // si falla, NUNCA bloquea
   return false;}
 function accessView(){
   const nm=esc((PROFILE.full_name||'').split(' ')[0]||''),r=ACC.row||{};
-  const msg=encodeURIComponent('Hola Juanjo, quiero renovar mi plan ('+(ME.email||'')+').');
+  const msg=encodeURIComponent('Hola '+COACH_NM+', quiero renovar mi plan ('+(ME.email||'')+').');
   const act=RENEW_URL?`<a class="btn solid" style="display:block;text-align:center;padding:14px;margin-top:14px;text-decoration:none" href="${RENEW_URL}" target="_blank" rel="noopener">Renovar mi plan</a>`
    :`<a class="btn solid" style="display:block;text-align:center;padding:14px;margin-top:14px;text-decoration:none" href="https://wa.me/${COACH_WA}?text=${msg}" target="_blank" rel="noopener">Renovar mi plan</a>`;
   return authHead()+`<h2 class="h2" style="margin-top:14px">${nm?nm+', t':'T'}u ${r.period==='cortesia'?'cortesía terminó':'plan venció'}</h2><p class="lead">Tu acceso ${r.period==='cortesia'?'de cortesía ':''}terminó el ${accFmt(r.paid_until)}. ${r.period==='cortesia'?'Para continuar, escríbele a tu coach o activa un plan':'Renueva para seguir entrenando'}: tu historial, tus cargas y tu programa se quedan guardados y retomas donde lo dejaste.</p>${act}
@@ -4931,7 +4932,7 @@ function subHTML(){
 
 /* soporte: abre WhatsApp con el coach */
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-act="support"]');if(!t||!ME)return;e.stopPropagation();
-  const msg='Hola Juanjo, necesito ayuda con mi cuenta ('+(ME.email||'')+').';try{closeSheet();}catch(x){}window.open('https://wa.me/'+COACH_WA+'?text='+encodeURIComponent(msg),'_blank','noopener');},true);
+  const msg='Hola '+COACH_NM+', necesito ayuda con mi cuenta ('+(ME.email||'')+').';try{closeSheet();}catch(x){}window.open('https://wa.me/'+COACH_WA+'?text='+encodeURIComponent(msg),'_blank','noopener');},true);
 
 
 /* ---------- PANEL DEL COACH: SUSCRIPCIONES ---------- */
@@ -7805,7 +7806,7 @@ function trainGroups(){
     return hero+`<div class="pvh">Tu primer entreno</div>${lk('🏋️',first?esc(first.name):'Sesión 1',(first&&first.zones.length?first.zones.join(' · '):I.zl.join(' · ')))}<div class="pvh">Otras tareas</div>${lk('🌬️','Respiración','Mañana y antes de dormir')}${lk('🌱','Hábitos','Pequeñas conductas diarias')}${lk('🍽️','Alimentación','Tu plato y tu lista de compras')}<div class="pvsp"></div>`;}
   const pvBar=()=>pvExp()?`<div class="pvbar"><span>🔒 ${((ACC.row||{}).period==='cortesia')?'Tu cortesía terminó':'Tu plan venció'}<b>Renueva para seguir entrenando</b></span><button data-act="pvunlock">Renovar</button></div>`:`<div class="pvbar"><span>🔒 Vista previa<b>Basic $24/mes · 7 días gratis</b></span><button data-act="pvunlock">Desbloquear</button></div>`;
   function pvSheet(){if(document.getElementById('pvsh'))return;const d=document.createElement('div');d.id='pvsh';
-    if(pvExp()){const r=ACC.row||{},cz=r.period==='cortesia',msg=encodeURIComponent('Hola Juanjo, quiero renovar mi plan ('+(ME.email||'')+').');
+    if(pvExp()){const r=ACC.row||{},cz=r.period==='cortesia',msg=encodeURIComponent('Hola '+COACH_NM+', quiero renovar mi plan ('+(ME.email||'')+').');
       const href=(!cz&&RENEW_URL)?RENEW_URL:`https://wa.me/${COACH_WA}?text=${msg}`;
       d.innerHTML=`<div class="wlbg" data-act="pvclose"></div><div class="wlsh" style="top:auto;bottom:0;max-height:75vh;padding-bottom:28px"><button class="wlx" data-act="pvclose">✕</button><h2 class="h2 wlh">${cz?'Tu cortesía terminó':'Tu plan venció'}</h2><p class="wlp">Tu acceso terminó el ${accFmt(r.paid_until)}. Tu historial, tus cargas y tu programa se quedan guardados y retomas donde lo dejaste.</p><a class="btn solid" style="display:block;text-align:center;padding:14px;margin-top:6px;text-decoration:none" href="${href}" target="_blank" rel="noopener">${cz?'Escribirle a mi coach':'Renovar mi plan'}</a><button class="btn" data-act="accchk" style="width:100%;padding:14px;margin-top:10px">✅ Ya renové: revisar</button></div>`;document.body.appendChild(d);return;}
     d.innerHTML=`<div class="wlbg" data-act="pvclose"></div><div class="wlsh" style="top:70px"><button class="wlx" data-act="pvclose">✕</button><h2 class="h2 wlh">Desbloquea tu plan</h2><p class="wlp">Tu programa ya está armado. Con Basic lo empiezas hoy.</p>${plansPublic('pend')}<button class="btn solid" data-act="pendchk" style="width:100%;padding:14px;margin-top:12px">✅ Ya invertí en mi plan · activar</button></div>`;document.body.appendChild(d);}
@@ -7834,7 +7835,7 @@ function trainGroups(){
   const waiting=()=>{try{return typeof S!=='undefined'&&S.role==='client'&&S.user&&S.program==='complete'&&!(typeof DAYS!=='undefined'&&DAYS&&DAYS.length)&&!(typeof PROFILE!=='undefined'&&PROFILE&&PROFILE.status==='pending');}catch(e){return false;}};
   window.cxWaitCard=function(){
     const nm=String((S.user&&S.user.name)||'').trim().split(/\s+/)[0]||'';
-    const msg=encodeURIComponent('Hola Juanjo, ya llené mi registro en la app.');
+    const msg=encodeURIComponent('Hola '+COACH_NM+', ya llené mi registro en la app.');
     return `<div class="cxw"><div class="cxk">🏋</div><h3>${nm?esc(nm)+', t':'T'}u coach está preparando tu rutina</h3><p>Juanjo revisa tu registro y diseña tu plan a tu medida: ejercicios, series y cargas. Te avisamos apenas esté listo.</p>
     <div class="cxs"><div class="ok"><i>✓</i>Registro enviado</div><div class="now"><i>2</i>Armamos tu plan</div><div class="off"><i>3</i>Tu primer entrenamiento</div></div>
     <a class="btn" style="display:block;text-align:center;padding:13px;margin-top:16px;text-decoration:none;color:inherit" href="https://wa.me/${COACH_WA}?text=${msg}" target="_blank" rel="noopener">Escribirle a Juanjo</a></div>`;};
@@ -10940,7 +10941,7 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
   const detail=id=>{const c=(CP.coachesL||[]).find(x=>x.coach_id===id);if(!c)return;
     const pa=c.pro_status==='activo';
     nmOpen('nmcoach',esc(c.full_name||'Coach'),`<div class="note">${TIPO[c.pro_type]||'Tipo sin definir'} · ${EST[c.pro_status]}</div>
-     <div class="xqcsum" style="margin:10px 0"><span><b>${c.clientes}</b><small>Clientes</small></span><span><b>${money(Number(c.cobro))}</b><small>Cobro del mes</small></span><span><b>${c.clientes}/50</b><small>Límite</small></span></div>
+     <div class="xqcsum" style="margin:10px 0"><span><b>${c.clientes}</b><small>Clientes</small></span><span><b>${money(Number(c.cobro))}</b><small>Cobro del mes</small></span></div>
      <div class="xqcb"><small>Código personal del coach</small>${c.invite_code?`<b>${esc(c.invite_code)}</b><small style="margin-top:4px">El link para que registre clientes se activa en el siguiente paso.</small>`:'<b style="color:var(--gray)">Aún no tiene código.</b>'}</div>
      <button class="btn" data-act="cpcpaid" data-id="${c.coach_id}" data-v="${c.pagado?'0':'1'}" style="width:100%;margin-top:10px">${c.pagado?'Cobro pagado · deshacer':'Marcar cobro del mes como pagado'}</button>
      <button class="btn ghost" data-act="cpcpause" data-id="${c.coach_id}" style="width:100%;margin-top:8px;border-color:var(--red,#C0392B);color:var(--red,#C0392B)">${pa?'Pausar acceso':'Reactivar acceso'}</button>
@@ -10963,16 +10964,16 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
 
 /* ===== Registro de profesionales (17 dic): link ?pro=1 -> cuenta -> formulario -> pendiente hasta que Juanjo apruebe ===== */
 (function(){
-  const VER='v2-2026-12';
+  const VER='v3-2026-12';
   const T={
-   t:['Términos del servicio para profesionales',`<p>ERRE Complete te da acceso a la plataforma para gestionar a tus clientes: rutinas, seguimiento, alimentación y chat.</p><p><b>Cobro:</b> pagas a ERRE por cada cliente activo, según la tarifa vigente publicada por ERRE en este registro y dentro de la app. Si la tarifa cambia, ERRE te avisa con al menos 30 días de anticipación. Cliente activo es cualquier cliente asignado a ti que no esté archivado. El máximo es de 50 clientes por cuenta.</p><p><b>Tus clientes:</b> tú les cobras por tu cuenta y fijas tus propios precios. ERRE no cobra ni intermedia esos pagos, y tus clientes no ven los planes ni precios de ERRE.</p><p>ERRE puede pausar tu cuenta por falta de pago o uso indebido. No hay exclusividad ni relación laboral entre tú y ERRE.</p>`],
+   t:['Términos del servicio para profesionales',`<p>ERRE Complete te da acceso a la plataforma para gestionar a tus clientes: rutinas, seguimiento, alimentación y chat.</p><p><b>Cobro:</b> pagas a ERRE por cada cliente activo, según la tarifa vigente publicada por ERRE en este registro y dentro de la app. Si la tarifa cambia, ERRE te avisa con al menos 30 días de anticipación. Cliente activo es cualquier cliente asignado a ti que no esté archivado.</p><p><b>Tus clientes:</b> tú les cobras por tu cuenta y fijas tus propios precios. ERRE no cobra ni intermedia esos pagos, y tus clientes no ven los planes ni precios de ERRE.</p><p>ERRE puede pausar tu cuenta por falta de pago o uso indebido. No hay exclusividad ni relación laboral entre tú y ERRE.</p>`],
    d:['Tratamiento de datos personales (Ley 1581 de 2012)',`<p>Tú eres el responsable del tratamiento de los datos de tus clientes. ERRE actúa como encargado: los guarda y trata solo para prestar la plataforma, con medidas de seguridad, sin venderlos ni usarlos para otros fines.</p><p>ERRE no muestra los datos de tus clientes a otros profesionales, salvo los que tú mismo agregues a un cliente. Al terminar la relación puedes pedir la exportación o el borrado de los datos.</p>`],
    c:['Autorización de tus clientes',`<p>Declaras que cuentas con la autorización informada de cada cliente para registrar sus datos, incluidos los de salud y sus fotos de progreso, y para compartirlos con los demás profesionales que tú agregues a ese cliente.</p><p>También declaras que tienes la formación o idoneidad para ofrecer los servicios que prestas.</p>`],
    p:['Política de privacidad',`<p>Tus datos de profesional (nombre, correo, país y WhatsApp) se usan para gestionar tu cuenta, el cobro y la comunicación contigo. No se venden ni se comparten con terceros, salvo los proveedores técnicos necesarios para operar la plataforma.</p><p>Puedes pedir ver, corregir o eliminar tus datos escribiendo a ERRE.</p>`]};
   const CT=`AR Argentina 54|BO Bolivia 591|BR Brasil 55|CL Chile 56|CO Colombia 57|CR Costa Rica 506|CU Cuba 53|DO República Dominicana 1|EC Ecuador 593|SV El Salvador 503|ES España 34|US Estados Unidos 1|GT Guatemala 502|HN Honduras 504|MX México 52|NI Nicaragua 505|PA Panamá 507|PY Paraguay 595|PE Perú 51|PR Puerto Rico 1|UY Uruguay 598|VE Venezuela 58|CA Canadá 1|DE Alemania 49|AU Australia 61|AT Austria 43|BE Bélgica 32|CN China 86|KR Corea del Sur 82|DK Dinamarca 45|AE Emiratos Árabes Unidos 971|FR Francia 33|GR Grecia 30|NL Países Bajos 31|HK Hong Kong 852|IN India 91|IE Irlanda 353|IL Israel 972|IT Italia 39|JP Japón 81|MA Marruecos 212|NO Noruega 47|NZ Nueva Zelanda 64|PL Polonia 48|PT Portugal 351|GB Reino Unido 44|RO Rumania 40|SG Singapur 65|ZA Sudáfrica 27|SE Suecia 46|CH Suiza 41|TR Turquía 90|UA Ucrania 380|QA Catar 974|SA Arabia Saudita 966|OT Otro país 0`.split('|').map(x=>{const q=x.split(' ');const dial=q.pop(),iso=q.shift();return {iso,name:q.join(' '),dial};});
   const flag=iso=>iso==='OT'?'🌎':String.fromCodePoint(...iso.split('').map(c=>127397+c.charCodeAt(0)));
   const TYPES=[['trainer','Entrenador'],['nutri','Nutricionista'],['coach','Coach'],['both','Entrenador y nutricionista']];
-  const TARIFA='USD 3 al mes por cada cliente activo del 1 al 20, y USD 2,50 por cada cliente desde el 21. Máximo 50 clientes por cuenta.';
+  const TARIFA='USD 3 al mes por cada cliente activo del 1 al 20, y USD 2,50 por cada cliente desde el 21.';
   const F=window.__proF={type:'',open:'',iso:'CO'};const cto=()=>CT.find(c=>c.iso===F.iso)||CT[4];
   const isPro=()=>{try{return localStorage.getItem('erre_pro')==='1';}catch(e){return false;}};
   try{if(/[?&]pro=1/.test(location.search)){localStorage.setItem('erre_pro','1');history.replaceState(history.state,'',location.pathname+location.hash);}}catch(e){}
@@ -10998,14 +10999,15 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
   const paint=h=>{$('#app').innerHTML=h;};
   const e0=enter;
   enter=async function(ses){
-    try{
-      const p=await DB.profile(ses.user.id);
+    let p0=null;try{
+      const p=await DB.profile(ses.user.id);p0=p;
       if(p&&p.role==='client'){
         if(p.pro_status==='pendiente'){ME=ses.user;PROFILE=p;paint(wait(['Solicitud en revisión','Recibimos tu registro. Cuando la aprobemos podrás entrar a tu panel de profesional. Si pasa tiempo y no te llega nada, escríbenos.']));return;}
         if(p.pro_status==='rechazado'){ME=ses.user;PROFILE=p;paint(wait(['Solicitud no aprobada','Por ahora no pudimos activar tu cuenta de profesional. Si crees que es un error, escríbenos.']));return;}
         if(isPro()&&p.status==='pending'){ME=ses.user;PROFILE=p;window.__proKeep=null;F.type=F.type||'';paint(form());return;}
       }
     }catch(e){console.warn('pro',e);}
+    try{if(p0&&p0.plan_real==='pro')await window.__proClientOn(p0);}catch(e){}
     return e0.apply(this,arguments);
   };
   document.addEventListener('input',e=>{const i=e.target;if(!i||i.id!=='pro_wa')return;const v=i.value.trim();if(v[0]==='+'){const d=v.slice(1).replace(/\D/g,'');const m=CT.filter(c=>c.dial!=='0'&&d.startsWith(c.dial)).sort((x,y)=>y.dial.length-x.dial.length)[0];if(m&&d.length>m.dial.length){const rest=d.slice(m.dial.length);const keep=window.__proKeep||{};keepVals();F.iso=(m.dial==='1'&&F.iso!=='CO'&&cto().dial==='1')?F.iso:m.iso;window.__proKeep.pro_wa=rest;paint(form());const n=document.getElementById('pro_wa');if(n){n.focus();n.setSelectionRange(rest.length,rest.length);}}}});
@@ -11028,6 +11030,29 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
         else paint(form(r==='must_accept'?'Marca las cuatro casillas para continuar.':'No pudimos guardar tu solicitud. Revisa los datos e inténtalo otra vez.'));
       }catch(x){paint(form('No pudimos guardar tu solicitud. Revisa tu conexión e inténtalo otra vez.'));}}
   },true);
+})();
+
+
+/* ===== Clientes de un profesional externo (plan pro): se comportan como Complete (chat 1 a 1, foto del coach), con el nombre y WhatsApp de SU coach, sin precios (17 dic) ===== */
+(function(){
+  let on=false,full='',first='';
+  const SKIP='INPUT,TEXTAREA,SCRIPT,STYLE,[contenteditable]';
+  function fix(root){
+    if(!on)return;
+    const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,null);const L=[];let n;while(n=w.nextNode()){if(n.nodeValue&&n.nodeValue.indexOf('Juanjo')>=0){const p=n.parentElement;if(p&&p.closest('input,textarea,script,style,[contenteditable]'))continue;L.push(n);}}
+    L.forEach(n=>{let v=n.nodeValue.replace(/de Juanjo/g,'de ERRE').replace(/Juanjo Herrera \(coach\)/g,'Juanjo Herrera (coach)').replace(/Juanjo Herrera/g,full||'tu coach').replace(/Juanjo/g,first||'tu coach');if(v!==n.nodeValue)n.nodeValue=v;});
+  }
+  let tm=null;const mo=new MutationObserver(()=>{if(!on||tm)return;tm=setTimeout(()=>{tm=null;try{mo.disconnect();fix(document.body);}finally{mo.observe(document.body,{childList:true,subtree:true,characterData:true});}},120);});
+  window.__proClientOn=async function(p){
+    try{
+      if(!p||p.plan_real!=='pro'||!p.coach_id){return;}
+      const ci=await DB.coachInfo(p.coach_id);
+      full=(ci&&ci.full_name)||'';first=(full||'').split(' ')[0]||'';
+      if(first)COACH_NM=first;
+      const d=String((ci&&ci.pro_whatsapp)||'').replace(/\D/g,'');if(d.length>=8)COACH_WA=d;
+      on=true;mo.observe(document.body,{childList:true,subtree:true,characterData:true});fix(document.body);
+    }catch(e){console.warn('proClient',e);}
+  };
 })();
 
 /* ================= ERRE · Rutinas del coach: editor + plantillas + biblioteca ================= */

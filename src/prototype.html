@@ -858,7 +858,7 @@ function openCal(){
    <div class="note">En la app real también podrás descargarla para Apple Calendar y Outlook (.ics).</div>
    <button class="btn" data-act="close" style="width:100%">Cerrar</button>`);
 }
-const COACH_WA='573017389169';
+let COACH_WA='573017389169',COACH_NM='Juanjo';
 function plansView(){
   const cur=tier(),C=k=>cur===k?' cur':'';
   const Y='✓',N='—';
@@ -879,7 +879,7 @@ function plansView(){
    ['Ajuste de carga dentro de la semana',N,N,Y]
   ];
   const body=rows.map(r=>r[0]==='sec'?`<tr class="srow"><td colspan="4">${r[1]}</td></tr>`:`<tr><td>${r[0]}</td>${[1,2,3].map(i=>`<td class="${r[i]===N?'':'y'}${C(['basic','complete','elite'][i-1])}${i===3?' eg':''}">${r[i]}</td>`).join('')}</tr>`).join('');
-  const msg=`Hola Juanjo, soy ${(S.user&&S.user.name)||''}. Estoy en ${TN[cur]} y quiero cambiar mi plan.`;
+  const msg=`Hola ${COACH_NM}, soy ${(S.user&&S.user.name)||''}. Estoy en ${TN[cur]} y quiero cambiar mi plan.`;
   return `<button class="lblbtn" data-act="plback" style="color:var(--gray);margin:2px 0 6px">‹ Mi perfil</button>
    <h2 class="h2" style="margin-top:4px">Planes ERRE</h2><div class="sub2" style="margin-bottom:8px">El mismo Método Complete en todos. Cambia el nivel de acompañamiento.</div>
    <table class="cmpt"><thead><tr><th></th>
