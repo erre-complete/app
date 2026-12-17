@@ -165,7 +165,9 @@ function realDB(){
     async accessAll(){return ok(await sb.from('client_access').select('client_id,email,tier,period,paid_until,payment_failed_at,cancel_at_period_end,source').not('client_id','is',null));},
     async clientInfo(){const r=await sb.rpc('coach_client_info');if(r.error)throw r.error;const o={};(r.data||[]).forEach(x=>o[x.id]=x);return o;},
     async claimInvite(code){const r=await sb.functions.invoke('claim-invite',{body:{code}});if(r.error)throw r.error;return (r.data||{}).r;},
-    async clients(uid){return ok(await sb.from('profiles').select('id,full_name,plan,goal,level,status,birth_date,member_since,created_at').eq('role','client').order('full_name'));}
+    async clients(uid){return ok(await sb.from('profiles').select('id,full_name,plan,goal,level,status,birth_date,member_since,created_at').eq('role','client').order('full_name'));},
+    async coachesOverview(m){return ok(await sb.rpc('admin_coaches_overview',m?{p_month:m}:{}));},
+    async setCoach(id,st,m,paid){return ok(await sb.rpc('admin_set_coach',{p_coach:id,p_status:st||null,p_month:m||null,p_paid:paid==null?null:paid}));}
   };
 }
 const DB=window.DB_MOCK||realDB();
@@ -430,7 +432,7 @@ const cpW=()=>window.innerWidth>=1000;
 const cpWideNow=()=>!!CP.wide;
 function cpWideCls(el){el.classList.toggle('cpwide',cpW());el.style.maxWidth=(cpWideNow()&&CP.view==='client'&&cpW())?'none':'';}
 function cpShell(inner){
-  const nav=[['inicio','Inicio'],['clientes','Clientes'],['chat','Chat'],['lecc','Lecciones'],['comu','Comunidad'],['editor','Programas y workouts'],['qp','Plan de comidas externo'],['vl','Valoración inicial'],['pagos','Suscripciones']].map(([k,n])=>k==='qp'?`<button class="cpn" data-act="qpopen">${n}</button>`:k==='vl'?`<button class="cpn" data-act="vlopen">${n}</button>`:`<button class="cpn${CP.sec===k&&(CP.view==='list'||k==='clientes')?' on':''}" data-act="cpnav" data-v="${k}">${n}</button>`).join('');
+  const nav=[['inicio','Inicio'],['clientes','Clientes'],...(PROFILE&&PROFILE.is_admin?[['coaches','Coaches']]:[]),['chat','Chat'],['lecc','Lecciones'],['comu','Comunidad'],['editor','Programas y workouts'],['qp','Plan de comidas externo'],['vl','Valoración inicial'],['pagos','Suscripciones']].map(([k,n])=>k==='qp'?`<button class="cpn" data-act="qpopen">${n}</button>`:k==='vl'?`<button class="cpn" data-act="vlopen">${n}</button>`:`<button class="cpn${CP.sec===k&&(CP.view==='list'||k==='clientes')?' on':''}" data-act="cpnav" data-v="${k}">${n}</button>`).join('');
   return `<div class="cpshell${cpWideNow()&&CP.view==='client'&&cpW()?' cpfull':''}"><aside class="cpside">${authHead().replace('</small>','</small><span class="cpbadge">Panel Coach</span>')}<nav class="cpnav">${nav}</nav><div class="cpfoot"><small>${esc(PROFILE.full_name||'Coach')}</small>${pushCoachBtn()}<button class="lblbtn" data-act="acct">Mi cuenta</button><button class="lblbtn" data-act="newuser">Cerrar sesión</button></div></aside><main class="cpmain">${draftBanner()}${CP.err&&CP.view==='list'?`<div class="note">${CP.err}</div>`:''}${inner}</main></div>`;
 }
 const dAgo=s=>{if(!s)return '—';const n=Math.floor((Date.now()-new Date(s+'T12:00:00'))/864e5);return n<=0?'Hoy':n===1?'Ayer':'hace '+n+' d';};
@@ -549,7 +551,7 @@ function coachRender(keepInput){
   if(keepInput&&typeof RT!=='undefined'&&RT.open)return;
   const el=document.getElementById('app'),keep=keepInput&&document.getElementById('cpIn')?document.getElementById('cpIn').value:'';
   if(CP.view==='list'){
-    const body=CP.sec==='comu'?cpComuPage():CP.sec==='lecc'?cpLessonsPage():CP.sec==='editor'?rtTplList():CP.sec==='inicio'?cpHomePage():CP.sec==='chat'?cpChatPage():CP.sec==='pagos'?cpPagosPage():cpClientsPage();
+    const body=CP.sec==='coaches'&&PROFILE&&PROFILE.is_admin?cpCoachesPage():CP.sec==='comu'?cpComuPage():CP.sec==='lecc'?cpLessonsPage():CP.sec==='editor'?rtTplList():CP.sec==='inicio'?cpHomePage():CP.sec==='chat'?cpChatPage():CP.sec==='pagos'?cpPagosPage():cpClientsPage();
     el.innerHTML=cpShell(body);cpWideCls(el);const qi=document.getElementById('cpQ');if(qi&&CP.sec==='clientes'&&keepInput){qi.focus();qi.setSelectionRange(qi.value.length,qi.value.length);}return;
   }
   if(CP.tab==='llamada'||CP.tab==='arch'||!CP.tab)CP.tab='hoy';
@@ -8807,4 +8809,39 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
   window.__awRow=function(){const a=prevRow?prevRow():'';return a+`<button class="awrow${plate1()?' on':''}" data-plk="1"><span><b>Mi gimnasio tiene discos de 1 kg</b><small>Para sugerirte el salto más pequeño en barra.</small></span><i></i></button>`;};
   document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-plk]');if(!t)return;e.stopPropagation();S.plate1=!S.plate1;if(!SLICES.includes('plate1'))SLICES.push('plate1');save();document.querySelectorAll('.thpk').forEach(x=>x.outerHTML=window.__picker());},true);
   const st=document.createElement('style');st.textContent=`.rzln{display:block;margin-top:3px;font-size:12px;font-weight:600;color:var(--gray)}.rzln.ok{color:#1F8F53}.al4mx{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:12px 0 6px;text-align:center}.al4mx div{background:var(--card,#fff);border:1px solid var(--line);border-radius:12px;padding:8px 2px}.al4mx small{display:block;font-size:11px;color:var(--gray)}.al4mx b{font:700 17px Archivo,sans-serif}.rzbx{margin:8px 0;padding:12px;border-radius:12px;background:var(--card,#fff);border:1px solid var(--line)}.rzbx b{display:block;font:700 14px Archivo,sans-serif;margin-bottom:3px}.rzbx span{font-size:13px;line-height:1.4;color:var(--gray)}.rzbx span b{display:inline;color:inherit;font-size:13px}.rzbx.ok{background:rgba(31,143,83,.16);border-color:#1F8F53}.rzbx.ok span{color:inherit}.rzcard{margin:6px 0 14px;padding:12px;border-radius:14px;background:rgba(31,143,83,.14);border:1.5px solid #1F8F53}.rzcard b{display:block;font:700 14px Archivo,sans-serif;margin-bottom:6px}.rzcard button{display:flex;justify-content:space-between;width:100%;padding:9px 0;border:0;border-top:1px solid rgba(31,143,83,.35);background:none;color:inherit;font:600 14px Archivo,sans-serif;text-align:left}.rzcard button em{font-style:normal;color:var(--gray)}.rzcard.none{background:var(--card,#fff);border-color:var(--line)}.rzcard small{color:var(--gray);font-size:12.5px}.rztag{display:inline-block;margin-left:6px;padding:2px 7px;border-radius:999px;background:#1F8F53;color:#fff;font:700 10px Archivo,sans-serif;font-style:normal}`;document.head.appendChild(st);
+})();
+
+
+/* ===== Panel del admin: pestaña "Coaches" (17 dic). Solo números y alertas, nunca fichas de salud de clientes ajenos ===== */
+(function(){
+  const money=n=>'$'+(Math.round(n*100)/100).toString().replace('.',',');
+  const TIPO={trainer:'Entrenador',nutri:'Nutricionista',both:'Entrenador y nutricionista'},EST={activo:'Activo',pausado:'Pausado',suspendido:'Suspendido'};
+  const ago=d=>{if(!d)return 'nunca ha entrado';const n=Math.round((new Date(today())-new Date(d))/864e5);return n<=0?'hoy':n===1?'ayer':'hace '+n+' días';};
+  const load=async()=>{try{CP.coachesL=await DB.coachesOverview();}catch(e){CP.coachesL=[];CP.coachesErr=true;}try{if(CP.view==='list'&&CP.sec==='coaches')coachRender(true);}catch(e){}};
+  window.cpCoachesPage=function(){
+    if(!CP.coachesL){load();return '<div class="cphead"><h2 class="h2" style="margin:0">Coaches</h2></div><div class="note">Cargando…</div>';}
+    const L=CP.coachesL,tot=L.reduce((a,c)=>a+c.clientes,0),cob=L.reduce((a,c)=>a+Number(c.cobro||0),0);
+    const card=c=>`<button class="xqcc" data-act="cpcoach" data-id="${c.coach_id}"><span class="xqcl"><b>${esc(c.full_name||'Sin nombre')}</b><em class="xqcs ${c.pro_status}">${EST[c.pro_status]||c.pro_status}</em></span><small>${TIPO[c.pro_type]||'Tipo sin definir'} · último ingreso ${ago(c.last_login)}</small><span class="xqcm"><s>${c.clientes} cliente${c.clientes===1?'':'s'}</s><s>Cobro ${money(Number(c.cobro))}${c.pagado?' · pagado':''}</s></span>${(c.con_molestia||c.sin_entrenar)?`<span class="xqca">${c.con_molestia?c.con_molestia+' con molestia':''}${c.con_molestia&&c.sin_entrenar?' · ':''}${c.sin_entrenar?c.sin_entrenar+' sin entrenar':''}</span>`:''}</button>`;
+    return `<div class="cphead"><h2 class="h2" style="margin:0">Coaches</h2><em class="cpcount">${L.length}</em></div>
+     <div class="xqcsum"><span><b>${L.length} coach${L.length===1?'':'es'}</b><small>${tot} cliente${tot===1?'':'s'}</small></span><span><b>${money(cob)}</b><small>a cobrar este mes</small></span></div>
+     ${L.length?L.map(card).join(''):'<div class="note">Aún no hay profesionales externos. Cuando des de alta al primero aparecerá aquí.</div>'}
+     <div class="note" style="margin-top:10px">Aquí ves números y alertas. Las fichas de salud de los clientes de cada coach no se muestran.</div>
+     <button class="btn" data-act="cpcref" style="width:100%;margin-top:12px">Actualizar</button>`;};
+  const detail=id=>{const c=(CP.coachesL||[]).find(x=>x.coach_id===id);if(!c)return;
+    const pa=c.pro_status==='activo';
+    nmOpen('nmcoach',esc(c.full_name||'Coach'),`<div class="note">${TIPO[c.pro_type]||'Tipo sin definir'} · ${EST[c.pro_status]}</div>
+     <div class="xqcsum" style="margin:10px 0"><span><b>${c.clientes}</b><small>Clientes</small></span><span><b>${money(Number(c.cobro))}</b><small>Cobro del mes</small></span><span><b>${c.clientes}/50</b><small>Límite</small></span></div>
+     <div class="xqcb"><small>Link de invitación</small>${c.invite_code?`<b>${esc(location.origin+location.pathname)}?coach=${esc(c.invite_code)}</b>`:'<b style="color:var(--gray)">Aún no tiene código. Se crea al dar de alta.</b>'}</div>
+     <button class="btn" data-act="cpcpaid" data-id="${c.coach_id}" data-v="${c.pagado?'0':'1'}" style="width:100%;margin-top:10px">${c.pagado?'Cobro pagado · deshacer':'Marcar cobro del mes como pagado'}</button>
+     <button class="btn ghost" data-act="cpcpause" data-id="${c.coach_id}" style="width:100%;margin-top:8px;border-color:#C0392B;color:#C0392B">${pa?'Pausar acceso':'Reactivar acceso'}</button>
+     <div class="note" style="margin-top:10px">Solo números y alertas: nunca las fichas de salud de sus clientes.</div>`);};
+  document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('[data-act^="cpc"]');if(!t||!PROFILE||!PROFILE.is_admin)return;const a=t.dataset.act;
+    if(a==='cpcoach'){e.stopPropagation();detail(t.dataset.id);}
+    else if(a==='cpcref'){e.stopPropagation();CP.coachesL=null;coachRender(true);}
+    else if(a==='cpcpaid'){e.stopPropagation();try{await DB.setCoach(t.dataset.id,null,today().slice(0,7),t.dataset.v==='1');toast(t.dataset.v==='1'?'Cobro marcado como pagado':'Cobro desmarcado');await load();nmClose('nmcoach');}catch(x){toast('No se pudo guardar');}}
+    else if(a==='cpcpause'){e.stopPropagation();const c=(CP.coachesL||[]).find(x=>x.coach_id===t.dataset.id);if(!c)return;const to=c.pro_status==='activo'?'pausado':'activo';
+      if(!t.dataset.ok){t.dataset.ok='1';t.textContent=to==='pausado'?'Toca otra vez para confirmar la pausa':'Toca otra vez para reactivar';return;}
+      try{await DB.setCoach(c.coach_id,to);toast(to==='pausado'?'Coach pausado':'Coach reactivado');await load();nmClose('nmcoach');}catch(x){toast('No se pudo guardar');}}
+  },true);
+  const st=document.createElement('style');st.textContent=`.xqcc{display:flex;flex-direction:column;gap:4px;width:100%;text-align:left;padding:12px;margin-bottom:8px;border:1px solid var(--line);border-radius:14px;background:var(--card,#fff);color:inherit}.xqcl{display:flex;justify-content:space-between;align-items:center}.xqcs{font-style:normal;font-size:11px;font-weight:700;padding:2px 9px;border-radius:999px;background:var(--line)}.xqcs.activo{background:rgba(31,143,83,.2);color:#1F8F53}.xqcs.suspendido{background:rgba(192,57,43,.2);color:#C0392B}.xqcc small{color:var(--gray);font-size:12.5px}.xqcm{display:flex;gap:14px}.xqcm s{text-decoration:none;font-size:13px;font-weight:600}.xqca{color:#C0392B;font-size:12.5px;font-weight:600}.xqcsum{display:flex;gap:8px;margin:10px 0}.xqcsum span{flex:1;background:var(--card,#fff);border:1px solid var(--line);border-radius:12px;padding:10px 12px}.xqcsum b{display:block;font-size:20px}.xqcsum small{color:var(--gray);font-size:12px}.xqcb{border:1px solid var(--line);border-radius:12px;padding:10px;word-break:break-all}.xqcb small{display:block;color:var(--gray);margin-bottom:2px}`;document.head.appendChild(st);
 })();
