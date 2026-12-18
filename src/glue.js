@@ -1380,7 +1380,7 @@ function guideHTML(){
   const tabs=`<div class="gtabs"><button class="${tab==='tec'?'on':''}" data-act="gdtab" data-v="tec">▶ Guía de técnica</button><button class="${tab==='his'?'on':''}" data-act="gdtab" data-v="his">↺ Historial</button></div>`;
   let body='';
   if(tab==='tec'){
-    const yt=e.yt?`<div class="gvid"><iframe src="https://www.youtube-nocookie.com/embed/${e.yt}?rel=0&playsinline=1" allow="fullscreen; accelerometer; encrypted-media; picture-in-picture" allowfullscreen loading="lazy" title="${esc(e.n||'')}"></iframe></div><a class="gyt" href="https://youtu.be/${e.yt}" target="_blank" rel="noopener">Abrir en YouTube ↗</a>`
+    const yt=e.yt?`<div class="gvid"><iframe src="https://www.youtube-nocookie.com/embed/${e.yt}?rel=0&playsinline=1" allow="fullscreen; accelerometer; encrypted-media; picture-in-picture" allowfullscreen loading="lazy" title="${esc(e.n||'')}"></iframe></div><button class="vzbtn" data-act="vzoom" data-yt="${e.yt}">⤢ Ampliar video</button><a class="gyt" href="https://youtu.be/${e.yt}" target="_blank" rel="noopener">Abrir en YouTube ↗</a>`
       :`<div class="gvid gnov"><b>Video próximamente</b><small>Tu coach aún no ha subido el video de este ejercicio.</small><a href="https://www.youtube.com/results?search_query=${encodeURIComponent((e.n||'')+' técnica')}" target="_blank" rel="noopener">Buscar en YouTube ↗</a></div>`;
     const mus=(inf.p.length||inf.s.length)?`<h2 class="h2" style="margin-top:18px">Grupos musculares</h2><div class="gmrow">${inf.p.map(k=>mcard(k,1)).join('')}${inf.s.map(k=>mcard(k,0)).join('')}</div>`:'';
     body=yt+mus+`<h2 class="h2" style="margin-top:18px">Instrucciones del ejercicio</h2>${inf.tip?`<div class="gtip">${ICON('bulb',20)}<span>${esc(inf.tip)}</span></div>`:''}<ol class="gst">${inf.steps.map((t,i)=>`<li><b>${String(i+1).padStart(2,'0')}</b><span>${esc(t)}</span></li>`).join('')}</ol>`;
@@ -1645,7 +1645,8 @@ function warmSep(d,b){
 document.addEventListener('click',e=>{
   const t=e.target.closest&&e.target.closest('[data-act="faplay"],[data-act="fapick"],[data-act="farec"]');if(!t)return;
   e.stopPropagation();e.preventDefault();const a=t.dataset.act,d=DAYS[S.day];
-  if(a==='faplay'){const k=t.dataset.id;t.outerHTML=`<div class="fabig fapl2"><iframe src="https://www.youtube-nocookie.com/embed/${E[k].yt}?rel=0&playsinline=1&autoplay=1" allow="fullscreen; accelerometer; autoplay; encrypted-media; picture-in-picture" allowfullscreen title="${esc(E[k].n||'')}"></iframe></div>`;return;}
+  if(a==='faplay'){window.__vzoom(E[t.dataset.id].yt);return;}
+  if(a==='faplayX'){const k=t.dataset.id;t.outerHTML=`<div class="fabig fapl2"><iframe src="https://www.youtube-nocookie.com/embed/${E[k].yt}?rel=0&playsinline=1&autoplay=1" allow="fullscreen; accelerometer; autoplay; encrypted-media; picture-in-picture" allowfullscreen title="${esc(E[k].n||'')}"></iframe></div>`;return;}
   if(!d)return;S.faSel=S.faSel||{};
   if(a==='fapick'){S.faSel[cKey(d)]=t.dataset.id;save();render();}
   else{delete S.faSel[cKey(d)];save();render();}
@@ -8978,4 +8979,17 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
   if(a==='cpinvw'){try{window.open('https://wa.me/?text='+encodeURIComponent(msg()),'_blank');}catch(x){}return;}
   nmOpen('nminv','Invitar cliente',`<div class="note" style="margin-bottom:10px">Manda este link a tu cliente. Cuando cree su cuenta queda activo contigo y ve tu nombre y tu WhatsApp.</div><div class="xqcb"><small>Tu link para clientes</small><b style="word-break:break-all">${esc(link())}</b></div><button class="btn solid" data-act="cpinvw" style="width:100%;margin-top:10px">Enviar por WhatsApp</button><button class="btn" data-act="cpinvc" style="width:100%;margin-top:8px">Copiar link</button>`);
 },true);
+})();
+
+/* ===== Ampliar video de ejercicio a pantalla casi completa (18 dic) ===== */
+(function(){
+const close=()=>{const o=document.getElementById('vzoom');if(o)o.remove();};
+window.__vzoom=yt=>{close();if(!yt)return;const o=document.createElement('div');o.id='vzoom';
+  o.innerHTML='<button class="vzx" data-act="vzclose">Cerrar ✕</button><div class="vzf"><iframe src="https://www.youtube-nocookie.com/embed/'+encodeURIComponent(yt)+'?rel=0&playsinline=1&autoplay=1&fs=1" allow="autoplay; fullscreen; accelerometer; encrypted-media; picture-in-picture" allowfullscreen title="Video"></iframe></div>';
+  document.body.appendChild(o);};
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-act="vzoom"],[data-act="vzclose"],#vzoom');if(!t)return;
+  if(t.dataset&&t.dataset.act==='vzoom'){e.preventDefault();e.stopPropagation();window.__vzoom(t.dataset.yt);return;}
+  if(t.dataset&&t.dataset.act==='vzclose'){e.preventDefault();close();return;}
+  if(t.id==='vzoom'&&e.target===t)close();},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')close();});
 })();
